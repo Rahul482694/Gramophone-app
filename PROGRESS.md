@@ -383,3 +383,25 @@ Also in this APK: Google Drive as a provider with sign-in, the sleep timer's thr
 it pauses, and the GoFile row saying GoFile will not list a free account's files. Drive's sign-in is
 proven on the phone (the CI emulator has no Google account); the Drive API itself is proven in CI
 with the refresh token.
+
+## Mega, planned rather than half-built (18 December, late)
+
+Mega is not a REST provider like the others: a password is stretched with PBKDF2-SHA512, the
+account's master key arrives wrapped in that key, every file name is encrypted with the file's own
+key, and the audio itself is AES-CTR with the counter starting at the node's offset. Writing that
+from memory without test vectors is how a drive silently shows nothing or plays noise, so it is
+deliberately not in the tree yet.
+
+The plan, in the order it has to be proven:
+1. The arithmetic first, checked against Mega's own documented values: the password stretch, the
+   key unwrap (a 32-byte block of length, checks and key, with the checks XORed into the key), the
+   attribute decrypt that starts with "MEGA", and the CTR counter layout.
+2. Login: `POST https://g.api.mega.co.nz/cs?id=<seq>&sid=<session>` with the user handle and the
+   derived key, then the session id the account answers with.
+3. The file tree: the `f` command, decrypted per node, keeping audio by name and size.
+4. Streaming: the `g` command for a temporary download URL, then AES-CTR over the bytes, which needs
+   a small seekable data source so a track can be scrubbed.
+5. Only then the provider row in settings, asking for his Mega email and password.
+
+The right way to build it is with his Mega account once he gives the credentials, because that is
+the only way to check each step against the real thing rather than against my recollection of it.
