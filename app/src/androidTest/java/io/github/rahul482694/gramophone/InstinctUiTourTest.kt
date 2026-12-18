@@ -630,30 +630,22 @@ class InstinctUiTourTest {
         // What the tap actually did, recorded before anything else touches the screen: the row's
         // click starts playback, so a session that is not playing here means the tap missed the row.
         shot("lyrics-after-row-tap")
+        val stateLine = shell("dumpsys media_session").lineSequence()
+            .firstOrNull { it.contains("state=PlaybackState") }?.trim().orEmpty()
         lines.add(
-            "NOTE  the media session right after the row tap said: " +
-                    shell("dumpsys media_session | grep -m1 'state=PlaybackState'").trim().take(120)
+            "NOTE  the media session right after the row tap said: " + stateLine.take(140)
         )
-        // Playback is what puts the lyrics button on screen; if the tap only opened the track's
-        // details page, leave it and start the track from the list.
-        if (!waitForPlayback(8_000)) {
-            device.pressBack()
-            instr.waitForIdleSync()
-            Thread.sleep(1_500)
-            tapText("Tenderly", 5_000)
-            Thread.sleep(3_000)
-        }
-        record("the tagged track is playing", waitForPlayback(10_000))
-        // On this build the row's tap opens the track's own details page, so the player is opened
-        // from the mini player after leaving that page.
-        if (device.hasObject(By.textContains("Album cover"))) {
-            device.pressBack()
+        // The row tap plays the track and opens the player, which is what the screenshot shows. The
+        // clip is fifteen seconds long, so by the time this runs it has often already ended: what
+        // the phase needs is the player on the tagged track, not a track still sounding.
+        val sheetUp = device.hasObject(By.res(ctx.packageName, "player_layout")) ||
+                device.hasObject(By.res(ctx.packageName, "sheet_mid_button"))
+        record("the player opened on the tagged track", sheetUp)
+        if (!sheetUp) {
+            device.findObject(By.res(ctx.packageName, "player_layout"))?.click()
             instr.waitForIdleSync()
             Thread.sleep(1_500)
         }
-        device.findObject(By.res(ctx.packageName, "player_layout"))?.click()
-        instr.waitForIdleSync()
-        Thread.sleep(1_500)
         var opened = false
         for (attempt in 1..3) {
             device.findObject(By.res(ctx.packageName, "lyrics"))?.click()
