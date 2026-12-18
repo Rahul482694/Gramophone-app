@@ -25,6 +25,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
+import android.view.KeyEvent
 import androidx.preference.PreferenceManager
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -374,9 +375,10 @@ class InstinctUiTourTest {
             shell("logcat -c")
             // The track changes underneath the page, which is what he does when a song ends or he
             // presses next.
-            val next = device.wait(Until.findObject(By.res(ctx.packageName, "sheet_next_song")), 10_000)
-            record("found the next button", next != null)
-            next?.click()
+            // The player's own buttons are behind the lyrics page, which is half of what he hit: with
+            // the page open there is nothing to press. So the track changes the way a song ending
+            // changes it, from the media key.
+            device.pressKeyCode(KeyEvent.KEYCODE_MEDIA_NEXT)
             instr.waitForIdleSync()
             Thread.sleep(6_000)
             shot("lyrics-after-skip")
@@ -386,6 +388,11 @@ class InstinctUiTourTest {
             // to be back on the player, not frozen on the lyrics.
             val controls = device.wait(Until.findObject(By.res(ctx.packageName, "sheet_mid_button")), 10_000)
             record("the player's controls answer after the track changed", controls != null)
+            record(
+                "the lyrics page handed the player back",
+                !(device.hasObject(By.res(ctx.packageName, "lyric_frame")) &&
+                        device.hasObject(By.res(ctx.packageName, "lyric_view")))
+            )
             controls?.click()
             instr.waitForIdleSync()
             Thread.sleep(2_000)

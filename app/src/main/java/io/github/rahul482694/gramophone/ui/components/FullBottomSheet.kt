@@ -1426,6 +1426,14 @@ class FullBottomSheet
         mediaItem: MediaItem?,
         reason: Int
     ) {
+        // The lyrics page covers the player, and it is the player's own flag that hides the sheet, so
+        // while it is up nothing of the player can be reached: not next, not pause, not the button
+        // that would put the lyrics away. A track that changes under it therefore leaves a page
+        // about the old song and no way back, which is what he hit on his phone. The page belongs to
+        // the track it was opened on, so a track change puts it away and hands the player back.
+        if (!firstTime && bottomSheetFullLyricView.isVisible) {
+            bottomSheetFullLyricView.fadOutAnimation(LYRIC_FADE_TRANSITION_SEC)
+        }
         if (instance?.mediaItemCount != 0) {
             bottomSheetFullCover.dispose()
             bottomSheetFullCover.loadNoPlaceholder(mediaItem?.mediaMetadata?.artworkUri) {

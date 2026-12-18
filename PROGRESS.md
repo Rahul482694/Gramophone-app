@@ -172,6 +172,20 @@ were during the overlap: the two players are mixed into one file by wall clock, 
 emulator puts their streams a second or two apart. That check is reported, not asserted, until each
 player is recorded to its own WAV and aligned by playback position.
 
+## The lyrics page sticking on a track change
+
+He reported that with the lyrics page open a track change leaves the app stuck there until it is
+restarted. The tour reproduces it: the page opens, and then the player's own next button cannot be
+found at all, because opening the lyrics sets a flag on the player sheet that hides the whole sheet.
+So while the page is up nothing of the player is reachable, not next, not pause, and not a button
+that would put the lyrics away. There is no ANR and no blocked input dispatch, so it is not a stuck
+main thread: it is a page with no way back that keeps showing the song before the one now playing.
+
+The fix: the lyrics page belongs to the track it was opened on, so a media item transition fades it
+out and hands the player back (FullBottomSheet.onMediaItemTransition). The tour changes the track
+with the media next key, the way a song ending changes it, and then checks that the player's controls
+answer again and that the lyrics page is gone.
+
 ## The cloud piece, as he refined it on 18 December
 
 He tested the release on his phone and narrowed this down. The drives are not a separate screen:
