@@ -70,6 +70,9 @@ object CloudLibrary {
                         if (token.isEmpty()) emptyList() else {
                             val client = GoogleDriveClient(token)
                             client.audioFiles().map { file ->
+                                // The player needs the account's token to stream this file, and it
+                                // only knows the URL, so the token is remembered against the file id.
+                                DriveTokens.remember(file.id, token)
                                 item(
                                     account = account,
                                     file = file,
