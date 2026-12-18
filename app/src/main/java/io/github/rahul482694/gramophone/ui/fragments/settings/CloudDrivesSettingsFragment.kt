@@ -14,13 +14,22 @@
  *     You should have received a copy of the GNU General Public License
  *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package io.github.rahul482694.gramophone.ui.fragments.settings
 
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.text.InputType
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import androidx.core.content.ContextCompat
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
+import androidx.preference.PreferenceCategory
+import androidx.preference.PreferenceManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,7 +37,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.rahul482694.gramophone.R
+import io.github.rahul482694.gramophone.logic.dpToPx
+import io.github.rahul482694.gramophone.logic.utils.cloud.CloudAccounts
 import io.github.rahul482694.gramophone.logic.utils.cloud.CloudDriveFormat
+import io.github.rahul482694.gramophone.logic.utils.cloud.CloudProvider
+import io.github.rahul482694.gramophone.logic.utils.cloud.DriveAccount
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoFileClient
 import io.github.rahul482694.gramophone.logic.utils.cloud.PixeldrainClient
 import io.github.rahul482694.gramophone.ui.fragments.BasePreferenceFragment
@@ -40,118 +53,279 @@ class CloudDrivesSettingsActivity : BaseSettingsActivity(
 )
 
 /**
- * The drives he asked for, each one talking to the provider's own API. Pixeldrain first: enter the
- * key from his account and the row underneath says what Pixeldrain answers, so he can see the key
- * works before any of his music is involved.
+ * The drives, as a list of accounts he owns rather than one fixed slot per provider.
+ *
+ * Every account has its own name, its own credentials and its own row here, and they all feed the
+ * same song list. Adding one asks for the provider first, then for a name and the provider's own
+ * credentials; the credential fields are masked and can be shown with the eye in the field. There is
+ * no browse entry any more: the music is in the library, so there is nothing to browse.
  */
 class CloudDrivesSettingsFragment : BasePreferenceFragment() {
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private lateinit var accounts: CloudAccounts
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        setPreferencesFromResource(R.xml.settings_cloud, rootKey)
-        findPreference<EditTextPreference>("pixeldrain_api_key")?.apply {
-            setOnBindEditTextListener { editText ->
-                editText.hint = getString(R.string.settings_pixeldrain_key_hint)
-            }
-            summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
-        }
-        findPreference<Preference>("pixeldrain_browse")?.setOnPreferenceClickListener {
-            startActivity(CloudFilesActivity::class.java)
-            true
-        }
-        findPreference<Preference>("pixeldrain_account")?.setOnPreferenceClickListener {
-            checkAccount()
-            true
-        }
-        for (key in listOf("gofile_account_id", "gofile_token")) {
-            findPreference<EditTextPreference>(key)?.apply {
-                setOnBindEditTextListener { editText ->
-                    editText.hint = getString(
-                        if (key == "gofile_token") R.string.settings_gofile_token_hint
-                        else R.string.settings_gofile_account_id_hint
-                    )
-                }
-                summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
+        accounts = CloudAccounts(PreferenceManager.getDefaultSharedPreferences(requireContext()))
+        buildScreen()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        buildScreen()
+    }
+
+    /** The whole screen is built from the accounts, so adding or removing one just rebuilds it. */
+    private fun buildScreen() {
+        val screen = preferenceManager.createPreferenceScreen(requireContext())
+        val add = Preference(requireContext()).apply {
+            key = "cloud_add_account"
+            title = getString(R.string.settings_cloud_add_account)
+            summary = getString(R.string.settings_cloud_add_account_summary)
+            icon = ContextCompat.getDrawable(requireContext(), R.drawable.outline_add_24)
+            setOnPreferenceClickListener {
+                chooseProvider()
+                true
             }
         }
-        findPreference<Preference>("gofile_browse")?.setOnPreferenceClickListener {
-            startActivity(
-                android.content.Intent(requireContext(), CloudFilesActivity::class.java)
-                    .putExtra(CloudFilesActivity.EXTRA_PROVIDER, CloudFilesActivity.PROVIDER_GOFILE)
+        screen.addPreference(add)
+
+        val all = accounts.all()
+        if (all.isEmpty()) {
+            val empty = Preference(requireContext()).apply {
+                key = "cloud_no_accounts"
+                title = getString(R.string.settings_cloud_no_accounts)
+                isSelectable = false
+            }
+            screen.addPreference(empty)
+        }
+        for (account in all) {
+            val category = PreferenceCategory(requireContext()).apply { title = account.label }
+            screen.addPreference(category)
+            category.addPreference(namePreference(account))
+            for ((field, titleRes) in credentialFields(account.provider)) {
+                category.addPreference(credentialPreference(account, field, getString(titleRes)))
+            }
+            category.addPreference(statusPreference(account))
+            category.addPreference(removePreference(account))
+        }
+        preferenceScreen = screen
+    }
+
+    /** Which fields a provider's account carries, in the order they are shown. */
+    private fun credentialFields(provider: CloudProvider): List<Pair<String, Int>> = when (provider) {
+        CloudProvider.PIXELDRAIN -> listOf(
+            DriveAccount.KEY_API_KEY to R.string.settings_pixeldrain_key
+        )
+        CloudProvider.GOFILE -> listOf(
+            DriveAccount.KEY_ACCOUNT_ID to R.string.settings_gofile_account_id,
+            DriveAccount.KEY_TOKEN to R.string.settings_gofile_token
+        )
+    }
+
+    private fun providerName(provider: CloudProvider): String = when (provider) {
+        CloudProvider.PIXELDRAIN -> "Pixeldrain"
+        CloudProvider.GOFILE -> "GoFile"
+    }
+
+    private fun chooseProvider() {
+        val providers = CloudProvider.entries
+        val names = providers.map { providerName(it) }.toTypedArray()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.settings_cloud_choose_provider)
+            .setItems(names) { _, which -> askForAccount(providers[which]) }
+            .show()
+    }
+
+    /** The name and the credentials, in one dialog, with the credentials masked but revealable. */
+    private fun askForAccount(provider: CloudProvider) {
+        val context = requireContext()
+        val padding = 24.dpToPx(context)
+        val container = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padding, padding, padding, 0)
+        }
+
+        val nameLayout = TextInputLayout(context).apply {
+            hint = getString(R.string.settings_cloud_account_name)
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+        }
+        val nameField = TextInputEditText(nameLayout.context).apply {
+            setText(providerName(provider))
+            inputType = InputType.TYPE_CLASS_TEXT
+        }
+        nameLayout.addView(nameField)
+        container.addView(
+            nameLayout,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
             )
-            true
+        )
+
+        val fields = LinkedHashMap<String, EditText>()
+        for ((field, titleRes) in credentialFields(provider)) {
+            val layout = TextInputLayout(context).apply {
+                hint = getString(titleRes)
+                boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+                endIconMode = TextInputLayout.END_ICON_PASSWORD_TOGGLE
+            }
+            val input = TextInputEditText(layout.context).apply {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+            layout.addView(input)
+            val params = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            params.topMargin = 12.dpToPx(context)
+            container.addView(layout, params)
+            fields[field] = input
         }
-        findPreference<Preference>("gofile_account")?.setOnPreferenceClickListener {
-            checkGoFileAccount()
-            true
-        }
-        checkAccount()
-        checkGoFileAccount()
+
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.settings_cloud_add_account)
+            .setView(container)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val credentials = LinkedHashMap<String, String>()
+                for ((field, input) in fields) {
+                    val value = input.text?.toString()?.trim().orEmpty()
+                    if (value.isNotEmpty()) credentials[field] = value
+                }
+                val account = accounts.add(
+                    provider = provider,
+                    label = nameField.text?.toString()?.trim().orEmpty(),
+                    credentials = credentials
+                )
+                buildScreen()
+                check(account.id)
+            }
+            .show()
     }
 
-    /** Asks Pixeldrain who the key belongs to, off the main thread, and says so in the summary. */
-    private fun checkAccount() {
-        val preference = findPreference<Preference>("pixeldrain_account") ?: return
-        val key = preferenceScreen.sharedPreferences?.getString("pixeldrain_api_key", "").orEmpty()
-        if (key.isBlank()) {
-            preference.summary = getString(R.string.settings_pixeldrain_no_key)
-            return
-        }
-        preference.summary = getString(R.string.settings_pixeldrain_checking)
-        scope.launch {
-            val text = withContext(Dispatchers.IO) {
-                try {
-                    val account = PixeldrainClient(key).account()
-                    if (account == null) {
-                        getString(R.string.settings_pixeldrain_bad_key)
-                    } else {
-                        getString(
-                            R.string.settings_pixeldrain_account_summary,
-                            account.username,
-                            account.plan,
-                            account.fileCount,
-                            CloudDriveFormat.readable(account.storageUsed)
-                        )
-                    }
-                } catch (e: Exception) {
-                    getString(
-                        R.string.settings_pixeldrain_unreachable,
-                        e.message ?: e.javaClass.simpleName
-                    )
+    private fun namePreference(account: DriveAccount): EditTextPreference =
+        EditTextPreference(requireContext()).apply {
+            key = "cloud_name_${account.id}"
+            title = getString(R.string.settings_cloud_account_name)
+            summary = account.label
+            setOnBindEditTextListener { it.inputType = InputType.TYPE_CLASS_TEXT }
+            setOnPreferenceChangeListener { _, newValue ->
+                val name = newValue?.toString()?.trim().orEmpty()
+                if (name.isEmpty()) {
+                    false
+                } else {
+                    accounts.update(account.id, label = name)
+                    buildScreen()
+                    true
                 }
             }
-            preference.summary = text
+        }
+
+    private fun credentialPreference(
+        account: DriveAccount,
+        field: String,
+        title: String
+    ): EditTextPreference = EditTextPreference(requireContext()).apply {
+        key = "cloud_${account.id}_$field"
+        this.title = title
+        summary = if (account.credentials[field].isNullOrEmpty()) {
+            getString(R.string.settings_cloud_not_set)
+        } else {
+            getString(R.string.settings_cloud_set)
+        }
+        setOnBindEditTextListener {
+            it.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        setOnPreferenceChangeListener { _, newValue ->
+            val value = newValue?.toString()?.trim().orEmpty()
+            val credentials = LinkedHashMap(account.credentials)
+            if (value.isEmpty()) credentials.remove(field) else credentials[field] = value
+            accounts.update(account.id, credentials = credentials)
+            buildScreen()
+            check(account.id)
+            true
         }
     }
 
-    /**
-     * Asks GoFile who the pair belongs to. GoFile needs both halves: the account id is what its API
-     * addresses the account by, and the token is what authorises the call.
-     */
-    private fun checkGoFileAccount() {
-        val preference = findPreference<Preference>("gofile_account") ?: return
-        val prefs = preferenceScreen.sharedPreferences
-        val id = prefs?.getString("gofile_account_id", "").orEmpty()
-        val token = prefs?.getString("gofile_token", "").orEmpty()
-        if (id.isBlank() || token.isBlank()) {
-            preference.summary = getString(R.string.settings_gofile_no_credentials)
-            return
+    private fun statusPreference(account: DriveAccount): Preference =
+        Preference(requireContext()).apply {
+            key = "cloud_status_${account.id}"
+            title = getString(R.string.settings_cloud_check)
+            summary = account.describe()
+            setOnPreferenceClickListener {
+                check(account.id)
+                true
+            }
         }
-        preference.summary = getString(R.string.settings_gofile_checking)
+
+    private fun removePreference(account: DriveAccount): Preference =
+        Preference(requireContext()).apply {
+            key = "cloud_remove_${account.id}"
+            title = getString(R.string.settings_cloud_remove)
+            summary = getString(R.string.settings_cloud_remove_summary)
+            icon = ContextCompat.getDrawable(requireContext(), R.drawable.outline_close_24)
+            setOnPreferenceClickListener {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.settings_cloud_remove)
+                    .setMessage(getString(R.string.settings_cloud_remove_question, account.label))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.settings_cloud_remove) { _, _ ->
+                        accounts.remove(account.id)
+                        buildScreen()
+                    }
+                    .show()
+                true
+            }
+        }
+
+    /** Asks the provider who this account belongs to, off the main thread, and says so. */
+    private fun check(accountId: String) {
+        val account = accounts.all().firstOrNull { it.id == accountId } ?: return
+        val preference = findPreference<Preference>("cloud_status_$accountId") ?: return
+        preference.summary = getString(R.string.settings_cloud_checking)
         scope.launch {
             val text = withContext(Dispatchers.IO) {
                 try {
-                    val client = GoFileClient(id, token)
-                    val account = client.account()
-                    if (account == null) {
-                        getString(R.string.settings_gofile_bad_credentials)
-                    } else {
-                        getString(
-                            R.string.settings_gofile_account_summary,
-                            account.tier.ifEmpty { "?" },
-                            client.files(account).size
-                        )
+                    when (account.provider) {
+                        CloudProvider.PIXELDRAIN -> {
+                            val key = account.apiKey.orEmpty()
+                            if (key.isEmpty()) {
+                                getString(R.string.settings_pixeldrain_no_key)
+                            } else {
+                                val result = PixeldrainClient(key).account()
+                                if (result == null) {
+                                    getString(R.string.settings_pixeldrain_bad_key)
+                                } else {
+                                    getString(
+                                        R.string.settings_pixeldrain_account_summary,
+                                        result.username,
+                                        result.plan,
+                                        result.fileCount,
+                                        CloudDriveFormat.readable(result.storageUsed)
+                                    )
+                                }
+                            }
+                        }
+                        CloudProvider.GOFILE -> {
+                            val id = account.accountId.orEmpty()
+                            val token = account.token.orEmpty()
+                            if (id.isEmpty() || token.isEmpty()) {
+                                getString(R.string.settings_gofile_no_credentials)
+                            } else {
+                                val client = GoFileClient(id, token)
+                                val result = client.account()
+                                if (result == null) {
+                                    getString(R.string.settings_gofile_bad_credentials)
+                                } else {
+                                    getString(
+                                        R.string.settings_gofile_account_summary,
+                                        result.tier.ifEmpty { "?" },
+                                        client.files(result).size
+                                    )
+                                }
+                            }
+                        }
                     }
                 } catch (e: Exception) {
                     getString(
@@ -160,14 +334,11 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
                     )
                 }
             }
-            preference.summary = text
+            findPreference<Preference>("cloud_status_$accountId")?.summary = text
         }
     }
 
-    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-        if (key == "pixeldrain_api_key") checkAccount()
-        if (key == "gofile_account_id" || key == "gofile_token") checkGoFileAccount()
-    }
+    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) = Unit
 
     override fun onDestroy() {
         scope.cancel()
