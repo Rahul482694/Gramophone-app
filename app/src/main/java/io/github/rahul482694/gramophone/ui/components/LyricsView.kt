@@ -291,9 +291,30 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
             createView()
     }
 
+    /** The track this page was opened on, so a change under it can be noticed without any listener. */
+    private var openedForMediaId: String? = null
+
     fun updateLyricPositionFromPlaybackPos() {
         adapter?.updateLyricPositionFromPlaybackPos()
         newView?.updateLyricPositionFromPlaybackPos()
+        // The page is told the playback position every frame, which is the one thing that reaches it
+        // reliably. Comparing the track it was opened on with the one playing now needs no listener,
+        // no window and no reference from the sheet: if they differ, the page is about a song that is
+        // no longer playing, and it hands the player back.
+        val current = (context as? MainActivity)?.getPlayer()?.currentMediaItem?.mediaId
+        if (!isVisible) {
+            openedForMediaId = null
+            return
+        }
+        if (current == null) return
+        val opened = openedForMediaId
+        if (opened == null) {
+            openedForMediaId = current
+        } else if (opened != current) {
+            android.util.Log.d("LyricsPage", "the track changed under the page ($opened -> $current)")
+            openedForMediaId = current
+            dismissPage()
+        }
     }
 
     fun updateLyrics(parsedLyrics: SemanticLyrics?) {
