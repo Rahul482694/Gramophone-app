@@ -28,7 +28,7 @@ lines = [line for line in head.splitlines() if "logic.utils.AudioCapture" not in
 # A run above the marker can call one of the demos below it (the file filter tour does). The call
 # cannot compile against upstream, and neither can the test that makes it, so that whole test goes.
 STRIPPED_CALLS = ("runCrossfadeDemo(", "runNormalisationDemo(", "runFilterDemo(",
-                  "runRealMusicNormalisation(")
+                  "runRealMusicNormalisation(", "runLrcLibCheck(")
 drop = set()
 for i, line in enumerate(lines):
     if not any(call in line for call in STRIPPED_CALLS):

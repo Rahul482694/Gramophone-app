@@ -627,6 +627,13 @@ class InstinctUiTourTest {
         device.wait(Until.hasObject(By.textContains("Tenderly")), 20_000)
         record("the tagged track is in the library", tapText("Tenderly"))
         Thread.sleep(3_000)
+        // What the tap actually did, recorded before anything else touches the screen: the row's
+        // click starts playback, so a session that is not playing here means the tap missed the row.
+        shot("lyrics-after-row-tap")
+        lines.add(
+            "NOTE  the media session right after the row tap said: " +
+                    shell("dumpsys media_session | grep -m1 'state=PlaybackState'").trim().take(120)
+        )
         // Playback is what puts the lyrics button on screen; if the tap only opened the track's
         // details page, leave it and start the track from the list.
         if (!waitForPlayback(8_000)) {
