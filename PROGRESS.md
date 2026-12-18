@@ -293,3 +293,18 @@ branch puts those rows after the phone's own songs, so the Songs tab and its cou
 library. A drive that fails to answer is left out instead of breaking the list.
 
 Still to prove on the emulator: the Songs list shows a drive track and the count includes it.
+
+## The batch he asked for (18 December, evening, second pass)
+
+He hit a regression: a tap on the lyrics page collided with tapping a lyric line to jump to that
+verse, which he uses. So the tap-to-close is gone. The page closes on a pull past its top instead
+(LyricsView.onInterceptTouchEvent: when nothing inside can scroll towards its beginning and the
+finger travels more than 64dp down, the page fades out), and the system back gesture still works.
+He wants that gesture checked later, so the tour records what it saw and does not gate on it.
+
+The automatic close on a track change is parked behind the drives work, not dropped. The tour's two
+checks for it are notes now, so a batch run reports honestly instead of failing on a known item.
+
+Batch rule from him: one emulator proof per batch and one APK per finished batch, not one per
+change. This batch is: the drives in the library (settings account list + Songs list merge) and the
+lyrics gesture change.
