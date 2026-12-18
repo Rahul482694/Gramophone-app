@@ -2,7 +2,7 @@ name: Instinct Debug APK
 
 on:
   push:
-    branches: [ "instinct/**" ]
+    branches: [ "main", "instinct/**" ]
   workflow_dispatch:
 
 jobs:

@@ -2,7 +2,7 @@ name: Instinct Emulator Tests
 
 on:
   push:
-    branches: [ "instinct/**" ]
+    branches: [ "main", "instinct/**" ]
     # A commit that only touches CI or notes cannot change the app, so it does not need an
     # emulator run: those take fifteen minutes each and queue behind one another.
     # A change to the workflow is exactly the kind of change that needs a run to validate it, so
