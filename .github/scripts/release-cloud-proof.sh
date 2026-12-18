@@ -95,9 +95,13 @@ adb exec-out screencap -p > out/03-files.png || true
 
 # The run uploads a fresh track before this script starts, so it is in the list under its own name.
 # The drive's rows sort into the list, so it may take a scroll or two to reach.
+# The run's own track, by name. Older tracks with the same prefix are rate-limited by a free
+# Pixeldrain account and would fail to play, which once made a working app look broken.
+TRACK="${CLOUD_PROOF_NAME:-Gramophone test}"
+say "looking for the run's own track: $TRACK"
 found=""
 for attempt in 1 2 3 4 5 6 7 8 9 10; do
-  if tap_text "Gramophone test"; then found="yes"; break; fi
+  if tap_text "$TRACK"; then found="yes"; break; fi
   adb shell input swipe 540 1700 540 500 200
   sleep 2
 done

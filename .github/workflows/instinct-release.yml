@@ -198,6 +198,9 @@ jobs:
           ID=$(printf '%s' "$RESP" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("id",""))')
           test -n "$ID"
           echo "CLOUD_PROOF_FILE=$ID" >> "$GITHUB_ENV"
+          # The proof looks the fresh track up in the Songs list by its own name, so the name has to
+          # reach the script: an older track with the same prefix is rate-limited and would fail.
+          echo "CLOUD_PROOF_NAME=${NAME%.mp3}" >> "$GITHUB_ENV"
           echo "fresh proof track on the drive: $ID"
 
       - name: Enable KVM
