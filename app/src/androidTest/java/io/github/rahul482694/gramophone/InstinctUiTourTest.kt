@@ -447,16 +447,15 @@ class InstinctUiTourTest {
     // ---------------------------------------------------------------- run 5: the cloud drive alone
 
     /**
-     * The Pixeldrain drive on its own, so the screen recording can be cut to just that stretch: the
-     * key typed into its row, the row answering with the account that key belongs to, the files the
-     * drive returns, and a track playing straight from the drive with nothing downloaded first.
+     * The drives inside the library, so the screen recording can be cut to just that stretch: an
+     * account added through Add account with its key masked, the account row answering with what the
+     * drive says about it, then the drive's music sitting in the ordinary Songs list and a track
+     * playing straight from the drive with nothing downloaded first.
      */
     @Test
     fun cloudTour() {
         try {
             val key = InstrumentationRegistry.getArguments().getString("pixeldrainKey").orEmpty()
-            // Each phase writes itself out as it happens: if the tour stalls on the network, the
-            // file still says which step it never came back from.
             result.appendText("cloud phase: start\n")
             record("drive key supplied", key.isNotEmpty())
             launchApp()
@@ -468,47 +467,46 @@ class InstinctUiTourTest {
             if (opened) {
                 Thread.sleep(1_000)
                 shot("cloud-settings")
-                val row = device.wait(Until.findObject(By.textContains("API key")), 10_000)
-                record("key row shown", row != null)
-                if (row != null) {
-                    row.click()
+                // An account is added the way he adds one: Add account, which drive, then a name and
+                // the drive's own key in one dialog.
+                val addRow = device.wait(Until.findObject(By.textContains("Add account")), 10_000)
+                record("the add account row is there", addRow != null)
+                if (addRow != null) {
+                    addRow.click()
                     instr.waitForIdleSync()
-                    Thread.sleep(1_000)
-                    val field = device.wait(Until.findObject(By.clazz("android.widget.EditText")), 5_000)
-                    record("key field shown", field != null)
-                    if (field != null) {
-                        field.text = key
-                        Thread.sleep(300)
-                        // The dialog's positive button, by id: its label depends on the app's theme,
-                        // and a label that does not match would leave the key unsaved and every
-                        // later step looking broken for the wrong reason.
+                    Thread.sleep(800)
+                    val provider = device.wait(Until.findObject(By.text("Pixeldrain")), 8_000)
+                    record("the drive list offers Pixeldrain", provider != null)
+                    if (provider != null) {
+                        provider.click()
+                        instr.waitForIdleSync()
+                        Thread.sleep(1_000)
+                        shot("cloud-add-dialog")
+                        val fields = device.findObjects(By.clazz("android.widget.EditText"))
+                        record(
+                            "the dialog asks for a name and a key",
+                            fields.size >= 2,
+                            "${fields.size} field(s)"
+                        )
+                        if (fields.size >= 2) {
+                            fields[0].text = "Pixeldrain"
+                            Thread.sleep(300)
+                            fields[1].text = key
+                            Thread.sleep(300)
+                        }
+                        shot("cloud-key-entered")
                         val confirmed = device.findObject(By.res("android", "button1"))?.let {
                             it.click()
                             true
                         } ?: tapText("OK", 3_000)
-                        record("key dialog confirmed", confirmed)
-                        Thread.sleep(500)
-
+                        record("the account dialog was confirmed", confirmed)
                     }
                 }
-                // The row asks the API for the account when the key is saved, so the summary on it
-                // is the drive's own answer, not something this test filled in.
-                result.appendText("cloud phase: key entered\n")
-                // The summary the row shows is the drive's own answer: its name, plan, file count
-                // and space used. Matching the shape rather than the name keeps his account out of
-                // the source while still proving the row was filled from the API.
-                val answer = device.wait(Until.findObject(By.textContains("plan,")), 30_000)
-                record("account row answered", answer != null, answer?.text ?: "nothing on the row")
-                // The row only fills when the app has the key, so it is the proof that the key
-                // was stored. Reading the preferences from the test side is a race against the
-                // write and once reported a working key as missing.
-                val keys = prefs().all.keys.filter { it.contains("pixeldrain") }
-                record(
-                    "key stored",
-                    answer != null,
-                    if (keys.isEmpty()) "proved by the row; the test cannot see the file"
-                    else keys.joinToString(",")
-                )
+                // The row asks the drive who the key belongs to, so its summary is the drive's own
+                // answer rather than anything this test filled in.
+                result.appendText("cloud phase: account added\n")
+                val answer = device.wait(Until.findObject(By.textContains("plan,")), 45_000)
+                record("the account row answered", answer != null, answer?.text ?: "nothing on the row")
                 if (answer == null) {
                     val shown = device.findObjects(By.clazz("android.widget.TextView"))
                         .mapNotNull { it.text }
@@ -517,100 +515,77 @@ class InstinctUiTourTest {
                     record("what the screen said", false, shown.ifEmpty { "no text at all" })
                 }
                 shot("cloud-account")
-                mark("cloud-list")
-                result.appendText("cloud phase: account answered\n")
-                val listOpened = tapText("Browse files", 8_000)
-                record("opened the file list", listOpened)
-                if (listOpened) {
-                    // Rows here are the library's own card, so the title id is the drive's files.
-                    result.appendText("cloud phase: list opened\n")
-                    // A debug build shows its own StrictMode and ANR dialogs over the screen; note
-                    // them and get them out of the way, because they are the app's policy, not the
-                    // feature, and leaving one up would make every later check fail for nothing.
-                    for (marker in listOf("isn't responding", "StrictMode policy")) {
-                        val dialog = device.findObject(By.textContains(marker))
-                        if (dialog != null) {
-                            record("debug dialog on the list screen", false, marker)
-                            device.findObject(By.text("OK"))?.click()
-                            Thread.sleep(500)
-                        }
+
+                // The part he actually asked for: the drive's music inside the ordinary library,
+                // not behind a browser of its own.
+                mark("cloud-library")
+                device.pressBack()
+                instr.waitForIdleSync()
+                launchApp()
+                for (marker in listOf("isn't responding", "StrictMode policy")) {
+                    val dialog = device.findObject(By.textContains(marker))
+                    if (dialog != null) {
+                        record("debug dialog over the library", false, marker)
+                        device.findObject(By.text("OK"))?.click()
+                        Thread.sleep(500)
                     }
-                    val firstFile = device.wait(Until.findObject(By.res(ctx.packageName, "title")), 45_000)
-                    record("the drive returned files", firstFile != null, firstFile?.text ?: "no rows")
-                    if (firstFile == null) {
-                        val shown = device.findObjects(By.clazz("android.widget.TextView"))
-                            .mapNotNull { it.text }
-                            .take(10)
-                            .joinToString(" | ")
-                        record("what the list said", false, shown.ifEmpty { "no text at all" })
-                    }
-                    shot("cloud-files")
-                    if (firstFile != null) {
-                        mark("cloud-play")
-                        // The capture starts before the tap, so whatever the drive sends lands in
-                        // the WAV: the point is that the audio came from the drive and reached the
-                        // player, not that the tap was quick.
-                        val capture = File(ctx.cacheDir, "cloud-playback.wav")
-                        AudioCapture.start(capture, 44100)
-                        firstFile.click()
-                        instr.waitForIdleSync()
-                        result.appendText("cloud phase: tapping a file\n")
-                        // A free Pixeldrain account rate-limits a file that has been downloaded
-                        // repeatedly and then refuses it outright, so try the next row too: that is
-                        // what a person does when one track will not start.
-                        if (!waitForAudio(6_000)) {
-                            val rows = device.findObjects(By.res(ctx.packageName, "title"))
-                            for (index in 1 until minOf(rows.size, 3)) {
-                                rows[index].click()
-                                instr.waitForIdleSync()
-                                if (waitForAudio(8_000)) break
-                            }
-                        }
-                        val reported = waitForPlayback(25_000)
-                        // The player filling audio is the claim; the system's session dump is a
-                        // weaker instrument and on this emulator it does not report playing even
-                        // when megabytes of the track have gone through the player.
-                        if (AudioCapture.blockCount > 0) waitForCapture(8.0, 60_000)
-                        AudioCapture.stop()
-                        record(
-                            "a track plays from the drive",
-                            AudioCapture.blockCount > 0,
-                            "${AudioCapture.blockCount} blocks of audio" +
-                                    if (reported) "" else " (the session dump did not say playing)"
-                        )
-                        record(
-                            "captured the drive's audio",
-                            capture.exists() && capture.length() > 200_000,
-                            "${capture.length()} bytes, " +
-                                    "${AudioCapture.clippedSampleCount} clipped samples"
-                        )
-                        shot("cloud-list-playing")
-                        // The list screen has no player of its own, so the clip ends on the app's
-                        // player: leave the list, the drive's track keeps playing in the service,
-                        // and open the full player on it.
-                        // Back lands on the settings screen, which has no player of its own; the
-                        // library does, so go there and open it from the mini player.
-                        device.pressBack()
-                        instr.waitForIdleSync()
-                        launchApp()
-                        val miniPlayer = device.wait(
-                            Until.findObject(By.res(ctx.packageName, "player_layout")),
-                            20_000
-                        )
-                        if (miniPlayer != null) {
-                            miniPlayer.click()
+                }
+                val songsTab = tapText("Songs", 15_000)
+                record("opened the Songs tab", songsTab)
+                shot("cloud-songs-top")
+                // Drive rows carry the account's name as their artist, so the list can be searched
+                // for it. They sit inside the same list as the phone's own songs, so the list may
+                // have to be scrolled before the row is drawn.
+                var driveRow = device.findObject(By.textContains("Pixeldrain"))
+                var scrolls = 0
+                while (driveRow == null && scrolls < 25) {
+                    device.swipe(540, 1700, 540, 400, 40)
+                    Thread.sleep(400)
+                    scrolls++
+                    driveRow = device.findObject(By.textContains("Pixeldrain"))
+                }
+                record(
+                    "the drive's music is in the Songs list",
+                    driveRow != null,
+                    if (driveRow != null) driveRow.text else "no row after $scrolls scroll(s)"
+                )
+                shot("cloud-songs")
+                if (driveRow != null) {
+                    mark("cloud-play")
+                    // The capture starts before the tap, so whatever the drive sends lands in the
+                    // WAV: the point is that the audio came from the drive and reached the player.
+                    val capture = File(ctx.cacheDir, "cloud-playback.wav")
+                    AudioCapture.start(capture, 44100)
+                    driveRow.click()
+                    instr.waitForIdleSync()
+                    result.appendText("cloud phase: tapping the drive's row\n")
+                    // A free Pixeldrain account rate-limits a file that has been downloaded
+                    // repeatedly and then refuses it outright, so try the next row too: that is
+                    // what a person does when one track will not start.
+                    if (!waitForAudio(8_000)) {
+                        val rows = device.findObjects(By.textContains("Pixeldrain"))
+                        for (index in 1 until minOf(rows.size, 3)) {
+                            rows[index].click()
                             instr.waitForIdleSync()
-                            Thread.sleep(1_500)
-                            record("the player shows the drive's track", true)
-                            shot("cloud-playing")
-                        } else {
-                            record(
-                                "the player shows the drive's track",
-                                false,
-                                "no mini player to open; the capture is the proof of playback"
-                            )
+                            if (waitForAudio(8_000)) break
                         }
                     }
+                    val reported = waitForPlayback(25_000)
+                    if (AudioCapture.blockCount > 0) waitForCapture(8.0, 60_000)
+                    AudioCapture.stop()
+                    record(
+                        "a track plays from the drive",
+                        AudioCapture.blockCount > 0,
+                        "${AudioCapture.blockCount} blocks of audio" +
+                                if (reported) "" else " (the session dump did not say playing)"
+                    )
+                    record(
+                        "captured the drive's audio",
+                        capture.exists() && capture.length() > 200_000,
+                        "${capture.length()} bytes, " +
+                                "${AudioCapture.clippedSampleCount} clipped samples"
+                    )
+                    shot("cloud-playing")
                 }
             }
         } finally {
