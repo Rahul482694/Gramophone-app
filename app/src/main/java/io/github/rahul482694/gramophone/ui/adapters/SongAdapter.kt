@@ -66,7 +66,7 @@ class SongAdapter(
     val fragment: Fragment?,
     val queueTitle: Flow<String>?,
     songList: Flow<List<MediaItem>?> = (fragment?.requireContext() ?: fallbackContext!!)
-        .gramophoneApplication.reader.songListFlow,
+        .gramophoneApplication.allSongListFlow,
     helper: Sorter.NaturalOrderHelper<MediaItem>? = null,
     isSubFragment: Int? = null,
     allowDiffUtils: Boolean = false,

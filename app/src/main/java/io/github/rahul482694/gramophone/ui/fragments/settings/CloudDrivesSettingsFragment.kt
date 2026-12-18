@@ -37,6 +37,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.rahul482694.gramophone.R
+import io.github.rahul482694.gramophone.logic.GramophoneApplication
 import io.github.rahul482694.gramophone.logic.dpToPx
 import io.github.rahul482694.gramophone.logic.utils.cloud.CloudAccounts
 import io.github.rahul482694.gramophone.logic.utils.cloud.CloudDriveFormat
@@ -200,6 +201,7 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
                 )
                 buildScreen()
                 check(account.id)
+                refreshLibrary()
             }
             .show()
     }
@@ -273,6 +275,7 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
                     .setPositiveButton(R.string.settings_cloud_remove) { _, _ ->
                         accounts.remove(account.id)
                         buildScreen()
+                        refreshLibrary()
                     }
                     .show()
                 true
@@ -336,6 +339,11 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
             }
             findPreference<Preference>("cloud_status_$accountId")?.summary = text
         }
+    }
+
+    /** The library reads the drives itself, so tell it an account changed. */
+    private fun refreshLibrary() {
+        (requireActivity().application as? GramophoneApplication)?.refreshCloudSongs()
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) = Unit

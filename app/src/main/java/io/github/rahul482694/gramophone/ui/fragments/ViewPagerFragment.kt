@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import io.github.rahul482694.gramophone.R
+import io.github.rahul482694.gramophone.logic.gramophoneApplication
 import io.github.rahul482694.gramophone.logic.clone
 import io.github.rahul482694.gramophone.logic.enableEdgeToEdgePaddingListener
 import io.github.rahul482694.gramophone.logic.needsManualSnackBarInset
@@ -132,7 +133,7 @@ class ViewPagerFragment : BaseFragment(true) {
                     activity.updateLibrary {
                         showRefreshDoneSnackBar(
                             playerLayout,
-                            runBlocking { activity.reader.songListFlow.first().size })
+                            runBlocking { activity.gramophoneApplication.allSongListFlow.first().size })
                     }
                 }
 
@@ -168,7 +169,7 @@ class ViewPagerFragment : BaseFragment(true) {
                                 activity.updateLibrary(false) {
                                     showRefreshDoneSnackBar(
                                         playerLayout,
-                                        runBlocking { activity.reader.songListFlow.first().size })
+                                        runBlocking { activity.gramophoneApplication.allSongListFlow.first().size })
                                 }
                             }
                         } else {
@@ -194,7 +195,7 @@ class ViewPagerFragment : BaseFragment(true) {
                 R.id.shuffle -> {
                     ShortcutManagerCompat.reportShortcutUsed(requireContext(), "shuffle_all")
                     val controller = activity.getPlayer()
-                    runBlocking { activity.reader.songListFlow.first() }.takeIf { it.isNotEmpty() }
+                    runBlocking { activity.gramophoneApplication.allSongListFlow.first() }.takeIf { it.isNotEmpty() }
                         ?.also {
                             controller?.setMediaItemsWithTitle(
                                 it,

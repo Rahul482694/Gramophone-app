@@ -48,6 +48,8 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -60,6 +62,8 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass
 import org.lsposed.hiddenapibypass.LSPass
 import org.nift4.gramophone.hificore.UacManager
 import uk.akane.libphonograph.reader.FlowReader
+import androidx.media3.common.MediaItem
+import io.github.rahul482694.gramophone.logic.utils.cloud.CloudLibrary
 import java.io.File
 import java.io.IOException
 import kotlin.system.exitProcess
@@ -109,6 +113,36 @@ class GramophoneApplication : Application(), SingletonImageLoader.Factory,
     )
     lateinit var reader: FlowReader
         private set
+
+    /**
+     * The drives' music, kept beside the phone's own songs.
+     *
+     * He wants one library, so the Songs tab, its count and anything else that lists songs read
+     * [allSongListFlow] instead of the phone alone. The drive list is fetched once when the app
+     * starts and again whenever an account is added, changed or removed, so a slow drive never
+     * holds up the phone's own songs.
+     */
+    private val cloudSongs = MutableStateFlow<List<MediaItem>>(emptyList())
+    val cloudSongsFlow: StateFlow<List<MediaItem>> = cloudSongs
+
+    /** The phone's songs and the drives', in one list. */
+    val allSongListFlow: kotlinx.coroutines.flow.Flow<List<MediaItem>>
+        get() = reader.songListFlow.combine(cloudSongs) { local, cloud -> local + cloud }
+
+    private val cloudScope = CoroutineScope(Dispatchers.IO)
+
+    /** Reads every account's file list again. Safe to call whenever an account changes. */
+    fun refreshCloudSongs() {
+        cloudScope.launch {
+            try {
+                cloudSongs.value = CloudLibrary.songs(
+                    PreferenceManager.getDefaultSharedPreferences(this@GramophoneApplication)
+                )
+            } catch (e: Exception) {
+                android.util.Log.w(TAG, "could not read the drives", e)
+            }
+        }
+    }
     lateinit var uacManager: UacManager
         private set
 
@@ -246,6 +280,9 @@ class GramophoneApplication : Application(), SingletonImageLoader.Factory,
                 shouldUseEnhancedCoverReadingFlow!!,
             recentlyAddedFilterSecondFlow
         )
+        // The drives are read off the main thread, so the phone's own songs appear at once and the
+        // drive rows join them when the drives answer.
+        refreshCloudSongs()
         // Set application theme when launching.
         when (themeMode) {
             "0" -> {
