@@ -308,3 +308,22 @@ checks for it are notes now, so a batch run reports honestly instead of failing 
 Batch rule from him: one emulator proof per batch and one APK per finished batch, not one per
 change. This batch is: the drives in the library (settings account list + Songs list merge) and the
 lyrics gesture change.
+
+## The batch, proven (18 December, night)
+
+One emulator run on a8872893 covered the whole batch, and it passed.
+
+The drives: an account was added through Add account -> Pixeldrain -> name and key in the dialog, the
+account row answered with the drive's own reply (his account, free plan, 84 files, 93.3 GB used), and
+the Songs tab then listed the drive's music with the account's name on the row. Tapping it played:
+576 blocks of audio captured, 1,349,280 bytes, no clipped samples. The log line is
+"CloudLibrary: the drives hold 3 song(s) across 1 account(s)" for this run.
+
+The lyrics page: it opened, a pull past its top put it away, no ANR, and back landed on the player.
+The automatic close on a track change is still open and parked; the run's note says the page was
+still open after the track changed, which is the known item, not a regression.
+
+The first attempt at this batch failed for a reason worth keeping: the merge went into the
+MediaBrowser tree, which the app's own Songs tab never reads. The tab reads the application's song
+flow, so the application now holds the drives' songs beside the phone's and everything that lists
+songs reads that one list.
