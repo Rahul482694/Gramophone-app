@@ -91,7 +91,19 @@ class LrcLibClient(
         return fetched
     }
 
+    /**
+     * Asks LRCLIB for the track. The length is sent first because it is what tells two recordings of
+     * the same song apart, and if the database has no entry at that length the lookup is repeated
+     * without it: a file whose tags carry a different length than the database's entry is still the
+     * same song, and a person would rather see the lyrics than a blank page over a few seconds.
+     */
     private fun fetch(artist: String, title: String, durationSeconds: Int): Result? {
+        val withLength = request(artist, title, durationSeconds)
+        if (withLength != null || durationSeconds <= 0) return withLength
+        return request(artist, title, 0)
+    }
+
+    private fun request(artist: String, title: String, durationSeconds: Int): Result? {
         val query = StringBuilder("/api/get")
             .append("?artist_name=").append(URLEncoder.encode(artist, "UTF-8"))
             .append("&track_name=").append(URLEncoder.encode(title, "UTF-8"))

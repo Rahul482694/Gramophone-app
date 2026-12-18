@@ -49,6 +49,11 @@ jobs:
             ffmpeg -hide_banner -loglevel error -y -ss 32 -t 15 -i "real-music/$src.flac" \
               -codec:a libmp3lame -b:a 64k -ac 1 -ar 44100 "real-music/$out.mp3"
           done
+          # A track tagged as a song the public lyrics database knows, so the lyrics lookup can be
+          # checked on the emulator: the audio is the same short clip, the tags are what matter.
+          ffmpeg -hide_banner -loglevel error -y -i real-music/instinct-quiet.mp3 \
+            -codec copy -metadata artist="Chet Baker" -metadata title="Tenderly" \
+            real-music/Tenderly.mp3
           rm -f real-music/quiet.flac real-music/loud.flac
           for f in real-music/*.mp3; do
             printf '%s ' "$f"
@@ -141,6 +146,7 @@ jobs:
             adb shell mkdir -p /sdcard/Music/InstinctTest || true
             adb push real-music/instinct-quiet.mp3 /sdcard/Music/InstinctTest/ || true
             adb push real-music/instinct-loud.mp3 /sdcard/Music/InstinctTest/ || true
+            adb push real-music/Tenderly.mp3 /sdcard/Music/InstinctTest/ || true
             timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#screenshotTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-screens.log || true
             nohup adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 180 /sdcard/tour.mp4 >/dev/null 2>&1 &
             adb shell date +%s | sed 's/$/000/' > out-recording-start.txt

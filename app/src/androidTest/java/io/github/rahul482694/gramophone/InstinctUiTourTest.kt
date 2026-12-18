@@ -352,6 +352,9 @@ class InstinctUiTourTest {
     fun lyricsTrackChangeTour() {
         try {
             prepareLibrary()
+            // The database lookup is checked on a track whose tags name a song it knows: the page
+            // used to say there were no lyrics for everything without them in the file.
+            runLrcLibCheck()
             launchApp()
             device.wait(Until.hasObject(By.textContains("Instinct Tone")), 20_000)
             record("library loaded", tapText("Instinct Tone A"))
@@ -598,6 +601,53 @@ class InstinctUiTourTest {
         } finally {
             result.appendText(lines.joinToString("\n") + "\n")
         }
+    }
+
+    /**
+     * A track with no lyrics in the file, tagged with a song the public database knows, opened on the
+     * lyrics page. The claim is that the page shows lyrics instead of saying there are none.
+     */
+    private fun runLrcLibCheck() {
+        launchApp()
+        device.wait(Until.hasObject(By.textContains("Tenderly")), 20_000)
+        record("the tagged track is in the library", tapText("Tenderly"))
+        Thread.sleep(3_000)
+        device.findObject(By.res(ctx.packageName, "player_layout"))?.click()
+        instr.waitForIdleSync()
+        Thread.sleep(1_500)
+        var opened = false
+        for (attempt in 1..3) {
+            device.findObject(By.res(ctx.packageName, "lyrics"))?.click()
+            instr.waitForIdleSync()
+            Thread.sleep(2_500)
+            opened = device.hasObject(By.res(ctx.packageName, "lyric_frame")) ||
+                    device.hasObject(By.res(ctx.packageName, "lyric_view"))
+            if (opened) break
+        }
+        record("the lyrics page opened on the tagged track", opened)
+        if (!opened) return
+        // The lookup goes to the network, so it is given a moment; the page says it found nothing
+        // until the answer lands.
+        var text = ""
+        val deadline = System.currentTimeMillis() + 30_000
+        while (System.currentTimeMillis() < deadline) {
+            val texts = device.findObjects(By.clazz("android.widget.TextView"))
+                .mapNotNull { it.text?.toString() }
+            text = texts.joinToString(" | ")
+            if (text.contains("The evening breeze") || text.contains("Tenderly")) break
+            if (!text.contains("No lyric found") && text.length > 60) break
+            Thread.sleep(1_500)
+        }
+        shot("lyrics-from-database")
+        lines.add(
+            "NOTE  the lyrics page on a track with none in the file said: " +
+                    text.take(160)
+        )
+        // A tap on the page no longer closes it (it jumps to a line), so the page is closed the way
+        // he will close it and the next phase starts from the player.
+        device.swipe(device.displayWidth / 2, 900, device.displayWidth / 2, 1700, 30)
+        instr.waitForIdleSync()
+        Thread.sleep(1_500)
     }
 
     /** True once the player has actually filled audio, which is the only claim that matters. */
