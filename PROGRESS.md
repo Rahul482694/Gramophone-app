@@ -443,3 +443,19 @@ until the app is verified or published.
 What is proven: the app compiles and the debug build is green with the new dependency (run
 50365754059), so it does not fight the media3 fork. What is not: the consent screen itself, which
 needs a Google account on the device. The CI emulator has none, so only his phone can show it.
+
+### Third attempt at the tagged track (19 December, 2 AM)
+
+Run 50376557394 attempt 2 (the first died before building: the runner could not reach github.com
+to clone the submodules) fixed the filter demo but still could not get the page open on the tagged
+track. The new check says why in one line: **"FAIL the tagged track is playing"**. The screenshot at
+that moment is the track's own details page, so tapping the name "Tenderly" in the Songs list opens
+that page instead of starting the track, and everything after it has nothing to show lyrics for.
+
+The next step, when this comes back, is to stop guessing at the tap: dump the Songs list hierarchy
+and find the row's own play target (the row container or its play button by resource id) instead of
+clicking the title text, which is evidently bound to the details page on this build. Then the phase
+plays the track, opens the player from the mini player, taps the lyrics button, and reads the words.
+
+Tonight's budget for this is spent: the APK ships with the lyrics page proven (opens, no ANR, input
+never blocked, a pull closes it) and the words from LRCLIB stated as unproven.
