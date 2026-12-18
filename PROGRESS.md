@@ -250,3 +250,30 @@ Push to `instinct/**`. The emulator workflow boots a Pixel 6 (API 34), installs 
 its test APK, runs the tour, records the screen, pulls the screenshots, `result.txt` and the WAVs,
 and uploads them as the `fork-screens` artifact. The real music for the acceptance run is downloaded
 from the Internet Archive at run time; see `app/src/androidTest/assets/instinct-music/sources.txt`.
+
+## The lyrics page, where it stands (18 December, evening)
+
+Fixed and proven on the emulator: the page opens, a tap on it puts it away, and back from it lands
+on the player. That is the "app has to be killed" symptom gone, because the page always has a way
+out now. Checks in the run: "the lyrics page opened" PASS, "a tap on the lyrics page puts it away"
+PASS, "back from the lyrics page lands on the player" PASS, no ANR, input never blocked.
+
+Still open: closing the page automatically when the track changes under it. Two more runs were spent
+on it, as main allowed:
+
+- Run on b75ddf71 walked every window's root view (WindowManagerGlobal.mViews) instead of only the
+  activity's decor. It found two lyrics views and both reported themselves closed (open=0) at the
+  moment of the track change, while the page was drawn on the screen.
+- Run on 4650dfc5 made the page compare the track it was opened on with the one playing, inside the
+  per-frame position update that already reaches it. The comparison never ran, which fits the same
+  finding: the view that is showing does not consider itself visible.
+
+So the page on screen is not a lyrics view the code can reach, and every route through a view (the
+sheet's listener, the view's own listener, the frame, the window walk, the position update) has
+missed it. The next thing to try, when this comes back, is finding out what actually draws that
+page: dump the view hierarchy at the moment the page is up (uiautomator shows lyric_view, but the
+instance is not the one any of our code holds) and check whether a second copy of the sheet is
+inflated in another window. Not spending more runs on it now, per main.
+
+Next: the cloud piece. Drive music inside the normal Songs list and counted into the total,
+settings as a list of labelled accounts with the key masked and a show toggle, browse entry gone.
