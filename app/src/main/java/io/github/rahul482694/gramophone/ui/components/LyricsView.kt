@@ -196,6 +196,30 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
         }
     }
 
+    /**
+     * A tap on the page puts it away. Until now the only way back was the system back gesture, and
+     * with no lyrics to read the page is just an empty screen that swallows the player, which is what
+     * he described as being stuck. The child view leaves taps to the parent (its own single-tap
+     * handler returns false on purpose), so the tap arrives here.
+     */
+    private val tapToDismiss by lazy {
+        android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
+            override fun onSingleTapUp(e: android.view.MotionEvent): Boolean {
+                if (isVisible && alpha == 1f) {
+                    android.util.Log.d("LyricsPage", "tapped, putting the page away")
+                    fadOutAnimation(FullBottomSheet.LYRIC_FADE_TRANSITION_SEC)
+                    return true
+                }
+                return false
+            }
+        })
+    }
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        tapToDismiss.onTouchEvent(event)
+        return super.onTouchEvent(event)
+    }
+
     private fun updateFullPlayerVisibility() {
         fullPlayer.visibilityDueToLyrics = if (isVisible && alpha == 1f && scaleX == 1f &&
             scaleY == 1f && translationX == 0f && translationY == 0f && !hasTransientState())
