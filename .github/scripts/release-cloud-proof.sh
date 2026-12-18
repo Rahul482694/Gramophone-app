@@ -20,7 +20,7 @@ adb shell pm grant "$PKG" android.permission.READ_MEDIA_AUDIO || true
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 adb shell dumpsys package "$PKG" > out/package-dump.txt || true
 grep -E "versionName|versionCode" out/package-dump.txt | head -2
-adb shell dumpsys package "$PKG" | grep -o "userId=[0-9]*" | head -1 | tee out/uid.txt || true
+adb shell cmd package list packages -U | grep "$PKG" | grep -o "uid:[0-9]*" | head -1 | tee out/uid.txt || true
 # The emulator's launcher goes unresponsive on this image and its "isn't responding" dialog sits on
 # top of our screen, which is what made the dump "not ours" and every tap say the row was missing.
 adb shell settings put global hide_error_dialogs 1 || true
