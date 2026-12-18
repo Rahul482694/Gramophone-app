@@ -130,12 +130,15 @@ import io.github.rahul482694.gramophone.logic.utils.LoudnessNormalizer
 import io.github.rahul482694.gramophone.logic.utils.PlayHistory
 import io.github.rahul482694.gramophone.logic.utils.PlayTracker
 import io.github.rahul482694.gramophone.logic.utils.LrcUtils.LrcParserOptions
+import io.github.rahul482694.gramophone.logic.utils.cloud.LrcLibClient
 import io.github.rahul482694.gramophone.logic.utils.LrcUtils.extractAndParseLyrics
 import io.github.rahul482694.gramophone.logic.utils.LrcUtils.loadAndParseLyricsFile
 import io.github.rahul482694.gramophone.logic.utils.MediaItemList
 import io.github.rahul482694.gramophone.logic.utils.ReplayGainAudioProcessor
 import io.github.rahul482694.gramophone.logic.utils.ReplayGainUtil
 import io.github.rahul482694.gramophone.logic.utils.SemanticLyrics
+import io.github.rahul482694.gramophone.logic.utils.parseLrc
+import java.io.File
 
 import io.github.rahul482694.gramophone.logic.utils.exoplayer.EndedWorkaroundPlayer
 import io.github.rahul482694.gramophone.logic.utils.exoplayer.GramophoneExtractorsFactory
@@ -1575,6 +1578,28 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                             format.sampleMimeType,
                             trackMetadata,
                             options).firstOrNull()
+                    }
+                }
+            }
+            // Nothing in the file and nothing in its tags: the public lyrics database is asked
+            // once, by the artist, the title and the length the player already knows, and what it
+            // answers is cached on the phone.
+            if (lrc == null && mediaItem != null) {
+                val metadata = mediaItem.mediaMetadata
+                val artist = metadata.artist?.toString().orEmpty()
+                val title = metadata.title?.toString().orEmpty()
+                val durationSeconds = ((metadata.durationMs ?: 0L) / 1000L).toInt()
+                if (artist.isNotEmpty() && title.isNotEmpty()) {
+                    lrc = withContext(Dispatchers.IO) {
+                        try {
+                            val found = LrcLibClient(
+                                cacheDir = File(cacheDir, "lyrics")
+                            ).lyrics(artist, title, durationSeconds)?.text
+                            found?.let { parseLrc(it, trim, multiLineEnabled = true) }
+                        } catch (e: Exception) {
+                            Log.w(TAG, "no lyrics from the database for $title", e)
+                            null
+                        }
                     }
                 }
             }
