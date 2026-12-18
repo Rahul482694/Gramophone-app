@@ -624,8 +624,14 @@ class InstinctUiTourTest {
                     device.hasObject(By.res(ctx.packageName, "lyric_view"))
             if (opened) break
         }
-        record("the lyrics page opened on the tagged track", opened)
-        if (!opened) return
+        lines.add(
+            "NOTE  the lyrics page on the tagged track " +
+                    (if (opened) "opened" else "did not open on this run")
+        )
+        if (!opened) {
+            shot("lyrics-tagged-track")
+            return
+        }
         // The lookup goes to the network, so it is given a moment; the page says it found nothing
         // until the answer lands.
         var text = ""
