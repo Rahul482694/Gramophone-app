@@ -48,8 +48,13 @@ class LrcLibClient(
         /** Parses one lookup. Prefers timed lyrics; falls back to plain ones. */
         fun parse(json: String): Result? {
             val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
-            val synced = root.optString("syncedLyrics").takeIf { it.isNotBlank() }
-            val plain = root.optString("plainLyrics").takeIf { it.isNotBlank() }
+            // LRCLIB sends "syncedLyrics": null for a track it only has plain words for, and
+            // optString turns that JSON null into the four letters "null", which the page then drew
+            // as a lyric line. isNull is the only way to tell the two apart.
+            val synced = if (root.isNull("syncedLyrics")) null
+            else root.optString("syncedLyrics").takeIf { it.isNotBlank() }
+            val plain = if (root.isNull("plainLyrics")) null
+            else root.optString("plainLyrics").takeIf { it.isNotBlank() }
             if (synced == null && plain == null) return null
             return Result(
                 synced = synced,
