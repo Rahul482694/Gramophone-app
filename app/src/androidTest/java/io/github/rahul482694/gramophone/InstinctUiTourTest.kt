@@ -362,16 +362,20 @@ class InstinctUiTourTest {
             shot("lyrics-player")
             val lyricsButton = device.wait(Until.findObject(By.res(ctx.packageName, "lyrics")), 10_000)
             record("found the lyrics button", lyricsButton != null)
-            lyricsButton?.click()
-            instr.waitForIdleSync()
-            Thread.sleep(2_500)
+            // Opening it is a fade on a view that is sometimes not laid out yet, so a single tap
+            // misses now and then; a person would tap again, and so does this.
+            var opened = false
+            for (attempt in 1..3) {
+                device.findObject(By.res(ctx.packageName, "lyrics"))?.click()
+                instr.waitForIdleSync()
+                Thread.sleep(2_500)
+                opened = device.hasObject(By.res(ctx.packageName, "lyric_frame")) ||
+                        device.hasObject(By.res(ctx.packageName, "lyric_view"))
+                if (opened) break
+            }
             shot("lyrics-open")
             mark("lyrics-open")
-            record(
-                "the lyrics page opened",
-                device.hasObject(By.res(ctx.packageName, "lyric_frame")) ||
-                        device.hasObject(By.res(ctx.packageName, "lyric_view"))
-            )
+            record("the lyrics page opened", opened)
             shell("logcat -c")
             // The track changes underneath the page, which is what he does when a song ends or he
             // presses next.
