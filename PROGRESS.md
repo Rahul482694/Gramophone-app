@@ -339,3 +339,21 @@ over three seconds in 100 ms steps, then pauses, then hands the volume back so t
 the level he left it. The timed case posts it from the timer runnable. The end-of-song case has no
 clock, so endOfSongWatch follows the track's remaining time and starts the same fade a few seconds
 before the end. Not yet proven on the emulator; it goes with the next batch.
+
+## Google Drive, where it stands (18 December, late)
+
+The Cloud project and its OAuth clients exist: project Gramophone (gramophone-518115), Drive API on,
+consent screen external in testing with drive.readonly and both his addresses as test users, an
+Android client for the phone and a web client used once to obtain a refresh token. The refresh token
+is in the repo secrets, and with it the Drive API answered for real: 18 audio files listed from his
+Drive and one FLAC fetched byte for byte.
+
+In the app: GoogleDriveClient lists audio a page at a time and builds each file's media URL;
+CloudLibrary feeds those rows into the same Songs list as every other account; the settings row says
+whether the account is signed in and how many audio files came back.
+
+Still to do before Drive is usable on the phone: the sign-in screen that gets the tokens (Google's
+own sign-in with the Android client, or a loopback + PKCE flow with a Desktop client), and playback
+auth, because the player has to send the Bearer token for a googleapis.com media URL. The CI emulator
+has no Google account, so the in-app sign-in is proven on his phone; the API path is proven in CI
+with the refresh token.
