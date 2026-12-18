@@ -185,11 +185,18 @@ The fix, arrived at in two steps. The first attempt put the fade-out on the play
 `onMediaItemTransition`, and the log showed why it did nothing: the transition fired
 (`firstTime=false, reason=3`) but the sheet's reference to the lyrics view read
 `lyricsVisible=false` while the page was plainly on screen, so the fade was skipped. There is more
-than one lyrics view in the hierarchy, and the sheet was holding the one that is not showing. So the
-page now puts itself away: the lyrics view's own player listener reacts to a media item transition and
-to playback ending, checks its own visibility, and fades itself out. The tour lets the six-second tone
-end on its own, the way a track change happens for him, and then checks that the player's controls
-answer again and that the lyrics page is gone.
+than one lyrics view in the hierarchy, and the sheet was holding the one that is not showing. That did not work
+either: the view's own listener never logged, so it is not the object receiving the player's events, and
+a tap on the page did not reach it, because the child view the gesture lands on returns false by design
+and never passed it up.
+
+The page is a frame (`R.id.lyric_framelayout` in `bottom_sheet.xml`) around the lyrics view, and the
+frame is what `PlayerBottomSheet` shows and hides in its sheet-state machine. So the dismissal now
+happens there, in the object that owns the frame: on a media item transition it cancels the frame's
+animation, hides it, and gives the player its space back. The tap is passed up from the child view that
+actually receives it (`NewLyricsView.onSingleTapUp` calls `LyricsView.dismissPage`). The tour lets the
+six-second tone end on its own, the way a track change happens for him, taps the page, and checks that
+the player's controls answer again and that the lyrics page is gone.
 
 ## The cloud piece, as he refined it on 18 December
 
