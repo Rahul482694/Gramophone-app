@@ -484,3 +484,20 @@ up to thirty more for text, and by then the player has stopped. The next attempt
 in the player sheet first (the sheet's own middle button) and poll the page's text every 200 ms from
 the moment the lyrics button is tapped, keeping the first text that is not the library's, instead of
 sleeping between attempts.
+
+### The lyrics page drew the word "null" (19 December, 4:55 AM)
+
+Run 50405307348 is green in all three jobs, and this time the page was caught on screen. It is a
+real bug, and the proof found it: `lyrics-screens/02-lyrics-from-database.png` shows a blank page
+with the single word **null** at the top left, and the run's text poll found no lyric text at all
+(the page draws its lines itself, so there are no TextViews to read). The log shows `LrcLibClient`
+being asked and answering without its "no lyrics from the database" warning, so the lookup did not
+throw: what came back parsed into something the page renders as "null".
+
+The next step is to read what LRCLIB actually returns for "Tenderly" by Chet Baker and what
+`parseLrc` makes of it: log the fetched text's length and the parsed line count, then fix the path
+that turns plain (untimed) lyrics into lines. The page has always shown lyrics that came from a file;
+these are the first ones that come from the database, and that is the path that is wrong.
+
+Also of note: the file-filter step failed again on this run ("excluded from the song menu"), the
+intermittent one already recorded above.
