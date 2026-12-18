@@ -70,7 +70,6 @@ jobs:
       - name: Compile the test APK
         run: ./gradlew :app:assembleDebugAndroidTest --no-daemon
       - name: Build debug APK
-        env:
         run: ./gradlew :app:assembleDebug --no-daemon
       - name: Find apk
         run: |
