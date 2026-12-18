@@ -20,6 +20,7 @@ adb shell pm grant "$PKG" android.permission.READ_MEDIA_AUDIO || true
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 adb shell dumpsys package "$PKG" > out/package-dump.txt || true
 grep -E "versionName|versionCode" out/package-dump.txt | head -2
+adb shell dumpsys package "$PKG" | grep -o "userId=[0-9]*" | head -1 | tee out/uid.txt || true
 adb logcat -c
 
 dump_ui() {
@@ -67,10 +68,10 @@ adb exec-out screencap -p > out/03-files.png || true
 # The run uploads a fresh track before this script starts, and the list is newest first, so the
 # first row is the track this proof is about.
 tap_text "Gramophone test" || say "the fresh track is not on the list"
-sleep 10
-adb exec-out screencap -p > out/04-playing.png || true
-
+# The clip is a minute long on purpose: the first read has to land while it is playing, not after.
+sleep 4
 adb shell dumpsys media_session > out/media-session-1.txt || true
+adb exec-out screencap -p > out/04-playing.png || true
 sleep 8
 adb shell dumpsys media_session > out/media-session-2.txt || true
 adb shell dumpsys audio > out/dumpsys-audio.txt || true

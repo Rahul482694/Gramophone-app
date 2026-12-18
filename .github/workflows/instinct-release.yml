@@ -187,7 +187,7 @@ jobs:
           mkdir -p real-music
           curl -sSL --fail --retry 3 -o real-music/quiet.flac \
             "https://archive.org/download/majestic-dance-orchestra-on-the-sunny-side-of-life-fox-trot-banner-15950-1557-b/Majestic%20Dance%20Orchestra%20-%20On%20The%20Sunny%20Side%20Of%20Life%20%28Fox%20Trot%29%20-%20Banner%2015950%2C%201557-B%20-%20May%201%2C%201925.flac"
-          ffmpeg -hide_banner -loglevel error -y -ss 32 -t 15 -i real-music/quiet.flac \
+          ffmpeg -hide_banner -loglevel error -y -ss 32 -t 60 -i real-music/quiet.flac \
             -codec:a libmp3lame -b:a 64k -ac 1 -ar 44100 real-music/proof.mp3
           NAME="Gramophone test - On The Sunny Side Of Life - $(date -u +%Y%m%d-%H%M).mp3"
           ENCODED=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$NAME")
