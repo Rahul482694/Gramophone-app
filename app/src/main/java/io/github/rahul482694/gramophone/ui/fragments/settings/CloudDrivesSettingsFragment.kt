@@ -69,6 +69,22 @@ class CloudDrivesSettingsActivity : BaseSettingsActivity(
 class CloudDrivesSettingsFragment : BasePreferenceFragment() {
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    /** Google's consent page, when it has to be shown, comes back through this. */
+    private val driveSignInLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        val data = result.data
+        if (result.resultCode != android.app.Activity.RESULT_OK || data == null) {
+            showDriveSignInFailed()
+            return@registerForActivityResult
+        }
+        // Google hands the answer back through the same client that asked for it.
+        val authorization = com.google.android.gms.auth.api.identity.Identity
+            .getAuthorizationClient(requireContext())
+            .getAuthorizationResultFromIntent(data)
+        finishDriveSignIn(authorization.accessToken, DriveSignIn.grantedDriveScope(authorization))
+    }
     private lateinit var accounts: CloudAccounts
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -221,7 +237,12 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
             .show()
     }
 
-    /** Opens Google's own page and keeps the tokens it hands back. */
+    /**
+     * Asks Google for permission to read the account's Drive, through Google's own sign-in.
+     *
+     * The first time he will see Google's account picker and consent page; after that the same call
+     * answers without showing anything, which is also how an expired token is renewed.
+     */
     private fun signInToDrive() {
         val context = requireContext()
         val progress = android.app.ProgressDialog(context).apply {
@@ -229,40 +250,55 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
             setCancelable(false)
             show()
         }
-        scope.launch {
-            val tokens = withContext(Dispatchers.IO) {
-                try {
-                    DriveSignIn.signIn(
-                        context,
-                        BuildConfig.GOOGLE_DRIVE_CLIENT_ID,
-                        BuildConfig.GOOGLE_DRIVE_CLIENT_SECRET
-                    )
-                } catch (e: Exception) {
-                    android.util.Log.w("DriveSignIn", "sign-in did not finish", e)
-                    null
+        DriveSignIn.authorize(context)
+            .addOnSuccessListener { result ->
+                progress.dismiss()
+                if (result.hasResolution()) {
+                    result.pendingIntent?.let { pending ->
+                        try {
+                            driveSignInLauncher.launch(
+                                androidx.activity.result.IntentSenderRequest.Builder(pending.intentSender).build()
+                            )
+                        } catch (e: Exception) {
+                            android.util.Log.w("DriveSignIn", "could not open Google's page", e)
+                            showDriveSignInFailed()
+                        }
+                    } ?: showDriveSignInFailed()
+                } else {
+                    finishDriveSignIn(result.accessToken, DriveSignIn.grantedDriveScope(result))
                 }
             }
-            progress.dismiss()
-            if (tokens == null) {
-                android.widget.Toast.makeText(
-                    context,
-                    getString(R.string.settings_cloud_drive_sign_in_failed),
-                    android.widget.Toast.LENGTH_LONG
-                ).show()
-                return@launch
+            .addOnFailureListener { e ->
+                progress.dismiss()
+                android.util.Log.w("DriveSignIn", "Google did not answer", e)
+                showDriveSignInFailed()
             }
-            val credentials = LinkedHashMap<String, String>()
-            credentials[DriveAccount.KEY_ACCESS_TOKEN] = tokens.accessToken
-            tokens.refreshToken?.let { credentials[DriveAccount.KEY_REFRESH_TOKEN] = it }
-            val account = accounts.add(
-                provider = CloudProvider.GOOGLE_DRIVE,
-                label = providerName(CloudProvider.GOOGLE_DRIVE),
-                credentials = credentials
-            )
-            buildScreen()
-            check(account.id)
-            refreshLibrary()
+    }
+
+    /** Google's page came back: keep the token, or say it did not work. */
+    private fun finishDriveSignIn(accessToken: String?, driveGranted: Boolean) {
+        if (accessToken.isNullOrEmpty() || !driveGranted) {
+            showDriveSignInFailed()
+            return
         }
+        val credentials = LinkedHashMap<String, String>()
+        credentials[DriveAccount.KEY_ACCESS_TOKEN] = accessToken
+        val account = accounts.add(
+            provider = CloudProvider.GOOGLE_DRIVE,
+            label = providerName(CloudProvider.GOOGLE_DRIVE),
+            credentials = credentials
+        )
+        buildScreen()
+        check(account.id)
+        refreshLibrary()
+    }
+
+    private fun showDriveSignInFailed() {
+        android.widget.Toast.makeText(
+            requireContext(),
+            getString(R.string.settings_cloud_drive_sign_in_failed),
+            android.widget.Toast.LENGTH_LONG
+        ).show()
     }
 
     private fun namePreference(account: DriveAccount): EditTextPreference =
