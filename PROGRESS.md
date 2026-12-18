@@ -172,6 +172,23 @@ were during the overlap: the two players are mixed into one file by wall clock, 
 emulator puts their streams a second or two apart. That check is reported, not asserted, until each
 player is recorded to its own WAV and aligned by playback position.
 
+## The cloud piece, as he refined it on 18 December
+
+He tested the release on his phone and narrowed this down. The drives are not a separate screen:
+
+1. Music from the drives appears in the normal library, on the Songs page with everything else, and
+   counts into the total the app shows (his phone reads 162 songs; drive music adds to that number).
+   Files that appear on a drive later show up there too, not on a page of their own.
+2. In settings the drive entry keeps only the account row and the key row. The "Browse files" entry
+   goes, because browsing happens in the library now.
+3. The key field is masked while it is typed, with a show toggle that reveals it and hides it again.
+
+That is a different shape from what is built today: `CloudFilesActivity` is a list of its own, fed by
+`PixeldrainClient`/`GoFileClient`, and the library's Songs page is `SongAdapter` over the local
+database. The work is to feed remote files into the same song list (a provider next to the local
+reader, so counts, sorting, search and playback all see them as songs), keep the local file as the
+only thing the tag/artwork code may write to, and keep the drives' credentials where they are.
+
 ## Next
 
 0. GoFile: once his account id arrives, the settings row asks for it as well as the token, the
