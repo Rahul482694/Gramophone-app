@@ -702,7 +702,11 @@ class InstinctUiTourTest {
     private fun waitForPlayback(timeoutMs: Long): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            if (shell("dumpsys media_session | grep -m1 'state=PlaybackState'").contains("state=3")) {
+            // The dump prints "state=PlaybackState {state=PLAYING(3), ...", so the state is named,
+            // not the bare number; checking for "state=3" never matched anything.
+            if (shell("dumpsys media_session | grep -m1 'state=PlaybackState'")
+                    .contains("state=PLAYING(3)")
+            ) {
                 return true
             }
             Thread.sleep(1_000)

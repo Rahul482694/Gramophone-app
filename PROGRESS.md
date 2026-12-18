@@ -459,3 +459,7 @@ plays the track, opens the player from the mini player, taps the lyrics button, 
 
 Tonight's budget for this is spent: the APK ships with the lyrics page proven (opens, no ANR, input
 never blocked, a pull closes it) and the words from LRCLIB stated as unproven.
+
+The FAIL above was the harness, not the app: `waitForPlayback` asked the media session dump for
+`state=3`, and the dump prints `state=PlaybackState {state=PLAYING(3), ...}`, so that check could
+never pass and the phase took its retry path. It now looks for the state the dump actually prints.
