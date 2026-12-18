@@ -65,6 +65,19 @@ object CloudLibrary {
                             }
                         }
                     }
+                    CloudProvider.GOOGLE_DRIVE -> {
+                        val token = account.accessToken.orEmpty()
+                        if (token.isEmpty()) emptyList() else {
+                            val client = GoogleDriveClient(token)
+                            client.audioFiles().map { file ->
+                                item(
+                                    account = account,
+                                    file = file,
+                                    url = file.directUrl ?: GoogleDriveClient.mediaUrl(file.id)
+                                )
+                            }
+                        }
+                    }
                     CloudProvider.GOFILE -> {
                         val id = account.accountId.orEmpty()
                         val token = account.token.orEmpty()

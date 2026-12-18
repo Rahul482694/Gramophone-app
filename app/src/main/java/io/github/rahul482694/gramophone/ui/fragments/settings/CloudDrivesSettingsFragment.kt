@@ -43,7 +43,9 @@ import io.github.rahul482694.gramophone.logic.utils.cloud.CloudAccounts
 import io.github.rahul482694.gramophone.logic.utils.cloud.CloudDriveFormat
 import io.github.rahul482694.gramophone.logic.utils.cloud.CloudProvider
 import io.github.rahul482694.gramophone.logic.utils.cloud.DriveAccount
+import io.github.rahul482694.gramophone.logic.utils.cloud.DriveTokenExpired
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoFileClient
+import io.github.rahul482694.gramophone.logic.utils.cloud.GoogleDriveClient
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoFilePremiumRequired
 import io.github.rahul482694.gramophone.logic.utils.cloud.PixeldrainClient
 import io.github.rahul482694.gramophone.ui.fragments.BasePreferenceFragment
@@ -123,11 +125,15 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
             DriveAccount.KEY_ACCOUNT_ID to R.string.settings_gofile_account_id,
             DriveAccount.KEY_TOKEN to R.string.settings_gofile_token
         )
+        // A Drive account has no key to type: it is a Google account, signed in with Google's own
+        // sign-in, and the tokens that produces are what the account keeps.
+        CloudProvider.GOOGLE_DRIVE -> emptyList()
     }
 
     private fun providerName(provider: CloudProvider): String = when (provider) {
         CloudProvider.PIXELDRAIN -> "Pixeldrain"
         CloudProvider.GOFILE -> "GoFile"
+        CloudProvider.GOOGLE_DRIVE -> "Google Drive"
     }
 
     private fun chooseProvider() {
@@ -308,6 +314,19 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
                                         result.fileCount,
                                         CloudDriveFormat.readable(result.storageUsed)
                                     )
+                                }
+                            }
+                        }
+                        CloudProvider.GOOGLE_DRIVE -> {
+                            val token = account.accessToken.orEmpty()
+                            if (token.isEmpty()) {
+                                getString(R.string.settings_cloud_drive_not_signed_in)
+                            } else {
+                                try {
+                                    val count = GoogleDriveClient(token).audioFiles().size
+                                    getString(R.string.settings_cloud_drive_summary, count)
+                                } catch (expired: DriveTokenExpired) {
+                                    getString(R.string.settings_cloud_drive_token_expired)
                                 }
                             }
                         }

@@ -19,7 +19,8 @@ package io.github.rahul482694.gramophone.logic.utils.cloud
 /** The drives the app can read. Google Drive and Mega come later, in that order. */
 enum class CloudProvider(val id: String) {
     PIXELDRAIN("pixeldrain"),
-    GOFILE("gofile");
+    GOFILE("gofile"),
+    GOOGLE_DRIVE("google_drive");
 
     companion object {
         fun from(id: String?): CloudProvider? = entries.firstOrNull { it.id == id }
@@ -46,6 +47,8 @@ data class DriveAccount(
     val apiKey: String? get() = credentials[KEY_API_KEY]
     val accountId: String? get() = credentials[KEY_ACCOUNT_ID]
     val token: String? get() = credentials[KEY_TOKEN]
+    val accessToken: String? get() = credentials[KEY_ACCESS_TOKEN]
+    val refreshToken: String? get() = credentials[KEY_REFRESH_TOKEN]
 
     /** What the settings row shows under the label. Never the credential itself. */
     fun describe(): String = when (provider) {
@@ -53,11 +56,16 @@ data class DriveAccount(
         CloudProvider.GOFILE ->
             if (accountId.isNullOrEmpty() || token.isNullOrEmpty()) "No account yet"
             else "Account saved"
+        CloudProvider.GOOGLE_DRIVE ->
+            if (accessToken.isNullOrEmpty() && refreshToken.isNullOrEmpty()) "Not signed in"
+            else "Signed in"
     }
 
     companion object {
         const val KEY_API_KEY = "api_key"
         const val KEY_ACCOUNT_ID = "account_id"
         const val KEY_TOKEN = "token"
+        const val KEY_ACCESS_TOKEN = "access_token"
+        const val KEY_REFRESH_TOKEN = "refresh_token"
     }
 }

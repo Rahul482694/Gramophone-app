@@ -298,6 +298,9 @@
     <string name="settings_pixeldrain_checking">Checking with Pixeldrain</string>
     <string name="settings_pixeldrain_bad_key">Pixeldrain did not accept this key</string>
     <string name="settings_pixeldrain_unreachable">Could not reach Pixeldrain (%1$s)</string>
+    <string name="settings_cloud_drive_not_signed_in">Not signed in to Google Drive</string>
+    <string name="settings_cloud_drive_summary">Signed in. %1$d audio file(s) in the drive.</string>
+    <string name="settings_cloud_drive_token_expired">Signed in, but Google wants a fresh sign-in</string>
     <string name="settings_cloud_add_account">Add account</string>
     <string name="settings_cloud_add_account_summary">Pixeldrain or GoFile, as many as you like. They all feed the same song list.</string>
     <string name="settings_cloud_no_accounts">No drive accounts yet. Add one and its music joins your library.</string>
