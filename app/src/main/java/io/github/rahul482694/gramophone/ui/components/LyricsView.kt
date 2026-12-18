@@ -40,6 +40,7 @@ import io.github.rahul482694.gramophone.ui.MainActivity
 import io.github.rahul482694.gramophone.ui.MediaControllerViewModel
 import kotlin.math.max
 import androidx.core.view.isVisible
+import io.github.rahul482694.gramophone.logic.fadOutAnimation
 import io.github.rahul482694.gramophone.logic.updateMargin
 
 class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, attrs),
@@ -104,16 +105,18 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
              * plainly showing, and so never put itself away.
              */
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                if (isVisible && alpha == 1f) {
+                if (this@LyricsView.isVisible && this@LyricsView.alpha == 1f) {
                     android.util.Log.d("LyricsPage", "this page puts itself away: track changed")
-                    fadOutAnimation(LYRIC_FADE_TRANSITION_SEC)
+                    this@LyricsView.fadOutAnimation(FullBottomSheet.LYRIC_FADE_TRANSITION_SEC)
                 }
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED && isVisible && alpha == 1f) {
+                if (playbackState == Player.STATE_ENDED &&
+                    this@LyricsView.isVisible && this@LyricsView.alpha == 1f
+                ) {
                     android.util.Log.d("LyricsPage", "this page puts itself away: playback ended")
-                    fadOutAnimation(LYRIC_FADE_TRANSITION_SEC)
+                    this@LyricsView.fadOutAnimation(FullBottomSheet.LYRIC_FADE_TRANSITION_SEC)
                 }
             }
 
