@@ -401,6 +401,17 @@ class InstinctUiTourTest {
             record("no ANR while the lyrics page was open", anr.isBlank(), anr.take(400))
             val stuck = logcat("Input dispatching timed out")
             record("the app's input was never blocked", stuck.isBlank(), stuck.take(400))
+            // And a tap on the page itself puts it away, which is the way out that does not need the
+            // system back gesture at all.
+            device.click(device.displayWidth / 2, device.displayHeight / 2)
+            instr.waitForIdleSync()
+            Thread.sleep(2_000)
+            shot("lyrics-after-tap")
+            record(
+                "a tap on the lyrics page puts it away",
+                !(device.hasObject(By.res(ctx.packageName, "lyric_frame")) &&
+                        device.hasObject(By.res(ctx.packageName, "lyric_view")))
+            )
             device.pressBack()
             instr.waitForIdleSync()
             Thread.sleep(1_500)
