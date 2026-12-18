@@ -209,7 +209,13 @@ only thing the tag/artwork code may write to, and keep the drives' credentials w
    account row answers, and `cloudTour` proves a GoFile track the same way Pixeldrain's is proven.
    A GoFile token cannot name its own account (`/accounts/{token}` is 403, `/contents/root` is 401,
    and posting an account with the token mints a fresh guest), which is why the id is needed.
-1. The release build's cloud playback is now part of the release itself: the `prove` job in
+1. **Proven.** Run 50227195853 published `release-20261218-0459` after the `prove` job drove that
+   APK through the cloud screens and read the app's own media session: `state=PLAYING(3)` with
+   `description=Gramophone test - On The Sunny Side Of Life - <run>.mp3, Pixeldrain`, which is the
+   track that run put on his drive. That release is the one link he has; the earlier attempts from
+   failed runs were deleted. The job now takes the APK the build produced (the same file publish
+   uploads, hash printed) instead of downloading a published release, and `publish` waits for it.
+2. The release build's cloud playback, the mechanism, for the record: the `prove` job in
    `.github/workflows/instinct-release.yml` takes the APK the build produced (the same file the
    publish job uploads, sha256 printed), uploads a fresh real recording to his drive, drives the app
    from the shell (a release build has no test harness, so every tap comes from a uiautomator dump),
