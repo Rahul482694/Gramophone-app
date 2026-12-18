@@ -3,6 +3,7 @@
 # release build has no test harness: every tap comes from a uiautomator dump, and the proof is what
 # the system reports (the media session's state and position, the mixer's active track, the audio
 # service's player), not anything the app records about itself.
+set -euo pipefail
 set -x
 PKG=io.github.rahul482694.gramophone
 mkdir -p out
@@ -22,10 +23,18 @@ grep -E "versionName|versionCode" out/package-dump.txt | head -2
 adb logcat -c
 
 dump_ui() {
-  for attempt in 1 2 3; do
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-    if adb pull /sdcard/ui.xml out/ui.xml > /dev/null 2>&1 && [ -s out/ui.xml ]; then return 0; fi
-    sleep 2
+  for attempt in 1 2 3 4; do
+    adb shell rm -f /sdcard/ui.xml > /dev/null 2>&1 || true
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/ui.xml out/ui.xml > /dev/null 2>&1 || true
+    # A dump that did not happen leaves the previous file, or an empty one, and the app has to be in
+    # it for a tap to mean anything.
+    if [ -s out/ui.xml ] && grep -q "$PKG" out/ui.xml; then
+      say "screen dump: $(wc -c < out/ui.xml) bytes, $(grep -o "text=\"" out/ui.xml | wc -l) texts"
+      return 0
+    fi
+    say "the screen dump was empty or not ours (attempt $attempt), retrying"
+    sleep 3
   done
   return 1
 }
