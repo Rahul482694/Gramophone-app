@@ -616,9 +616,27 @@ class InstinctUiTourTest {
      */
     private fun runLrcLibCheck() {
         launchApp()
+        // The previous phase can leave the app on a track's details page or on another tab, and the
+        // tap then lands on a name that is not the song row. Start from the Songs list.
+        if (device.hasObject(By.res(ctx.packageName, "album_cover"))) {
+            device.pressBack()
+            instr.waitForIdleSync()
+            Thread.sleep(1_500)
+        }
+        tapText("Songs", 5_000)
         device.wait(Until.hasObject(By.textContains("Tenderly")), 20_000)
         record("the tagged track is in the library", tapText("Tenderly"))
         Thread.sleep(3_000)
+        // Playback is what puts the lyrics button on screen; if the tap only opened the track's
+        // details page, leave it and start the track from the list.
+        if (!waitForPlayback(8_000)) {
+            device.pressBack()
+            instr.waitForIdleSync()
+            Thread.sleep(1_500)
+            tapText("Tenderly", 5_000)
+            Thread.sleep(3_000)
+        }
+        record("the tagged track is playing", waitForPlayback(10_000))
         // On this build the row's tap opens the track's own details page, so the player is opened
         // from the mini player after leaving that page.
         if (device.hasObject(By.textContains("Album cover"))) {

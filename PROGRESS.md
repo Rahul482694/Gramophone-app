@@ -421,7 +421,10 @@ shows why: the row's tap landed on the track's own details page, not the player.
 that page and opens the player from the mini player, and the back check only runs while the page is
 still up (a pull that already closed it made the next back press close the sheet, which is not the
 page's way out). That is a harness fix, not a feature change: the page opening, its way out and the
-absence of an ANR are all proven; the words arriving from LRCLIB are not yet.
+absence of an ANR are all proven; the words arriving from LRCLIB are not yet. A second run
+(50371576790) still landed on the details page, because the phase tapped a name the previous
+phase had left on screen, so it now starts from the Songs list and checks that the tagged track
+is actually playing before it looks for the lyrics button.
 
 **Sign-in.** Google documents the loopback redirect as deprecated for Android clients, and the
 shipped APK carried a desktop client id with an embedded secret, so Drive sign-in moved to Google's
