@@ -327,6 +327,7 @@
     <string name="settings_gofile_no_credentials">Add your GoFile account id and token</string>
     <string name="settings_gofile_checking">Asking GoFile</string>
     <string name="settings_gofile_bad_credentials">GoFile refused that id and token</string>
+    <string name="settings_gofile_premium_required">This account works, but GoFile will not list a free account's files. Premium unlocks listing; uploading works either way.</string>
     <string name="settings_gofile_unreachable">GoFile did not answer: %1$s</string>
     <string name="settings_gofile_account_summary">%1$s plan, %2$s files</string>
     <string name="settings_pixeldrain_browse">Browse files</string>
