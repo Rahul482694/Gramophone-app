@@ -374,6 +374,18 @@ class PlayerBottomSheet private constructor(
             .toWindowInsets()!!
     }
 
+    /** Every window's root view in this process, so a page in another window is still found. */
+    private fun allRootViews(): List<View> = try {
+        val cls = Class.forName("android.view.WindowManagerGlobal")
+        val instance = cls.getMethod("getInstance").invoke(null)
+        val field = cls.getDeclaredField("mViews").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        ((field.get(instance) as? List<View>) ?: emptyList<View>())
+    } catch (t: Throwable) {
+        android.util.Log.d("LyricsPage", "could not list the windows: ${t.message}")
+        emptyList()
+    }
+
     /** Every lyrics view under a view, because the page is not a child of this sheet. */
     private fun collectLyricsViews(view: View, into: MutableList<View>) {
         if (view is LyricsView) into.add(view)
@@ -394,9 +406,12 @@ class PlayerBottomSheet private constructor(
         // bottom_sheet.xml, so a search inside the sheet finds nothing and the sheet's own copy of
         // the view reported "not visible" while the page was drawn. Every lyrics view in the window
         // is put away here, unconditionally, and the player is given its space back.
-        val root = (activity.window?.decorView as? ViewGroup)
         val pages = ArrayList<View>()
-        if (root != null) collectLyricsViews(root, pages)
+        // The page that is on screen is not always in the activity's own window: the walk of the
+        // decor view found a lyrics view that reported itself closed while the page was drawn. So
+        // every window's root view in this process is walked.
+        for (root in allRootViews()) collectLyricsViews(root, pages)
+        (activity.window?.decorView as? ViewGroup)?.let { collectLyricsViews(it, pages) }
         android.util.Log.d(
             "LyricsPage",
             "track change: ${pages.size} lyrics view(s), open=${pages.count { it.isVisible }}, " +
