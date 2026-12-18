@@ -51,8 +51,11 @@ jobs:
           done
           # A track tagged as a song the public lyrics database knows, so the lyrics lookup can be
           # checked on the emulator: the audio is the same short clip, the tags are what matter.
-          ffmpeg -hide_banner -loglevel error -y -i real-music/instinct-quiet.mp3 \
-            -codec copy -metadata artist="Chet Baker" -metadata title="Tenderly" \
+          # A minute long, not fifteen seconds: the lyrics page closes when the track changes, and a
+          # fifteen-second clip ends before the page has had time to show what the database sent.
+          ffmpeg -hide_banner -loglevel error -y -ss 32 -t 60 -i "real-music/quiet.flac" \
+            -codec:a libmp3lame -b:a 64k -ac 1 -ar 44100 \
+            -metadata artist="Chet Baker" -metadata title="Tenderly" \
             real-music/Tenderly.mp3
           rm -f real-music/quiet.flac real-music/loud.flac
           for f in real-music/*.mp3; do

@@ -463,3 +463,13 @@ never blocked, a pull closes it) and the words from LRCLIB stated as unproven.
 The FAIL above was the harness, not the app: `waitForPlayback` asked the media session dump for
 `state=3`, and the dump prints `state=PlaybackState {state=PLAYING(3), ...}`, so that check could
 never pass and the phase took its retry path. It now looks for the state the dump actually prints.
+
+### The tagged track, playing at last (19 December, 3:30 AM)
+
+Run 50393497204 is green in all three jobs (fork, baseline and compare) with the corrected check.
+The phase now reaches the player on the tagged track and the lyrics page opens on it: "the lyrics
+page on the tagged track opened". What the page said could not be read, because by then the page
+had closed itself: the media session shows the fifteen-second clip at `state=STOPPED(1),
+position=15066`, the track ended, and the page's own dismissal on a track change hid it, so the text
+the run read was the library behind it. The clip the tour tags as "Tenderly" is now a minute long so
+the track is still playing while the page is up.
