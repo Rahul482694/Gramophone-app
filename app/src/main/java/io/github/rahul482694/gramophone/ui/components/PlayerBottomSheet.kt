@@ -26,6 +26,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import androidx.activity.BackEventCompat
@@ -373,6 +374,14 @@ class PlayerBottomSheet private constructor(
             .toWindowInsets()!!
     }
 
+    /** Every lyrics view under a view, because the page is not a child of this sheet. */
+    private fun collectLyricsViews(view: View, into: MutableList<View>) {
+        if (view is LyricsView) into.add(view)
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) collectLyricsViews(view.getChildAt(i), into)
+        }
+    }
+
     override fun onMediaItemTransition(
         mediaItem: MediaItem?,
         reason: Int,
@@ -381,19 +390,27 @@ class PlayerBottomSheet private constructor(
         // frame the page lives in: the sheet's copy of the lyrics view read as not visible while the
         // page was on screen, so the page could never put itself away from there. Hiding the frame
         // and giving the player its space back is what "return to the player" means.
+        // The lyrics page lives beside the player sheet, not inside it: it is a sibling in
+        // bottom_sheet.xml, so a search inside the sheet finds nothing and the sheet's own copy of
+        // the view reported "not visible" while the page was drawn. Every lyrics view in the window
+        // is put away here, unconditionally, and the player is given its space back.
+        val root = (activity.window?.decorView as? ViewGroup)
+        val pages = ArrayList<View>()
+        if (root != null) collectLyricsViews(root, pages)
         android.util.Log.d(
             "LyricsPage",
-            "sheet saw a track change: frameVisible=${lyricsFrame.isVisible}, frameAlpha=${lyricsFrame.alpha}, " +
-                    "lyricsVisible=${fullPlayer.bottomSheetFullLyricView.isVisible}, reason=$reason"
+            "track change: ${pages.size} lyrics view(s), frameVisible=${lyricsFrame.isVisible}, reason=$reason"
         )
-        if (lyricsFrame.isVisible || fullPlayer.bottomSheetFullLyricView.isVisible) {
-            android.util.Log.d("LyricsPage", "track changed: hiding the lyrics frame")
-            lyricsFrame.animate().cancel()
-            lyricsFrame.alpha = 0f
-            lyricsFrame.visibility = View.GONE
-            fullPlayer.bottomSheetFullLyricView.visibility = View.GONE
-            fullPlayer.visibilityDueToLyrics = View.VISIBLE
+        for (page in pages) {
+            (page as? LyricsView)?.dismissPage()
+            page.animate().cancel()
+            page.alpha = 0f
+            page.visibility = View.GONE
         }
+        lyricsFrame.animate().cancel()
+        lyricsFrame.alpha = 0f
+        lyricsFrame.visibility = View.GONE
+        fullPlayer.visibilityDueToLyrics = View.VISIBLE
         val shouldBeHidden = (instance?.mediaItemCount ?: 0) <= 0 || !visible
         CoroutineScope(Dispatchers.Main).launch {
             while (standardBottomSheetBehavior?.state == BottomSheetBehavior.STATE_SETTLING) {
