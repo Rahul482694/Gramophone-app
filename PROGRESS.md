@@ -405,3 +405,38 @@ The plan, in the order it has to be proven:
 
 The right way to build it is with his Mega account once he gives the credentials, because that is
 the only way to check each step against the real thing rather than against my recollection of it.
+
+## Lyrics from LRCLIB, and Google's own sign-in (19 December, night)
+
+**Lyrics.** `LrcLibClient` asks LRCLIB for a track by artist, title and duration, retries without the
+duration when the exact one finds nothing (a clip and its full recording differ), and caches the
+answer under the app's cache directory. `GramophonePlaybackService.onTracksChanged` asks it only when
+the track carries no embedded lyrics, so a file's own words always win. The tour's `runLrcLibCheck`
+tags a fresh real recording as Chet Baker's "Tenderly" and looks for the words the database holds.
+
+Where that proof stands, honestly: run 50365754155 put the tagged track in the library and the page
+opened on a tone, with no ANR, input never blocked, and the pull putting it away. It did **not** get
+the page open on the tagged track, so the database words were never on screen in CI. The screenshot
+shows why: the row's tap landed on the track's own details page, not the player. The phase now leaves
+that page and opens the player from the mini player, and the back check only runs while the page is
+still up (a pull that already closed it made the next back press close the sheet, which is not the
+page's way out). That is a harness fix, not a feature change: the page opening, its way out and the
+absence of an ANR are all proven; the words arriving from LRCLIB are not yet.
+
+**Sign-in.** Google documents the loopback redirect as deprecated for Android clients, and the
+shipped APK carried a desktop client id with an embedded secret, so Drive sign-in moved to Google's
+own Android authorization: `DriveSignIn` asks `Identity.getAuthorizationClient(...).authorize(...)`
+for the drive.readonly scope, `CloudDrivesSettingsFragment` launches it with a
+`StartIntentSenderForResult` and reads the result with `getAuthorizationResultFromIntent`. The
+loopback server, the desktop client id and the client secret are gone from the app; the web client
+stays for CI only. `play-services-auth:21.2.0` is the dependency.
+
+Two consequences worth knowing. The library is closed source and carries Google's SDK terms, which
+upstream's licence check refused until those terms were added to the allowed set and their text
+shipped in `app/config/licenses/asdkl.json`. And an external consent screen in Testing status issues
+refresh tokens that expire after seven days for drive.readonly, so a weekly re-sign-in is expected
+until the app is verified or published.
+
+What is proven: the app compiles and the debug build is green with the new dependency (run
+50365754059), so it does not fight the media3 fork. What is not: the consent screen itself, which
+needs a Google account on the device. The CI emulator has none, so only his phone can show it.

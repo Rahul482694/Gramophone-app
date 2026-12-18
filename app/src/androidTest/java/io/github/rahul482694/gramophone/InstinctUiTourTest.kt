@@ -426,14 +426,21 @@ class InstinctUiTourTest {
                 "NOTE  a pull past the top of the lyrics page " +
                         (if (stillOpen) "left it open on this run" else "put it away")
             )
-            device.pressBack()
-            instr.waitForIdleSync()
-            Thread.sleep(1_500)
-            shot("lyrics-after-back")
-            record(
-                "back from the lyrics page lands on the player",
-                device.hasObject(By.res(ctx.packageName, "player_layout"))
-            )
+            // Back can only be judged while the page is still up: if the pull already put it away,
+            // the same press closes the player sheet and lands on the library, which says nothing
+            // about the page's own way out.
+            if (stillOpen) {
+                device.pressBack()
+                instr.waitForIdleSync()
+                Thread.sleep(1_500)
+                shot("lyrics-after-back")
+                record(
+                    "back from the lyrics page lands on the player",
+                    device.hasObject(By.res(ctx.packageName, "player_layout"))
+                )
+            } else {
+                lines.add("NOTE  the pull had already closed the page, so back was not judged")
+            }
         } finally {
             result.appendText(lines.joinToString("\n") + "\n")
         }
@@ -612,6 +619,13 @@ class InstinctUiTourTest {
         device.wait(Until.hasObject(By.textContains("Tenderly")), 20_000)
         record("the tagged track is in the library", tapText("Tenderly"))
         Thread.sleep(3_000)
+        // On this build the row's tap opens the track's own details page, so the player is opened
+        // from the mini player after leaving that page.
+        if (device.hasObject(By.textContains("Album cover"))) {
+            device.pressBack()
+            instr.waitForIdleSync()
+            Thread.sleep(1_500)
+        }
         device.findObject(By.res(ctx.packageName, "player_layout"))?.click()
         instr.waitForIdleSync()
         Thread.sleep(1_500)
