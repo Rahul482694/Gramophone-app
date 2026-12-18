@@ -376,11 +376,11 @@ class InstinctUiTourTest {
             // The track changes underneath the page, which is what he does when a song ends or he
             // presses next.
             // The player's own buttons are behind the lyrics page, which is half of what he hit: with
-            // the page open there is nothing to press. So the track changes the way a song ending
-            // changes it, from the media key.
-            device.pressKeyCode(KeyEvent.KEYCODE_MEDIA_NEXT)
+            // the page open there is nothing to press. So the track is left to end on its own, which
+            // is how it happens for him, and the tone is short on purpose.
+            Thread.sleep(12_000)
             instr.waitForIdleSync()
-            Thread.sleep(6_000)
+            Thread.sleep(2_000)
             shot("lyrics-after-skip")
             mark("lyrics-after-skip")
             // A stuck page is usually a blocked main thread, so the question is whether the app

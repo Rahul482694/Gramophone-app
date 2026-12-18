@@ -21,6 +21,10 @@ adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 adb shell dumpsys package "$PKG" > out/package-dump.txt || true
 grep -E "versionName|versionCode" out/package-dump.txt | head -2
 adb shell dumpsys package "$PKG" | grep -o "userId=[0-9]*" | head -1 | tee out/uid.txt || true
+# The emulator's launcher goes unresponsive on this image and its "isn't responding" dialog sits on
+# top of our screen, which is what made the dump "not ours" and every tap say the row was missing.
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put global window_animation_scale 0 || true
 adb logcat -c
 
 dump_ui() {
@@ -34,7 +38,8 @@ dump_ui() {
       say "screen dump: $(wc -c < out/ui.xml) bytes, $(grep -o "text=\"" out/ui.xml | wc -l) texts"
       return 0
     fi
-    say "the screen dump was empty or not ours (attempt $attempt), retrying"
+    say "the screen dump was empty or not ours (attempt $attempt), dismissing any dialog and retrying"
+    adb shell input keyevent 4 > /dev/null 2>&1 || true
     sleep 3
   done
   return 1
