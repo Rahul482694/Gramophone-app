@@ -1422,6 +1422,16 @@ class FullBottomSheet
     }
 
     @SuppressLint("NotifyDataSetChanged")
+    /** Every LyricsView under this view, so the one on screen is found whatever the reference says. */
+    private fun lyricsPages(view: View): List<LyricsView> {
+        val found = ArrayList<LyricsView>()
+        if (view is LyricsView) found.add(view)
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) found.addAll(lyricsPages(view.getChildAt(i)))
+        }
+        return found
+    }
+
     override fun onMediaItemTransition(
         mediaItem: MediaItem?,
         reason: Int
@@ -1436,8 +1446,13 @@ class FullBottomSheet
             "track changed: firstTime=$firstTime, lyricsVisible=${bottomSheetFullLyricView.isVisible}, " +
                     "alpha=${bottomSheetFullLyricView.alpha}, reason=$reason"
         )
-        if (!firstTime && bottomSheetFullLyricView.isVisible) {
-            bottomSheetFullLyricView.fadOutAnimation(LYRIC_FADE_TRANSITION_SEC)
+        // Every lyrics page in this sheet's tree, not the one the sheet happens to hold a reference
+        // to: the page on screen was not that one, which is why the dismissal never happened.
+        for (page in lyricsPages(this)) {
+            if (page.isVisible) {
+                android.util.Log.d("LyricsPage", "dismissing a visible lyrics page from the sheet")
+                page.dismissPage()
+            }
         }
         if (instance?.mediaItemCount != 0) {
             bottomSheetFullCover.dispose()
