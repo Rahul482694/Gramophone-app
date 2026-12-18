@@ -40,6 +40,7 @@ import io.github.rahul482694.gramophone.ui.MainActivity
 import io.github.rahul482694.gramophone.ui.MediaControllerViewModel
 import kotlin.math.max
 import androidx.core.view.isVisible
+import io.github.rahul482694.gramophone.logic.dpToPx
 import io.github.rahul482694.gramophone.logic.fadOutAnimation
 import io.github.rahul482694.gramophone.logic.updateMargin
 
@@ -197,30 +198,49 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
     }
 
     /**
-     * A tap on the page puts it away. Until now the only way back was the system back gesture, and
-     * with no lyrics to read the page is just an empty screen that swallows the player, which is what
-     * he described as being stuck. The child view leaves taps to the parent (its own single-tap
-     * handler returns false on purpose), so the tap arrives here.
+     * Scrolling up past the top of the lyrics puts the page away.
+     *
+     * A tap was the first way out of this page, and it collided with tapping a lyric line to jump to
+     * that verse, which he uses. A pull past the top cannot collide with anything: it only happens
+     * when the lyrics are already at their first line and the finger keeps going down, which is the
+     * gesture a person makes when they want to leave a page that has nowhere left to scroll.
      */
-    private val tapToDismiss by lazy {
-        android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
-            override fun onSingleTapUp(e: android.view.MotionEvent): Boolean {
-                if (isVisible && alpha == 1f) {
-                    android.util.Log.d("LyricsPage", "tapped, putting the page away")
-                    fadOutAnimation(FullBottomSheet.LYRIC_FADE_TRANSITION_SEC)
+    private var pullStartY = 0f
+    private var pulling = false
+
+    override fun onInterceptTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (!isVisible || alpha < 1f) return super.onInterceptTouchEvent(ev)
+        when (ev.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                pullStartY = ev.y
+                pulling = !canScrollUp(this)
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                if (pulling && ev.y - pullStartY > 64.dpToPx(context)) {
+                    android.util.Log.d("LyricsPage", "pulled past the top, putting the page away")
+                    pulling = false
+                    dismissPage()
                     return true
                 }
-                return false
             }
-        })
+            android.view.MotionEvent.ACTION_UP,
+            android.view.MotionEvent.ACTION_CANCEL -> pulling = false
+        }
+        return super.onInterceptTouchEvent(ev)
     }
 
-    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
-        tapToDismiss.onTouchEvent(event)
-        return super.onTouchEvent(event)
+    /** True when something inside the page can still scroll towards its own beginning. */
+    private fun canScrollUp(view: android.view.View): Boolean {
+        if (view.canScrollVertically(-1)) return true
+        if (view is android.view.ViewGroup) {
+            for (index in 0 until view.childCount) {
+                if (canScrollUp(view.getChildAt(index))) return true
+            }
+        }
+        return false
     }
 
-    /** Puts the page away and hands the player back. Called by a tap and by a track change. */
+    /** Puts the page away and hands the player back. Called by a pull past the top and by a track change. */
     fun dismissPage() {
         if (!isVisible) return
         android.util.Log.d("LyricsPage", "putting the page away")
