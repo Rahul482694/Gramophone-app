@@ -1431,6 +1431,11 @@ class FullBottomSheet
         // that would put the lyrics away. A track that changes under it therefore leaves a page
         // about the old song and no way back, which is what he hit on his phone. The page belongs to
         // the track it was opened on, so a track change puts it away and hands the player back.
+        android.util.Log.d(
+            "LyricsPage",
+            "track changed: firstTime=$firstTime, lyricsVisible=${bottomSheetFullLyricView.isVisible}, " +
+                    "alpha=${bottomSheetFullLyricView.alpha}, reason=$reason"
+        )
         if (!firstTime && bottomSheetFullLyricView.isVisible) {
             bottomSheetFullLyricView.fadOutAnimation(LYRIC_FADE_TRANSITION_SEC)
         }
