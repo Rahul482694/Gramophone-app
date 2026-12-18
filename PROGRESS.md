@@ -181,9 +181,14 @@ So while the page is up nothing of the player is reachable, not next, not pause,
 that would put the lyrics away. There is no ANR and no blocked input dispatch, so it is not a stuck
 main thread: it is a page with no way back that keeps showing the song before the one now playing.
 
-The fix: the lyrics page belongs to the track it was opened on, so a media item transition fades it
-out and hands the player back (FullBottomSheet.onMediaItemTransition). The tour changes the track
-with the media next key, the way a song ending changes it, and then checks that the player's controls
+The fix, arrived at in two steps. The first attempt put the fade-out on the player sheet's own
+`onMediaItemTransition`, and the log showed why it did nothing: the transition fired
+(`firstTime=false, reason=3`) but the sheet's reference to the lyrics view read
+`lyricsVisible=false` while the page was plainly on screen, so the fade was skipped. There is more
+than one lyrics view in the hierarchy, and the sheet was holding the one that is not showing. So the
+page now puts itself away: the lyrics view's own player listener reacts to a media item transition and
+to playback ending, checks its own visibility, and fades itself out. The tour lets the six-second tone
+end on its own, the way a track change happens for him, and then checks that the player's controls
 answer again and that the lyrics page is gone.
 
 ## The cloud piece, as he refined it on 18 December

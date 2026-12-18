@@ -28,6 +28,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.preference.PreferenceManager
 import io.github.rahul482694.gramophone.R
@@ -95,6 +96,26 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
             private var waitingForSeek = 0
             private var waitingForSeekPos = 0uL
             override val lifecycle = LifecycleRegistry(this)
+
+            /**
+             * The page belongs to the track it was opened on. This listener is the lyrics view's
+             * own, so it knows whether *this* page is the one on screen, which the player sheet's
+             * copy of the view could not tell: that one read as not visible while this page was
+             * plainly showing, and so never put itself away.
+             */
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (isVisible && alpha == 1f) {
+                    android.util.Log.d("LyricsPage", "this page puts itself away: track changed")
+                    fadOutAnimation(LYRIC_FADE_TRANSITION_SEC)
+                }
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED && isVisible && alpha == 1f) {
+                    android.util.Log.d("LyricsPage", "this page puts itself away: playback ended")
+                    fadOutAnimation(LYRIC_FADE_TRANSITION_SEC)
+                }
+            }
 
             init {
                 lifecycle.currentState = Lifecycle.State.CREATED
