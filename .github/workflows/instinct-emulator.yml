@@ -103,7 +103,6 @@ jobs:
 
       - name: Build app and test APKs
         env:
-          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
 
       # The point of the id change is that his build installs beside the old one. Build upstream's
@@ -326,7 +325,6 @@ jobs:
       - name: Build app and test APKs
         working-directory: upstream
         env:
-          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
 
       - name: Run the same tour on upstream
