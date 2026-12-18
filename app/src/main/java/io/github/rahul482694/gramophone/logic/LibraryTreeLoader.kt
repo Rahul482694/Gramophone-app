@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
 import io.github.rahul482694.gramophone.R
 import io.github.rahul482694.gramophone.logic.comparators.SupportComparator
+import io.github.rahul482694.gramophone.logic.utils.cloud.CloudLibrary
 import io.github.rahul482694.gramophone.ui.adapters.AlbumAdapter
 import io.github.rahul482694.gramophone.ui.adapters.ArtistAdapter
 import io.github.rahul482694.gramophone.ui.adapters.DateAdapter
@@ -206,7 +207,15 @@ class LibraryTreeLoader(
                     }
                     "albums" -> sortList(app.reader.albumListFlow.first(), LibraryAdapterTypes.ALBUM, Sorter(AlbumAdapter.StoreAlbumHelper, null)).map { mapDomainItemToMediaItem(it)!! }
                     "artists" -> sortList(app.reader.artistListFlow.first(), LibraryAdapterTypes.ARTIST, Sorter(ArtistAdapter.StoreArtistHelper, null)).map { mapDomainItemToMediaItem(it)!! }
-                    "songs" -> queueWithTitle(sortList(app.reader.songListFlow.first(), LibraryAdapterTypes.SONG, Sorter(SongAdapter.MediaItemHelper, null)), context.getString(R.string.category_songs))
+                    "songs" -> {
+                        // The library is the whole library: the phone's own songs, then everything on
+                        // the drives he has added, in one list with one count.
+                        val local = sortList(app.reader.songListFlow.first(), LibraryAdapterTypes.SONG, Sorter(SongAdapter.MediaItemHelper, null))
+                        val drive = CloudLibrary.songs(prefs).sortedWith(
+                            compareBy(String.CASE_INSENSITIVE_ORDER) { it.mediaMetadata.title?.toString() ?: "" }
+                        )
+                        queueWithTitle(local + drive, context.getString(R.string.category_songs))
+                    }
                     "playlists" -> sortList(app.reader.playlistListFlow.first(), LibraryAdapterTypes.PLAYLIST, Sorter(PlaylistAdapter.StorePlaylistHelper, null)).map { mapDomainItemToMediaItem(it)!! }
                     "genres" -> sortList(app.reader.genreListFlow.first(), LibraryAdapterTypes.GENRE, Sorter(GenreAdapter.StoreGenreHelper, null)).map { mapDomainItemToMediaItem(it)!! }
                     "dates" -> sortList(app.reader.dateListFlow.first(), LibraryAdapterTypes.DATE, Sorter(DateAdapter.StoreDateHelper, null)).map { mapDomainItemToMediaItem(it)!! }

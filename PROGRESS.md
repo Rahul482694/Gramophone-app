@@ -277,3 +277,19 @@ inflated in another window. Not spending more runs on it now, per main.
 
 Next: the cloud piece. Drive music inside the normal Songs list and counted into the total,
 settings as a list of labelled accounts with the key masked and a show toggle, browse entry gone.
+
+## The drives in the library (18 December, evening)
+
+Settings first: the cloud drives screen is built from the account list now. Add account asks which
+drive, then for a name and that drive's credentials in one dialog with the fields masked and an eye
+to reveal them; each account gets its own section with its name, its credentials, a check with the
+drive and a remove. The Browse entry is gone, along with settings_cloud.xml. The debug build on
+91dc2e14 compiled it.
+
+Then the library: CloudLibrary.songs(prefs) lists every account's audio and turns each file into a
+song row whose media id is cloud:<accountId>:<fileId>, so two accounts holding the same file stay
+two rows and no account's music can be read through another's key. LibraryTreeLoader's "songs"
+branch puts those rows after the phone's own songs, so the Songs tab and its count are the whole
+library. A drive that fails to answer is left out instead of breaking the list.
+
+Still to prove on the emulator: the Songs list shows a drive track and the count includes it.
