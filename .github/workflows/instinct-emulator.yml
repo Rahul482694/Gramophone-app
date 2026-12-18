@@ -125,6 +125,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot -camera-back none
           script: |
             mkdir -p out
+            # The launcher on this image goes unresponsive and its "isn't responding" dialog sits on
+            # top of the app, which has cost the tour checks before.
+            adb shell settings put global hide_error_dialogs 1 || true
             adb install -r "$(ls app/build/outputs/apk/debug/*.apk | head -1)"
             adb install -r "$(ls app/build/outputs/apk/androidTest/debug/*.apk | head -1)"
             adb install -r other-gramophone.apk || echo "the other Gramophone did not install"
