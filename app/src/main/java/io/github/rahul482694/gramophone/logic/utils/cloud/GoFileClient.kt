@@ -22,6 +22,9 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** GoFile will not list a free account's files: listing is a premium endpoint there. */
+class GoFilePremiumRequired : IOException("gofile needs a premium account to list files")
+
 /** The account behind a GoFile credential: where its files hang from, and what tier it is on. */
 data class GoFileAccount(
     val id: String,
@@ -120,9 +123,19 @@ class GoFileClient(
     /** The account the pair belongs to, or null when the API refuses the pair. */
     fun account(): GoFileAccount? = parseAccount(request("/accounts/$accountId"))
 
-    /** Every file in the account's root folder, folders skipped. */
-    fun files(account: GoFileAccount = account() ?: throw IOException("no gofile account")): List<CloudFile> =
-        parseContents(request("/contents/${account.rootFolder}"))
+    /**
+     * Every file in the account's root folder, folders skipped.
+     *
+     * Listing is one of GoFile's premium endpoints: a free account answers error-notPremium, and the
+     * app says so instead of showing an empty drive, because an empty drive looks like a bug.
+     */
+    fun files(account: GoFileAccount = account() ?: throw IOException("no gofile account")): List<CloudFile> {
+        val json = request("/contents/${account.rootFolder}")
+        if (JSONObject(json).optString("status") == "error-notPremium") {
+            throw GoFilePremiumRequired()
+        }
+        return parseContents(json)
+    }
 
     /** Only the ones the player can play. */
     fun audioFiles(account: GoFileAccount = account() ?: throw IOException("no gofile account")): List<CloudFile> =

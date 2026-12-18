@@ -44,6 +44,7 @@ import io.github.rahul482694.gramophone.logic.utils.cloud.CloudDriveFormat
 import io.github.rahul482694.gramophone.logic.utils.cloud.CloudProvider
 import io.github.rahul482694.gramophone.logic.utils.cloud.DriveAccount
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoFileClient
+import io.github.rahul482694.gramophone.logic.utils.cloud.GoFilePremiumRequired
 import io.github.rahul482694.gramophone.logic.utils.cloud.PixeldrainClient
 import io.github.rahul482694.gramophone.ui.fragments.BasePreferenceFragment
 import io.github.rahul482694.gramophone.ui.fragments.BaseSettingsActivity
@@ -321,11 +322,15 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
                                 if (result == null) {
                                     getString(R.string.settings_gofile_bad_credentials)
                                 } else {
-                                    getString(
-                                        R.string.settings_gofile_account_summary,
-                                        result.tier.ifEmpty { "?" },
-                                        client.files(result).size
-                                    )
+                                    try {
+                                        getString(
+                                            R.string.settings_gofile_account_summary,
+                                            result.tier.ifEmpty { "?" },
+                                            client.files(result).size
+                                        )
+                                    } catch (premium: GoFilePremiumRequired) {
+                                        getString(R.string.settings_gofile_premium_required)
+                                    }
                                 }
                             }
                         }
