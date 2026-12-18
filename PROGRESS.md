@@ -473,3 +473,14 @@ had closed itself: the media session shows the fifteen-second clip at `state=STO
 position=15066`, the track ended, and the page's own dismissal on a track change hid it, so the text
 the run read was the library behind it. The clip the tour tags as "Tenderly" is now a minute long so
 the track is still playing while the page is up.
+
+Run 50397564980 (minute-long clip) is green in all three jobs, and the same thing happened: the
+media session shows `state=STOPPED(1), position=60016`, so the clip had already run to its end by
+the time the phase looked, the page opened and was put away by the track-change dismissal, and the
+text it read was the library again.
+
+So the remaining problem is timing, not the feature: the phase sleeps three seconds and then waits
+up to thirty more for text, and by then the player has stopped. The next attempt should press play
+in the player sheet first (the sheet's own middle button) and poll the page's text every 200 ms from
+the moment the lyrics button is tapped, keeping the first text that is not the library's, instead of
+sleeping between attempts.
