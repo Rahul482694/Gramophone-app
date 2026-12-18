@@ -399,18 +399,25 @@ class PlayerBottomSheet private constructor(
         if (root != null) collectLyricsViews(root, pages)
         android.util.Log.d(
             "LyricsPage",
-            "track change: ${pages.size} lyrics view(s), frameVisible=${lyricsFrame.isVisible}, reason=$reason"
+            "track change: ${pages.size} lyrics view(s), open=${pages.count { it.isVisible }}, " +
+                    "frameVisible=${lyricsFrame.isVisible}, reason=$reason"
         )
-        for (page in pages) {
+        // Only a page that is actually open is put away. Doing it on every transition hid the page
+        // the moment it was opened, because the transition that starts a track arrives just as the
+        // page fades in.
+        val openPages = pages.filter { it.isVisible && it.alpha > 0.9f }
+        for (page in openPages) {
             (page as? LyricsView)?.dismissPage()
             page.animate().cancel()
             page.alpha = 0f
             page.visibility = View.GONE
         }
-        lyricsFrame.animate().cancel()
-        lyricsFrame.alpha = 0f
-        lyricsFrame.visibility = View.GONE
-        fullPlayer.visibilityDueToLyrics = View.VISIBLE
+        if (openPages.isNotEmpty()) {
+            lyricsFrame.animate().cancel()
+            lyricsFrame.alpha = 0f
+            lyricsFrame.visibility = View.GONE
+            fullPlayer.visibilityDueToLyrics = View.VISIBLE
+        }
         val shouldBeHidden = (instance?.mediaItemCount ?: 0) <= 0 || !visible
         CoroutineScope(Dispatchers.Main).launch {
             while (standardBottomSheetBehavior?.state == BottomSheetBehavior.STATE_SETTLING) {
