@@ -131,6 +131,19 @@ android {
             "IS_GOOGLEPLAY",
             "false"
         )
+        // The app's own OAuth client, so a Google Drive account can be signed in on the phone. The
+        // client id is public by design; the secret of an installed app is not confidential either,
+        // and it is kept out of the repository by coming from the build environment.
+        buildConfigField(
+            "String",
+            "GOOGLE_DRIVE_CLIENT_ID",
+            "\"${System.getenv("GOOGLE_DRIVE_CLIENT_ID") ?: "353591603932-17astocu7dmbhu5s9o833hl9cmkepqen.apps.googleusercontent.com"}\""
+        )
+        buildConfigField(
+            "String",
+            "GOOGLE_DRIVE_CLIENT_SECRET",
+            "\"${System.getenv("GOOGLE_DRIVE_CLIENT_SECRET") ?: ""}\""
+        )
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true

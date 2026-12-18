@@ -43,6 +43,8 @@ import io.github.rahul482694.gramophone.logic.utils.cloud.CloudAccounts
 import io.github.rahul482694.gramophone.logic.utils.cloud.CloudDriveFormat
 import io.github.rahul482694.gramophone.logic.utils.cloud.CloudProvider
 import io.github.rahul482694.gramophone.logic.utils.cloud.DriveAccount
+import io.github.rahul482694.gramophone.BuildConfig
+import io.github.rahul482694.gramophone.logic.utils.cloud.DriveSignIn
 import io.github.rahul482694.gramophone.logic.utils.cloud.DriveTokenExpired
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoFileClient
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoogleDriveClient
@@ -147,6 +149,12 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
 
     /** The name and the credentials, in one dialog, with the credentials masked but revealable. */
     private fun askForAccount(provider: CloudProvider) {
+        // A Drive account has nothing to type: it is a Google account, and Google's own page is where
+        // he says yes. The tokens that come back are what the account keeps.
+        if (provider == CloudProvider.GOOGLE_DRIVE) {
+            signInToDrive()
+            return
+        }
         val context = requireContext()
         val padding = 24.dpToPx(context)
         val container = LinearLayout(context).apply {
@@ -211,6 +219,50 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
                 refreshLibrary()
             }
             .show()
+    }
+
+    /** Opens Google's own page and keeps the tokens it hands back. */
+    private fun signInToDrive() {
+        val context = requireContext()
+        val progress = android.app.ProgressDialog(context).apply {
+            setMessage(getString(R.string.settings_cloud_drive_signing_in))
+            setCancelable(false)
+            show()
+        }
+        scope.launch {
+            val tokens = withContext(Dispatchers.IO) {
+                try {
+                    DriveSignIn.signIn(
+                        context,
+                        BuildConfig.GOOGLE_DRIVE_CLIENT_ID,
+                        BuildConfig.GOOGLE_DRIVE_CLIENT_SECRET
+                    )
+                } catch (e: Exception) {
+                    android.util.Log.w("DriveSignIn", "sign-in did not finish", e)
+                    null
+                }
+            }
+            progress.dismiss()
+            if (tokens == null) {
+                android.widget.Toast.makeText(
+                    context,
+                    getString(R.string.settings_cloud_drive_sign_in_failed),
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+                return@launch
+            }
+            val credentials = LinkedHashMap<String, String>()
+            credentials[DriveAccount.KEY_ACCESS_TOKEN] = tokens.accessToken
+            tokens.refreshToken?.let { credentials[DriveAccount.KEY_REFRESH_TOKEN] = it }
+            val account = accounts.add(
+                provider = CloudProvider.GOOGLE_DRIVE,
+                label = providerName(CloudProvider.GOOGLE_DRIVE),
+                credentials = credentials
+            )
+            buildScreen()
+            check(account.id)
+            refreshLibrary()
+        }
     }
 
     private fun namePreference(account: DriveAccount): EditTextPreference =
