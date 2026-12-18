@@ -377,6 +377,17 @@ class PlayerBottomSheet private constructor(
         mediaItem: MediaItem?,
         reason: Int,
     ) {
+        // The lyrics page belongs to the track it was opened on, and this is the object that owns the
+        // frame the page lives in: the sheet's copy of the lyrics view read as not visible while the
+        // page was on screen, so the page could never put itself away from there. Hiding the frame
+        // and giving the player its space back is what "return to the player" means.
+        if (lyricsFrame.isVisible) {
+            android.util.Log.d("LyricsPage", "track changed: hiding the lyrics frame")
+            lyricsFrame.animate().cancel()
+            lyricsFrame.alpha = 0f
+            lyricsFrame.visibility = View.GONE
+            fullPlayer.visibilityDueToLyrics = View.VISIBLE
+        }
         val shouldBeHidden = (instance?.mediaItemCount ?: 0) <= 0 || !visible
         CoroutineScope(Dispatchers.Main).launch {
             while (standardBottomSheetBehavior?.state == BottomSheetBehavior.STATE_SETTLING) {

@@ -1030,7 +1030,11 @@ class NewLyricsView(context: Context, attrs: AttributeSet?) : ScrollingView2(con
     }
 
     override fun onSingleTapUp(e: MotionEvent): Boolean {
-        return false
+        // The page leaves taps to its parent by design, but this view is the one the gesture lands
+        // on, so the parent never saw them and a tap on the page did nothing. It is passed up here.
+        val page = parent as? LyricsView ?: return false
+        page.dismissPage()
+        return true
     }
 
     override fun onScroll(

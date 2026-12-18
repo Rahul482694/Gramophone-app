@@ -220,6 +220,13 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
         return super.onTouchEvent(event)
     }
 
+    /** Puts the page away and hands the player back. Called by a tap and by a track change. */
+    fun dismissPage() {
+        if (!isVisible) return
+        android.util.Log.d("LyricsPage", "putting the page away")
+        fadOutAnimation(FullBottomSheet.LYRIC_FADE_TRANSITION_SEC)
+    }
+
     private fun updateFullPlayerVisibility() {
         fullPlayer.visibilityDueToLyrics = if (isVisible && alpha == 1f && scaleX == 1f &&
             scaleY == 1f && translationX == 0f && translationY == 0f && !hasTransientState())
