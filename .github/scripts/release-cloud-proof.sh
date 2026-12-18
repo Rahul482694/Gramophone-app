@@ -38,8 +38,14 @@ dump_ui() {
       say "screen dump: $(wc -c < out/ui.xml) bytes, $(grep -o "text=\"" out/ui.xml | wc -l) texts"
       return 0
     fi
-    say "the screen dump was empty or not ours (attempt $attempt), dismissing any dialog and retrying"
-    adb shell input keyevent 4 > /dev/null 2>&1 || true
+    # The launcher on this image throws its own "isn't responding" dialog over the app, and
+    # hide_error_dialogs does not cover it. It is in the dump, so tap its own Wait button.
+    if [ -s out/ui.xml ] && grep -q "isn't responding" out/ui.xml; then
+      local wait_xy
+      wait_xy=$(python3 .github/scripts/find-node.py out/ui.xml "Wait" 0 2>/dev/null) && \
+        adb shell input tap $wait_xy && say "dismissed the launcher's dialog at $wait_xy"
+    fi
+    say "the screen dump was empty or not ours (attempt $attempt), retrying"
     sleep 3
   done
   return 1
