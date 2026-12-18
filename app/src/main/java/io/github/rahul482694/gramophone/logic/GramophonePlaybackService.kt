@@ -179,6 +179,10 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         const val PENDING_INTENT_WIDGET_ID = 2
         const val PENDING_INTENT_FAVE_ID = 3
 
+        /** How long the music takes to reach silence when the sleep timer stops it. */
+        private const val TIMER_FADE_MS = 3_000L
+        private const val TIMER_FADE_STEP_MS = 100L
+
         const val SERVICE_SET_TIMER = "set_timer"
         const val SERVICE_QUERY_TIMER = "query_timer"
         const val SERVICE_GET_AUDIO_FORMAT = "get_audio_format"
@@ -282,13 +286,59 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         }
     }
 
-    private val timer: Runnable = Runnable {
-        if (timerPauseOnEnd) {
-            endedWorkaroundPlayer!!.exoPlayer.pauseAtEndOfMediaItems = true
-        } else {
-            controller!!.pause()
+    /**
+     * The sleep timer fades the music out before it stops it, so a person falling asleep to it is
+     * not woken by the sound cutting off.
+     *
+     * The volume the listener had is remembered and handed back once the player is paused, so the
+     * next time they press play the music is at the level they left it, not silent.
+     */
+    private var volumeBeforeTimerFade: Float? = null
+
+    private fun fadeOutThenPause(pauseAtEndOfSong: Boolean) {
+        val player = endedWorkaroundPlayer?.exoPlayer ?: return
+        val start = volumeBeforeTimerFade ?: player.volume.also { volumeBeforeTimerFade = it }
+        val steps = (TIMER_FADE_MS / TIMER_FADE_STEP_MS).coerceAtLeast(1L).toInt()
+        for (step in 1..steps) {
+            handler.postDelayed({
+                player.volume = start * (1f - step.toFloat() / steps.toFloat())
+                if (step == steps) {
+                    if (pauseAtEndOfSong) {
+                        player.pauseAtEndOfMediaItems = true
+                    } else {
+                        controller?.pause()
+                        timerDuration = null
+                    }
+                    player.volume = volumeBeforeTimerFade ?: start
+                    volumeBeforeTimerFade = null
+                }
+            }, step * TIMER_FADE_STEP_MS)
         }
-        timerDuration = null
+    }
+
+    private val timer: Runnable = Runnable {
+        fadeOutThenPause(timerPauseOnEnd)
+    }
+
+    /**
+     * The end-of-song timer has no clock to run out: it stops when the track does. This watches how
+     * much of the track is left and starts the same fade a few seconds before the end, so the two
+     * ways of setting the timer behave the same way.
+     */
+    private val endOfSongWatch = object : Runnable {
+        override fun run() {
+            val player = endedWorkaroundPlayer?.exoPlayer
+            if (player == null || !timerPauseOnEnd) return
+            if (player.isPlaying) {
+                val duration = player.duration
+                val remaining = if (duration > 0) duration - player.currentPosition else Long.MAX_VALUE
+                if (remaining in 1..TIMER_FADE_MS) {
+                    fadeOutThenPause(pauseAtEndOfSong = true)
+                    return
+                }
+            }
+            handler.postDelayed(this, TIMER_FADE_STEP_MS.toLong())
+        }
     }
     private var timerPauseOnEnd = false
     private var timerDuration: Long? = null
@@ -1159,6 +1209,10 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                             putBoolean("lastTimerEos", pauseOnEnd)
                         }
                     }
+                    // The end-of-song timer needs a watch on what is left of the track; the timed
+                    // one has its own clock, so the watch only runs while it is needed.
+                    handler.removeCallbacks(endOfSongWatch)
+                    if (pauseOnEnd) handler.post(endOfSongWatch)
                     SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 

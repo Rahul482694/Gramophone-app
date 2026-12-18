@@ -327,3 +327,15 @@ The first attempt at this batch failed for a reason worth keeping: the merge wen
 MediaBrowser tree, which the app's own Songs tab never reads. The tab reads the application's song
 flow, so the application now holds the drives' songs beside the phone's and everything that lists
 songs reads that one list.
+
+## The sleep timer's fade (18 December, night, for the next batch)
+
+The timer was already there, upstream's, and it works: presets from a minute to ninety, Other for any
+number of minutes, an end-of-this-song option, an active-timer dialog with the stop time and unset,
+and it acts on the player, so it works the same with a drive track. What it did not do was fade.
+
+Now it does, in GramophonePlaybackService: fadeOutThenPause() ramps the player's volume to silence
+over three seconds in 100 ms steps, then pauses, then hands the volume back so the next play is at
+the level he left it. The timed case posts it from the timer runnable. The end-of-song case has no
+clock, so endOfSongWatch follows the track's remaining time and starts the same fade a few seconds
+before the end. Not yet proven on the emulator; it goes with the next batch.
