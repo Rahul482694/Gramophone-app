@@ -1543,6 +1543,15 @@ class FullBottomSheet
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
+        // Playback stopping is the other way a track change reaches this sheet: a queue that ends, or
+        // a player that goes idle, never fires a media item transition at all. Either way the lyrics
+        // page belongs to the track that was playing, so it hands the player back.
+        if (playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) {
+            android.util.Log.d("LyricsPage", "playback stopped: state=$playbackState, lyricsVisible=${bottomSheetFullLyricView.isVisible}")
+            if (bottomSheetFullLyricView.isVisible) {
+                bottomSheetFullLyricView.fadOutAnimation(LYRIC_FADE_TRANSITION_SEC)
+            }
+        }
         if (instance?.isPlaying == true) {
             if (bottomSheetFullControllerButton.getTag(R.id.play_next) as Int? != 1) {
                 bottomSheetFullControllerButton.icon =
