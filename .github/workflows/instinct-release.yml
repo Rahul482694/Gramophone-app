@@ -52,6 +52,7 @@ jobs:
           STORE_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
         run: |
           ./gradlew :app:assembleRelease --no-daemon \
             -PAKANE_RELEASE_STORE_FILE="$RUNNER_TEMP/signing/release.jks" \

@@ -357,3 +357,16 @@ own sign-in with the Android client, or a loopback + PKCE flow with a Desktop cl
 auth, because the player has to send the Bearer token for a googleapis.com media URL. The CI emulator
 has no Google account, so the in-app sign-in is proven on his phone; the API path is proven in CI
 with the refresh token.
+
+## Google Drive sign-in and playback (18 December, night)
+
+The app signs in to Google itself now: DriveSignIn makes a one-time PKCE secret, opens Google's own
+consent page in the browser, catches the answer on port 8765 on the phone, and swaps the code for an
+access token and a refresh token with the app's desktop OAuth client. The tokens become the
+account's credentials. Playback works because the library remembers each Drive file's token by file
+id and DriveAuthDataSource adds the one header Google wants when the player streams that URL; every
+other URL is untouched.
+
+Client ids: the app uses the desktop client (public by design, secret supplied at build time from a
+repo secret as GOOGLE_DRIVE_CLIENT_SECRET). The web client and its refresh token stay for CI, where
+the Drive API is proven against his real account.
