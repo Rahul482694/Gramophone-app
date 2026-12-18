@@ -338,6 +338,75 @@ class InstinctUiTourTest {
         }
     }
 
+    // ---------------------------------------------------------------- run 6: lyrics on a track change
+
+    /**
+     * The lyrics page with the track changing under it. He reported that the app gets stuck there:
+     * the track changes, the page never comes back to the player, and the controls stop answering
+     * until the app is restarted. So this opens the player, opens the lyrics page, changes the
+     * track, and then checks what a person would check: is the page still there, do the controls
+     * answer, and is the app still alive at all.
+     */
+    @Test
+    fun lyricsTrackChangeTour() {
+        try {
+            prepareLibrary()
+            launchApp()
+            device.wait(Until.hasObject(By.textContains("Instinct Tone")), 20_000)
+            record("library loaded", tapText("Instinct Tone A"))
+            Thread.sleep(3_000)
+            device.findObject(By.res(ctx.packageName, "player_layout"))?.click()
+            instr.waitForIdleSync()
+            Thread.sleep(1_500)
+            shot("lyrics-player")
+            val lyricsButton = device.wait(Until.findObject(By.res(ctx.packageName, "lyrics")), 10_000)
+            record("found the lyrics button", lyricsButton != null)
+            lyricsButton?.click()
+            instr.waitForIdleSync()
+            Thread.sleep(2_500)
+            shot("lyrics-open")
+            mark("lyrics-open")
+            record(
+                "the lyrics page opened",
+                device.hasObject(By.res(ctx.packageName, "lyric_frame")) ||
+                        device.hasObject(By.res(ctx.packageName, "lyric_view"))
+            )
+            shell("logcat -c")
+            // The track changes underneath the page, which is what he does when a song ends or he
+            // presses next.
+            val next = device.wait(Until.findObject(By.res(ctx.packageName, "sheet_next_song")), 10_000)
+            record("found the next button", next != null)
+            next?.click()
+            instr.waitForIdleSync()
+            Thread.sleep(6_000)
+            shot("lyrics-after-skip")
+            mark("lyrics-after-skip")
+            // A stuck page is usually a blocked main thread, so the question is whether the app
+            // answers a tap at all: the player's own controls have to be reachable and the app has
+            // to be back on the player, not frozen on the lyrics.
+            val controls = device.wait(Until.findObject(By.res(ctx.packageName, "sheet_mid_button")), 10_000)
+            record("the player's controls answer after the track changed", controls != null)
+            controls?.click()
+            instr.waitForIdleSync()
+            Thread.sleep(2_000)
+            shot("lyrics-after-controls")
+            val anr = logcat("ANR")
+            record("no ANR while the lyrics page was open", anr.isBlank(), anr.take(400))
+            val stuck = logcat("Input dispatching timed out")
+            record("the app's input was never blocked", stuck.isBlank(), stuck.take(400))
+            device.pressBack()
+            instr.waitForIdleSync()
+            Thread.sleep(1_500)
+            shot("lyrics-after-back")
+            record(
+                "back from the lyrics page lands on the player",
+                device.hasObject(By.res(ctx.packageName, "player_layout"))
+            )
+        } finally {
+            result.appendText(lines.joinToString("\n") + "\n")
+        }
+    }
+
     // ---------------------------------------------------------------- run 2: the new features
 
     @Test
