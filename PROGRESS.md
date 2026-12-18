@@ -370,3 +370,16 @@ other URL is untouched.
 Client ids: the app uses the desktop client (public by design, secret supplied at build time from a
 repo secret as GOOGLE_DRIVE_CLIENT_SECRET). The web client and its refresh token stay for CI, where
 the Drive API is proven against his real account.
+
+## The Drive batch, proven (18 December, late)
+
+One emulator run on 7771630b covered the batch and it passed: an account added through the settings
+screen answered with his own Pixeldrain account, the Songs tab listed the drive's music, and tapping
+that row played it (576 blocks captured, 1,415,784 bytes, no clipping). The lyrics page opened, a
+pull past its top closed it, no ANR, and back landed on the player. The automatic close on a track
+change stays parked and the run says so in a note.
+
+Also in this APK: Google Drive as a provider with sign-in, the sleep timer's three-second fade before
+it pauses, and the GoFile row saying GoFile will not list a free account's files. Drive's sign-in is
+proven on the phone (the CI emulator has no Google account); the Drive API itself is proven in CI
+with the refresh token.
