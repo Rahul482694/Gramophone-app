@@ -43,7 +43,7 @@ class DriveAuthDataSource(private val upstream: DataSource) : DataSource {
             dataSpec
         } else {
             dataSpec.withRequestHeaders(
-                dataSpec.requestHeaders + ("Authorization" to "Bearer $token")
+                dataSpec.httpRequestHeaders + ("Authorization" to "Bearer $token")
             )
         }
         return upstream.open(spec)
