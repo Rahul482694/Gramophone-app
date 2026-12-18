@@ -80,11 +80,16 @@ sleep 8
 adb exec-out screencap -p > out/03-account.png || true
 
 # The music is in the library now, so the proof goes to the Songs tab rather than a browser.
-adb shell input keyevent 3
-sleep 2
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
-sleep 6
-tap_text "Songs" || say "could not open the Songs tab"
+# The library is opened by name rather than through the launcher: the launcher restores the last
+# screen, which here is the settings page the account was just added on.
+adb shell am start -W -n "$PKG/.ui.MainActivity" > /dev/null 2>&1 || true
+sleep 8
+opened_tab=""
+for attempt in 1 2 3 4 5 6; do
+  if tap_text "Songs"; then opened_tab="yes"; break; fi
+  sleep 4
+done
+[ -n "$opened_tab" ] || say "could not open the Songs tab"
 sleep 4
 adb exec-out screencap -p > out/03-files.png || true
 
