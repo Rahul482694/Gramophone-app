@@ -646,35 +646,40 @@ class InstinctUiTourTest {
             instr.waitForIdleSync()
             Thread.sleep(1_500)
         }
+        // A stopped player has nothing to look lyrics up for, and the clip reaches its end while
+        // the sheet is opening, so the track is started from the sheet's own button first.
+        device.findObject(By.res(ctx.packageName, "sheet_mid_button"))?.click()
+        instr.waitForIdleSync()
+        Thread.sleep(1_000)
+        device.findObject(By.res(ctx.packageName, "lyrics"))?.click()
+        instr.waitForIdleSync()
+        // Poll from the moment the button is tapped: the page closes itself when the track ends,
+        // so the words have to be read as they land, not after a sleep.
         var opened = false
-        for (attempt in 1..3) {
-            device.findObject(By.res(ctx.packageName, "lyrics"))?.click()
-            instr.waitForIdleSync()
-            Thread.sleep(2_500)
-            opened = device.hasObject(By.res(ctx.packageName, "lyric_frame")) ||
-                    device.hasObject(By.res(ctx.packageName, "lyric_view"))
-            if (opened) break
+        var text = ""
+        val deadline = System.currentTimeMillis() + 25_000
+        while (System.currentTimeMillis() < deadline) {
+            if (!opened) {
+                opened = device.hasObject(By.res(ctx.packageName, "lyric_frame")) ||
+                        device.hasObject(By.res(ctx.packageName, "lyric_view"))
+            }
+            val snapshot = device.findObjects(By.clazz("android.widget.TextView"))
+                .mapNotNull { it.text?.toString() }.joinToString(" | ")
+            // The library sits behind the page; its tab names are how the two are told apart.
+            val looksLikeLibrary = snapshot.contains("Albums | Artists") ||
+                    snapshot.contains("Genres | Dates")
+            if (!looksLikeLibrary && snapshot.length > 40) {
+                text = snapshot
+                if (text.contains("No lyric found") || text.contains("Tenderly") ||
+                    text.split(" | ").size > 6
+                ) break
+            }
+            Thread.sleep(200)
         }
         lines.add(
             "NOTE  the lyrics page on the tagged track " +
                     (if (opened) "opened" else "did not open on this run")
         )
-        if (!opened) {
-            shot("lyrics-tagged-track")
-            return
-        }
-        // The lookup goes to the network, so it is given a moment; the page says it found nothing
-        // until the answer lands.
-        var text = ""
-        val deadline = System.currentTimeMillis() + 30_000
-        while (System.currentTimeMillis() < deadline) {
-            val texts = device.findObjects(By.clazz("android.widget.TextView"))
-                .mapNotNull { it.text?.toString() }
-            text = texts.joinToString(" | ")
-            if (text.contains("The evening breeze") || text.contains("Tenderly")) break
-            if (!text.contains("No lyric found") && text.length > 60) break
-            Thread.sleep(1_500)
-        }
         shot("lyrics-from-database")
         lines.add(
             "NOTE  the lyrics page on a track with none in the file said: " +
