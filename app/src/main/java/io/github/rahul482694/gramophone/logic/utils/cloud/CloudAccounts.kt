@@ -40,9 +40,9 @@ class CloudAccounts(private val prefs: SharedPreferences) {
         const val LEGACY_GOFILE_TOKEN = "gofile_token"
         private const val LEGACY_MIGRATED = "cloud_accounts_migrated"
 
-        fun decode(json: String?): List<CloudAccount> {
+        fun decode(json: String?): List<DriveAccount> {
             if (json.isNullOrBlank()) return emptyList()
-            val out = ArrayList<CloudAccount>()
+            val out = ArrayList<DriveAccount>()
             val array = runCatching { JSONArray(json) }.getOrNull() ?: return emptyList()
             for (i in 0 until array.length()) {
                 val object_ = array.optJSONObject(i) ?: continue
@@ -54,7 +54,7 @@ class CloudAccounts(private val prefs: SharedPreferences) {
                     for (key in creds.keys()) credentials[key] = creds.optString(key)
                 }
                 out.add(
-                    CloudAccount(
+                    DriveAccount(
                         id = id,
                         provider = provider,
                         label = object_.optString("label", provider.id),
@@ -65,7 +65,7 @@ class CloudAccounts(private val prefs: SharedPreferences) {
             return out
         }
 
-        fun encode(accounts: List<CloudAccount>): String {
+        fun encode(accounts: List<DriveAccount>): String {
             val array = JSONArray()
             for (account in accounts) {
                 val object_ = JSONObject()
@@ -80,13 +80,13 @@ class CloudAccounts(private val prefs: SharedPreferences) {
     }
 
     /** Every account, in the order they were added. */
-    fun all(): List<CloudAccount> {
+    fun all(): List<DriveAccount> {
         migrateLegacyOnce()
         return decode(prefs.getString(KEY, null))
     }
 
     /** The accounts of one provider, which is what a provider's own code asks for. */
-    fun forProvider(provider: CloudProvider): List<CloudAccount> =
+    fun forProvider(provider: CloudProvider): List<DriveAccount> =
         all().filter { it.provider == provider }
 
     /**
@@ -99,9 +99,9 @@ class CloudAccounts(private val prefs: SharedPreferences) {
         label: String,
         credentials: Map<String, String>,
         id: String = UUID.randomUUID().toString()
-    ): CloudAccount {
+    ): DriveAccount {
         val existing = all()
-        val account = CloudAccount(
+        val account = DriveAccount(
             id = id,
             provider = provider,
             label = uniqueLabel(label.ifBlank { provider.id }, existing, null),
@@ -111,7 +111,7 @@ class CloudAccounts(private val prefs: SharedPreferences) {
         return account
     }
 
-    fun update(id: String, label: String? = null, credentials: Map<String, String>? = null): CloudAccount? {
+    fun update(id: String, label: String? = null, credentials: Map<String, String>? = null): DriveAccount? {
         val existing = all()
         val account = existing.firstOrNull { it.id == id } ?: return null
         val updated = account.copy(
@@ -132,7 +132,7 @@ class CloudAccounts(private val prefs: SharedPreferences) {
     /** Where the library gets its remote songs from: every account of every provider, in order. */
     fun providersInUse(): List<CloudProvider> = all().map { it.provider }.distinct()
 
-    private fun uniqueLabel(label: String, existing: List<CloudAccount>, exceptId: String?): String {
+    private fun uniqueLabel(label: String, existing: List<DriveAccount>, exceptId: String?): String {
         val taken = existing.filter { it.id != exceptId }.map { it.label }.toSet()
         if (label !in taken) return label
         var n = 2
@@ -140,7 +140,7 @@ class CloudAccounts(private val prefs: SharedPreferences) {
         return "$label $n"
     }
 
-    private fun write(accounts: List<CloudAccount>) {
+    private fun write(accounts: List<DriveAccount>) {
         prefs.edit().putString(KEY, encode(accounts)).apply()
     }
 
@@ -151,14 +151,14 @@ class CloudAccounts(private val prefs: SharedPreferences) {
      */
     private fun migrateLegacyOnce() {
         if (prefs.getBoolean(LEGACY_MIGRATED, false)) return
-        val legacy = ArrayList<CloudAccount>()
+        val legacy = ArrayList<DriveAccount>()
         prefs.getString(LEGACY_PIXELDRAIN_KEY, null)?.takeIf { it.isNotBlank() }?.let {
             legacy.add(
-                CloudAccount(
+                DriveAccount(
                     id = UUID.randomUUID().toString(),
                     provider = CloudProvider.PIXELDRAIN,
                     label = "Pixeldrain",
-                    credentials = mapOf(CloudAccount.KEY_API_KEY to it)
+                    credentials = mapOf(DriveAccount.KEY_API_KEY to it)
                 )
             )
         }
@@ -166,13 +166,13 @@ class CloudAccounts(private val prefs: SharedPreferences) {
         val gofileToken = prefs.getString(LEGACY_GOFILE_TOKEN, null)
         if (!gofileId.isNullOrBlank() && !gofileToken.isNullOrBlank()) {
             legacy.add(
-                CloudAccount(
+                DriveAccount(
                     id = UUID.randomUUID().toString(),
                     provider = CloudProvider.GOFILE,
                     label = "GoFile",
                     credentials = mapOf(
-                        CloudAccount.KEY_ACCOUNT_ID to gofileId,
-                        CloudAccount.KEY_TOKEN to gofileToken
+                        DriveAccount.KEY_ACCOUNT_ID to gofileId,
+                        DriveAccount.KEY_TOKEN to gofileToken
                     )
                 )
             )

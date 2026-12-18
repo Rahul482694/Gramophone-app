@@ -41,8 +41,8 @@ class CloudAccountsTest {
     @Test
     fun twoAccountsOfOneProviderStayApart() {
         val store = CloudAccounts(prefs())
-        val personal = store.add(CloudProvider.PIXELDRAIN, "Personal", mapOf(CloudAccount.KEY_API_KEY to "key-one"))
-        val shared = store.add(CloudProvider.PIXELDRAIN, "Shared", mapOf(CloudAccount.KEY_API_KEY to "key-two"))
+        val personal = store.add(CloudProvider.PIXELDRAIN, "Personal", mapOf(DriveAccount.KEY_API_KEY to "key-one"))
+        val shared = store.add(CloudProvider.PIXELDRAIN, "Shared", mapOf(DriveAccount.KEY_API_KEY to "key-two"))
 
         assertNotEquals(personal.id, shared.id)
         val all = store.all()
@@ -57,18 +57,18 @@ class CloudAccountsTest {
     @Test
     fun aSecondAccountCannotBorrowTheFirstOnesLabel() {
         val store = CloudAccounts(prefs())
-        store.add(CloudProvider.PIXELDRAIN, "Pixeldrain", mapOf(CloudAccount.KEY_API_KEY to "a"))
-        val second = store.add(CloudProvider.PIXELDRAIN, "Pixeldrain", mapOf(CloudAccount.KEY_API_KEY to "b"))
+        store.add(CloudProvider.PIXELDRAIN, "Pixeldrain", mapOf(DriveAccount.KEY_API_KEY to "a"))
+        val second = store.add(CloudProvider.PIXELDRAIN, "Pixeldrain", mapOf(DriveAccount.KEY_API_KEY to "b"))
         assertEquals("Pixeldrain 2", second.label)
     }
 
     @Test
     fun removingOneLeavesTheOther() {
         val store = CloudAccounts(prefs())
-        val a = store.add(CloudProvider.PIXELDRAIN, "A", mapOf(CloudAccount.KEY_API_KEY to "a"))
+        val a = store.add(CloudProvider.PIXELDRAIN, "A", mapOf(DriveAccount.KEY_API_KEY to "a"))
         val b = store.add(CloudProvider.GOFILE, "B", mapOf(
-            CloudAccount.KEY_ACCOUNT_ID to "account-b",
-            CloudAccount.KEY_TOKEN to "token-b"
+            DriveAccount.KEY_ACCOUNT_ID to "account-b",
+            DriveAccount.KEY_TOKEN to "token-b"
         ))
         assertTrue(store.remove(a.id))
         assertFalse(store.remove(a.id))
@@ -105,7 +105,7 @@ class CloudAccountsTest {
         val store = CloudAccounts(prefs())
         val empty = store.add(CloudProvider.PIXELDRAIN, "Empty", emptyMap())
         assertEquals("No key yet", empty.describe())
-        val gofile = store.add(CloudProvider.GOFILE, "Half", mapOf(CloudAccount.KEY_ACCOUNT_ID to "only-id"))
+        val gofile = store.add(CloudProvider.GOFILE, "Half", mapOf(DriveAccount.KEY_ACCOUNT_ID to "only-id"))
         assertEquals("No account yet", gofile.describe())
         assertFalse(empty.describe().contains("key-one"))
     }

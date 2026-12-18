@@ -37,7 +37,7 @@ enum class CloudProvider(val id: String) {
  * The credentials are the provider's own fields: Pixeldrain has one (`api_key`), GoFile has two
  * (`account_id` and `token`). They are kept in the app's own preferences, never in the repository.
  */
-data class CloudAccount(
+data class DriveAccount(
     val id: String,
     val provider: CloudProvider,
     val label: String,
