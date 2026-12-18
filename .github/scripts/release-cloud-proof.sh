@@ -64,21 +64,39 @@ adb shell am start -W -n "$PKG/.ui.fragments.settings.CloudDrivesSettingsActivit
 sleep 5
 adb exec-out screencap -p > out/01-cloud-settings.png || true
 
-tap_text "API key" || say "could not open the key dialog"
+# An account is added the way he adds one: Add account, the drive, then a name and the key in one
+# dialog. The key field carries the "API key" hint, so tapping that lands in the field itself.
+tap_text "Add account" || say "could not open the add account flow"
+sleep 3
+tap_text "Pixeldrain" || say "the drive list did not offer Pixeldrain"
+sleep 3
+tap_text "API key" || say "the key field is not in the dialog"
 sleep 2
 adb shell input text "$PIXELDRAIN_KEY"
-sleep 1
-tap_text "OK" || tap_text "Save" || say "could not confirm the key dialog"
-sleep 6
+sleep 2
 adb exec-out screencap -p > out/02-key-entered.png || true
+tap_text "OK" || tap_text "Save" || say "could not confirm the account dialog"
+sleep 8
+adb exec-out screencap -p > out/03-account.png || true
 
-tap_text "Browse files" || say "could not open the file list"
-sleep 10
+# The music is in the library now, so the proof goes to the Songs tab rather than a browser.
+adb shell input keyevent 3
+sleep 2
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
+sleep 6
+tap_text "Songs" || say "could not open the Songs tab"
+sleep 4
 adb exec-out screencap -p > out/03-files.png || true
 
-# The run uploads a fresh track before this script starts, and the list is newest first, so the
-# first row is the track this proof is about.
-tap_text "Gramophone test" || say "the fresh track is not on the list"
+# The run uploads a fresh track before this script starts, so it is in the list under its own name.
+# The drive's rows sort into the list, so it may take a scroll or two to reach.
+found=""
+for attempt in 1 2 3 4 5 6 7 8 9 10; do
+  if tap_text "Gramophone test"; then found="yes"; break; fi
+  adb shell input swipe 540 1700 540 500 200
+  sleep 2
+done
+[ -n "$found" ] || say "the fresh track is not on the Songs list"
 # The clip is a minute long on purpose: the first read has to land while it is playing, not after.
 sleep 4
 adb shell dumpsys media_session > out/media-session-1.txt || true
