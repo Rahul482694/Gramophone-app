@@ -491,6 +491,18 @@ class InstinctUiTourTest {
         // to count a play with" while the library held four unrelated files.
         prepareLibrary()
         launchApp()
+        // Bisect for a crash: the settings list is opened once before anything has played, so a run
+        // that dies later at the same screen tells us playback is involved, and a run that dies
+        // here tells us the screen itself is.
+        startActivity("io.github.rahul482694.gramophone.ui.fragments.settings.MainSettingsActivity")
+        Thread.sleep(1_500)
+        record(
+            "the settings list opens before anything plays",
+            device.hasObject(By.textContains("Listening stats"))
+        )
+        device.pressBack()
+        instr.waitForIdleSync()
+        Thread.sleep(1_000)
         if (device.hasObject(By.res(ctx.packageName, "album_cover"))) {
             device.pressBack()
             instr.waitForIdleSync()
