@@ -36,6 +36,13 @@ His order for the build he gets, set on 19 December: the lyrics tap fix, then mu
 cloud drive playing on the main screen, and that APK goes to him; Mega comes after it, then
 listening stats, Last.fm, smart playlists, the duplicate finder and DJ mixing.
 
+Batching rule, set on 19 December: features are built together on one branch and proved by one
+emulator session that walks every feature in the set, then one APK goes to him. Not one build per
+feature. The next batch after this one is Mega, listening stats, Last.fm scrobbling, smart
+playlists and the duplicate finder. DJ and beat mixing get their own build after that, because a
+broken audio engine would poison everything sharing a build with it. A bug he reports still ships
+alone and fast, never queued behind a batch.
+
 ## Cloud playback: the drive that went quiet
 
 He said he cannot play any music from the cloud drive at all. Playback from Pixeldrain is proven
