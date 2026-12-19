@@ -964,3 +964,29 @@ https://github.com/Rahul482694/Gramophone-app/releases/download/release-20261219
 Verified by downloading it back and hashing it; the release workflow installed it, opened every
 screen with no crash and played a track from his drive. It replaces release-20261219-0817, the build
 he saw the ghosting in.
+
+## Listening stats, built (19 December, 4:45 PM)
+
+The player was already recording plays (`PlayHistory` and `PlayTracker`, ticked every two seconds by
+the playback service, a play counted after half the track or four minutes). What was missing was the
+screen and the proof.
+
+- `ListeningStatsActivity` and `ListeningStatsFragment`, reached from a "Listening stats" row in the
+  main settings list, with its own `ic_history` icon. Today / this week / this month / all time; the
+  big number is the time heard, then the number of plays, then top artists and top tracks. Weeks
+  start on Monday, which is how the app groups its dates.
+- Under a minute the big number reads in seconds, so it never shows a flat "0 min" right after he
+  has played something.
+- `PlayHistory.playCount` counts the plays in a range for the "N plays" line.
+
+The tour's `runStatsDemo` plays a tone for eleven seconds (twelve second tone, half of it is the
+threshold, the recorder ticks every two), then opens settings, then Listening stats, and reads the
+screen: the time is not zero, the play was counted, and the track just played is in the top tracks.
+That is the proof for this piece: the numbers on his screen, against what was just played.
+
+## Release names are a sequence now (19 December, 4:45 PM)
+
+He asked for no more timestamps. The nine releases are v1, v1.1 ... v1.8, oldest to newest, tag and
+title both, assets and notes kept; the old tags are deleted so the tag list is just that sequence.
+The release workflow reads the highest v1.N published, adds one, and keeps counting if that name is
+taken, so the next build is v1.9 and a re-run cannot publish over an older one.

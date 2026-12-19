@@ -145,14 +145,18 @@ class ListeningStatsFragment : Fragment() {
         }
     }
 
-    /** "3 h 12 min", or "12 min" under an hour, so the big number reads at a glance. */
+    /**
+     * "3 h 12 min", "12 min", or "41 s" for the first minute, so the big number never reads as a
+     * flat zero when he has just played something.
+     */
     private fun formatDuration(millis: Long): String {
         val minutes = millis / 60_000
         val hoursPart = minutes / 60
         val minutesPart = minutes % 60
         return when {
             hoursPart > 0 -> getString(R.string.stats_hours_minutes, hoursPart, minutesPart)
-            else -> getString(R.string.stats_minutes, minutesPart)
+            minutesPart > 0 -> getString(R.string.stats_minutes, minutesPart)
+            else -> getString(R.string.stats_seconds, millis / 1000)
         }
     }
 

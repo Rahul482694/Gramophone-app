@@ -1423,6 +1423,7 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="stats_loading">Reading the history…</string>
     <string name="stats_hours_minutes">%1$d h %2$d min</string>
     <string name="stats_minutes">%1$d min</string>
+    <string name="stats_seconds">%1$d s</string>
     <string name="stats_row">%1$d. %2$s — %3$d</string>
     <string name="stats_top_artists">Top artists</string>
     <string name="stats_top_tracks">Top tracks</string>

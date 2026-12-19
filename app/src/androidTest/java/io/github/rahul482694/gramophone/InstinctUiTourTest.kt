@@ -460,9 +460,76 @@ class InstinctUiTourTest {
             runAutoEqDemo()
             runRealMusicNormalisation()
             runTagFixDemo()
+            runStatsDemo()
         } finally {
             result.appendText(lines.joinToString("\n") + "\n")
         }
+    }
+
+    /**
+     * What he has listened to, read off the screen he would read it off.
+     *
+     * The player records a play once it has heard half the track or four minutes, whichever comes
+     * first, so a twelve second tone counts after six. The numbers on the screen are then checked
+     * against what was just played rather than against a screenshot.
+     */
+    private fun runStatsDemo() {
+        launchApp()
+        if (device.hasObject(By.res(ctx.packageName, "album_cover"))) {
+            device.pressBack()
+            instr.waitForIdleSync()
+            Thread.sleep(1_500)
+        }
+        tapText("Songs", 5_000)
+        val song = device.wait(Until.findObject(By.textContains("Instinct Tone A")), 20_000)
+        if (song == null) {
+            record("a song to count a play with", false)
+            return
+        }
+        song.click()
+        instr.waitForIdleSync()
+        // Long enough for the half-track threshold and a couple of the recorder's two second ticks.
+        Thread.sleep(11_000)
+        shot("stats-after-play")
+        startActivity(
+            "io.github.rahul482694.gramophone.ui.fragments.settings.MainSettingsActivity"
+        )
+        Thread.sleep(2_000)
+        record("opened the settings list", device.hasObject(By.textContains("Listening stats")))
+        record("opened the listening stats screen", tapText("Listening stats", 5_000))
+        Thread.sleep(2_000)
+        shot("listening-stats")
+        var hours = device.wait(Until.findObject(By.res(ctx.packageName, "stats_hours")), 10_000)
+        // The screen says it is reading the history first; wait for the numbers to land.
+        val deadline = System.currentTimeMillis() + 15_000
+        while (System.currentTimeMillis() < deadline) {
+            if (hours != null && hours.text != null && !hours.text!!.contains("Reading")) break
+            Thread.sleep(500)
+            hours = device.findObject(By.res(ctx.packageName, "stats_hours"))
+        }
+        val hoursText = hours?.text ?: ""
+        record(
+            "the stats screen shows time listened",
+            hoursText.isNotBlank() && !hoursText.contains("Reading"),
+            "it says $hoursText"
+        )
+        record(
+            "the time is not zero after playing",
+            hoursText.isNotBlank() && hoursText != "0 s" && hoursText != "0 min",
+            "it says $hoursText"
+        )
+        val plays = device.findObject(By.res(ctx.packageName, "stats_plays"))?.text ?: ""
+        record("the play was counted", plays.contains("play") && !plays.startsWith("0 "), "it says $plays")
+        var inTop = false
+        val trackDeadline = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < trackDeadline) {
+            if (device.hasObject(By.textContains("Instinct Tone A"))) {
+                inTop = true
+                break
+            }
+            Thread.sleep(500)
+        }
+        record("the track just played is in the top tracks", inTop)
     }
 
     /**
