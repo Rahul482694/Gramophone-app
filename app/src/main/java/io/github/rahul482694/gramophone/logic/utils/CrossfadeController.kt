@@ -63,8 +63,9 @@ class CrossfadeController(
 
         private const val TICK_MS = 50L
         /** How long before the fade the incoming song is started silently. */
-        private const val PRE_ROLL_MS = 1_400L
-        private const val PRE_ROLL_SETTLE_MS = 400L
+        private const val PRE_ROLL_MS = 2_200L
+        private const val PRE_ROLL_SETTLE_MS = 350L
+        private const val MIN_CORRECTION_LEFT_MS = 700L
         private const val PRE_ROLL_TOLERANCE_MS = 15.0
         private const val MAX_PRE_ROLL_CORRECTIONS = 4
         private const val MAX_START_DELAY_MS = 800L
@@ -92,6 +93,9 @@ class CrossfadeController(
     private var preRollCorrections = 0
     /** How late the second player's audio starts after a seek; measured, then used to correct. */
     private var preRollDelayMs = -1L
+    /** When the current stretch of the second player's playback was asked for, and from where. */
+    private var segmentAt = 0L
+    private var segmentFromMs = 0L
     /** The fade is over and the primary is taking the song back from the second player. */
     private var handingBack = false
     /** True when the fade is the pre-roll kind: the song that is starting is on the secondary. */
@@ -397,10 +401,12 @@ class CrossfadeController(
         p.setVolume(0f)
         p.prepare()
         mirroredItem = item
-        // Read the tempos while the song plays, so the transition has them when it needs them.
+        // Read the tempos while the songs play, so the transition has them when it needs them: the
+        // one playing, which the fade has to land on, and the one coming, which has to be moved
+        // onto it.
         if (beatMixing) {
+            primary.currentMediaItem?.localConfiguration?.uri?.let { TempoProbe.prefetch(context, it) }
             item.localConfiguration?.uri?.let { TempoProbe.prefetch(context, it) }
-            nextItem()?.localConfiguration?.uri?.let { TempoProbe.prefetch(context, it) }
         }
     }
 
@@ -504,6 +510,8 @@ class CrossfadeController(
         p.seekTo(preRollSkipMs)
         p.play()
         preRollAt = SystemClock.elapsedRealtime()
+        segmentAt = preRollAt
+        segmentFromMs = preRollSkipMs
         preRollCorrections = 0
         preRollDelayMs = -1L
         Log.i(
@@ -517,15 +525,18 @@ class CrossfadeController(
         if (preRollIntervalMs <= 0.0) return
         if (preRollCorrections >= MAX_PRE_ROLL_CORRECTIONS) return
         if (!p.isPlaying) return
-        val sinceStart = SystemClock.elapsedRealtime() - preRollAt
-        if (sinceStart < PRE_ROLL_SETTLE_MS) return
+        val now = SystemClock.elapsedRealtime()
         val remaining = fadeStartMs - positionMs
-        if (remaining < 250) return
+        // A correction needs the delay the player takes to start after a seek, and time to settle
+        // before the fade. Both are measured for the stretch of playback that is running now,
+        // because the delay is not the same twice.
+        if (remaining < MIN_CORRECTION_LEFT_MS) return
         val reached = p.currentPosition
-        if (preRollDelayMs < 0L) {
-            preRollDelayMs = (sinceStart - (reached - preRollSkipMs)).coerceIn(0L, MAX_START_DELAY_MS)
-            Log.i(TAG, "beat mix pre-roll: the next song took $preRollDelayMs ms to start")
-        }
+        val covered = reached - segmentFromMs
+        if (covered <= 0) return
+        val sinceSegment = now - segmentAt
+        if (sinceSegment < PRE_ROLL_SETTLE_MS) return
+        preRollDelayMs = (sinceSegment - covered).coerceIn(0L, MAX_START_DELAY_MS)
         // Where the next song will be when the fade begins if nothing else changes, and how far
         // that is from the beat it has to be on.
         val predicted = reached + remaining
@@ -534,11 +545,13 @@ class CrossfadeController(
         // A seek takes the start delay again, so ask for that much more than the difference.
         val seekTo = (predicted - error - remaining + preRollDelayMs).toLong().coerceAtLeast(0L)
         p.seekTo(seekTo)
+        segmentAt = now
+        segmentFromMs = seekTo
         preRollCorrections++
         Log.i(
             TAG,
             "beat mix pre-roll: the next song would be ${Math.round(error)} ms off the beat, " +
-                    "moved to $seekTo ms"
+                    "started ${preRollDelayMs} ms late, moved to $seekTo ms"
         )
     }
 
