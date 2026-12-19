@@ -35,10 +35,9 @@ class ParametricEqProcessorTest {
     private val format = AudioProcessor.AudioFormat(44100, 1, C.ENCODING_PCM_16BIT)
 
     private fun processor(profile: ParametricEq?): ParametricEqProcessor {
+        AutoEq.setProfileForTest(profile)
         val processor = ParametricEqProcessor()
         processor.configure(format)
-        processor.flush()
-        processor.profile = profile
         processor.flush()
         return processor
     }

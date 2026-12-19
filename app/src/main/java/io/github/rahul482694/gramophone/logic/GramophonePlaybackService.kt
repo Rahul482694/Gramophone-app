@@ -126,6 +126,7 @@ import io.github.rahul482694.gramophone.logic.utils.CircularShuffleOrder
 import io.github.rahul482694.gramophone.logic.utils.CrossfadeController
 import io.github.rahul482694.gramophone.logic.utils.Flags
 import io.github.rahul482694.gramophone.logic.utils.LastPlayedManager
+import io.github.rahul482694.gramophone.logic.utils.AutoEq
 import io.github.rahul482694.gramophone.logic.utils.LoudnessNormalizer
 import io.github.rahul482694.gramophone.logic.utils.PlayHistory
 import io.github.rahul482694.gramophone.logic.utils.PlayTracker
@@ -1041,6 +1042,11 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                 LoudnessNormalizer.enabled = wanted
                 restart = true
             }
+        }
+        if (key == null || key == AutoEq.KEY_NAME || key == AutoEq.KEY_TEXT) {
+            // The correction is read from the object on the audio thread, so it takes effect on the
+            // next buffer and the player does not have to be rebuilt for it.
+            AutoEq.load(prefs)
         }
         if (key == null || key == "rg_mode") {
             rgMode = prefs.getStringStrict("rg_mode", "0")!!.toInt()

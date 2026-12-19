@@ -38,6 +38,7 @@ import io.github.rahul482694.gramophone.logic.utils.PostAmpAudioOutputProvider
 import io.github.rahul482694.gramophone.BuildConfig
 import io.github.rahul482694.gramophone.logic.utils.CaptureAudioProcessor
 import io.github.rahul482694.gramophone.logic.utils.LoudnessNormalizerAudioProcessor
+import io.github.rahul482694.gramophone.logic.utils.ParametricEqProcessor
 import io.github.rahul482694.gramophone.logic.utils.ReplayGainAudioProcessor
 import org.nift4.alacdecoder.AlacRenderer
 
@@ -47,7 +48,8 @@ class GramophoneRenderFactory(
     private val configurationListener: (Format?) -> Unit,
     private val audioSinkListener: (PostAmpAudioOutputProvider) -> Unit,
     private val captureAudioProcessor: CaptureAudioProcessor = CaptureAudioProcessor(),
-    private val loudnessNormalizer: LoudnessNormalizerAudioProcessor = LoudnessNormalizerAudioProcessor()
+    private val loudnessNormalizer: LoudnessNormalizerAudioProcessor = LoudnessNormalizerAudioProcessor(),
+    private val parametricEq: ParametricEqProcessor = ParametricEqProcessor()
 ) :
     DefaultRenderersFactory(context) {
     override fun buildTextRenderers(
@@ -125,10 +127,13 @@ class GramophoneRenderFactory(
                 rgAp.setRootFormat(inputFormat)
                 // In a debug build a copy of the audio can be recorded for the emulator tests;
                 // the processor disables itself when no capture is running.
-                // ReplayGain first, then the live normaliser, then the debug capture tap so the
-                // recording is exactly what the listener hears.
-                return if (BuildConfig.DEBUG) arrayOf(rgAp, loudnessNormalizer, captureAudioProcessor)
-                else arrayOf(rgAp, loudnessNormalizer)
+                // ReplayGain first, then the live normaliser, then the headphone correction, then
+                // the debug capture tap so the recording is exactly what the listener hears.
+                return if (BuildConfig.DEBUG) {
+                    arrayOf(rgAp, loudnessNormalizer, parametricEq, captureAudioProcessor)
+                } else {
+                    arrayOf(rgAp, loudnessNormalizer, parametricEq)
+                }
             }
 
             override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters {

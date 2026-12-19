@@ -70,16 +70,8 @@ class ParametricEqProcessor : BaseAudioProcessor() {
     private var states: Array<Array<State>> = emptyArray()
     private var sampleRate = 0
 
-    /**
-     * The profile in force. Setting it re-derives the coefficients for the current sample rate, so
-     * the change lands on the next buffer without touching the audio thread's structure.
-     */
-    @Volatile
-    var profile: ParametricEq? = null
-        set(value) {
-            field = value
-            rebuild()
-        }
+    /** The profile the coefficients were built from, so a change is noticed once. */
+    private var builtFor: ParametricEq? = null
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT &&
@@ -94,7 +86,7 @@ class ParametricEqProcessor : BaseAudioProcessor() {
     }
 
     private fun rebuild() {
-        val eq = profile
+        val eq = AutoEq.profile
         if (eq == null || sampleRate <= 0) {
             coefficients = emptyList()
             preamp = 1f
@@ -114,9 +106,16 @@ class ParametricEqProcessor : BaseAudioProcessor() {
     override fun queueInput(inputBuffer: ByteBuffer) {
         val frameCount = inputBuffer.remaining() / inputAudioFormat.bytesPerFrame
         if (frameCount <= 0) return
+        // The listener can change the profile while audio is running, so the coefficients are
+        // rebuilt here when the chosen one is not the one they were built from.
+        val chosen = AutoEq.profile
+        if (chosen !== builtFor) {
+            builtFor = chosen
+            rebuild()
+        }
         // A profile with no filters still carries a preamp, so only no profile at all is a
         // pass-through.
-        if (profile == null) {
+        if (chosen == null) {
             replaceOutputBuffer(inputBuffer.remaining()).put(inputBuffer).flip()
             return
         }
