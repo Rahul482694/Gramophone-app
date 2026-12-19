@@ -138,7 +138,10 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot -camera-back none
+          # The default RAM on this image ran out while the tour was opening the settings screen:
+          # system_server restarted mid-run and took the app with it, which the instrumentation
+          # reported as a crashed process. The extra memory keeps the device up for the whole tour.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot -camera-back none -memory 4096
           script: |
             mkdir -p out
             # The launcher on this image goes unresponsive and its "isn't responding" dialog sits on
@@ -417,7 +420,10 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot -camera-back none
+          # The default RAM on this image ran out while the tour was opening the settings screen:
+          # system_server restarted mid-run and took the app with it, which the instrumentation
+          # reported as a crashed process. The extra memory keeps the device up for the whole tour.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot -camera-back none -memory 4096
           script: |
             mkdir -p out
             adb install -r "$(ls upstream/app/build/outputs/apk/debug/*.apk | head -1)"
