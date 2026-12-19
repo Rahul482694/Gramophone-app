@@ -178,6 +178,8 @@ jobs:
             nohup adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 120 /sdcard/filter.mp4 >/dev/null 2>&1 &
             adb shell date +%s | sed 's/$/000/' > out-filter-recording-start.txt
             sleep 2
+            # Each phase writes its own result file; the app appends, so it starts empty.
+            adb shell run-as io.github.rahul482694.gramophone.debug rm -f files/result.txt || true
             { [ "$PHASE" = full ] || [ "$PHASE" = filter ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#filterTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-filter.log || true
             adb shell pkill -INT screenrecord || true
             sleep 5
@@ -189,7 +191,11 @@ jobs:
             adb shell rm -f /sdcard/lyrics.mp4
             (adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 180 /sdcard/lyrics.mp4 >/dev/null 2>&1 &) || true
             sleep 2
+            # Each phase writes its own result file; the app appends, so it starts empty.
+            adb shell run-as io.github.rahul482694.gramophone.debug rm -f files/result.txt || true
             { [ "$PHASE" = full ] || [ "$PHASE" = lyrics ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#lyricsTrackChangeTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-lyrics.log || true
+            # Each phase writes its own result file; the app appends, so it starts empty.
+            adb shell run-as io.github.rahul482694.gramophone.debug rm -f files/result.txt || true
             { [ "$PHASE" = full ] || [ "$PHASE" = stats ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#statsTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-stats.log || true
             adb pull /data/data/io.github.rahul482694.gramophone.debug/files/result.txt out/result-stats.txt || true
             adb shell pkill -INT screenrecord || true

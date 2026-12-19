@@ -492,9 +492,19 @@ class InstinctUiTourTest {
             instr.waitForIdleSync()
             Thread.sleep(1_500)
         }
-        tapText("Songs", 5_000)
-        val song = device.wait(Until.findObject(By.textContains("Instinct Tone A")), 20_000)
+        // The Songs list is drawn from the library, which can still be scanning when this runs, so
+        // the row is waited for across a few attempts instead of once: a run that gave up here said
+        // "no song to count a play with" while the very next screenshot showed the row on screen.
+        var song = device.wait(Until.findObject(By.textContains("Instinct Tone A")), 10_000)
+        var tries = 0
+        while (song == null && tries < 3) {
+            tries++
+            tapText("Songs", 5_000)
+            Thread.sleep(2_000)
+            song = device.wait(Until.findObject(By.textContains("Instinct Tone A")), 10_000)
+        }
         if (song == null) {
+            shot("stats-no-song")
             record("a song to count a play with", false)
             return
         }
@@ -976,15 +986,34 @@ class InstinctUiTourTest {
         shot("lyrics-from-database")
         // What he asked for after testing it on his phone: the song above its words, the page clear
         // of the status bar, and a line of words that fits on one line.
+        // Everything below reads the header, and the header only exists while the page is up. A run
+        // where the page never came up used to measure the library behind it and report the
+        // library's own toolbar as a header with no name, which read like a fault in the app. The
+        // page being on screen is now checked first and named in the result.
+        val pageOnScreen = device.hasObject(By.res(ctx.packageName, "lyric_frame")) ||
+                device.hasObject(By.res(ctx.packageName, "lyric_view"))
+        record(
+            "the lyrics page is on screen to read the header from",
+            pageOnScreen,
+            "opened=$opened, on screen now=$pageOnScreen"
+        )
         val headerTitle = device.findObject(By.res(ctx.packageName, "lyric_header_title"))
         record(
             "the page names the track above the words",
-            headerTitle != null && headerTitle.text?.contains("Tenderly") == true,
-            "header says ${headerTitle?.text}"
+            pageOnScreen && headerTitle != null && headerTitle.text?.contains("Tenderly") == true,
+            if (pageOnScreen) "header says ${headerTitle?.text}"
+            else "not judged: the page was not on screen, so this would have read the library"
         )
         // Read the picture, not the dump. The dump said the words were clear of the status bar while
         // the player's own chevron and two buttons were drawn over the track name, because the page
         // had no background of its own and sits in the same window as the sheet.
+        if (!pageOnScreen) {
+            record(
+                "nothing of the player is drawn over the header",
+                false,
+                "not judged: the page was not on screen, so this would have scanned the library"
+            )
+        }
         val statusBar = ctx.resources.getIdentifier("status_bar_height", "dimen", "android")
             .let { if (it > 0) ctx.resources.getDimensionPixelSize(it) else 0 }
         val headerBottom = device.findObject(By.res(ctx.packageName, "lyric_header"))
@@ -1015,11 +1044,13 @@ class InstinctUiTourTest {
         )
         // The header holds the name and the artist on the left and nothing else: anything dark on
         // the right half of that band is the player showing through.
-        record(
-            "nothing of the player is drawn over the header",
-            rightmostDark in 0 until bmp.width / 2,
-            "rightmost dark column $rightmostDark of ${bmp.width}"
-        )
+        if (pageOnScreen) {
+            record(
+                "nothing of the player is drawn over the header",
+                rightmostDark in 0 until bmp.width / 2,
+                "rightmost dark column $rightmostDark of ${bmp.width}"
+            )
+        }
         shot("lyrics-header")
         // A tap on a line has to seek to it and leave the page where it is. He reported twice that
         // the tap also put the page away and dropped him back on the player card, which looked like
