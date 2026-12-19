@@ -33,10 +33,21 @@ import androidx.media3.exoplayer.ExoPlayer
  * [primary] is the player the MediaSession is attached to and keeps the queue; [createSecondary]
  * builds a second, independent player that plays the tail of the song that is ending.
  *
- * The secondary player is kept loaded with the current song but silent and paused, so when the
- * fade begins it can start the tail immediately instead of waiting for a prepare. At the fade
- * point the primary seeks to the next song and both volumes are ramped by [CrossfadeEngine] over
- * the configured fade length.
+ * Two things are crossed over, and they need different handling.
+ *
+ * A plain crossfade keeps the ending song on the secondary player: it is loaded with the song that
+ * is playing, silent and paused, so when the fade begins it can start the tail immediately instead
+ * of waiting for a prepare. At the fade point the primary seeks to the next song and both volumes
+ * are ramped by [CrossfadeEngine] over the configured fade length.
+ *
+ * Beat mixing puts the song that is *starting* on the secondary instead, because a player's audio
+ * starts a fraction of a second after the player says it has: if the incoming song is switched in
+ * at the fade point, its first beats land that much late and the two songs never line up. So the
+ * incoming song is started silently a second or so before the fade, at the position its beat grid
+ * asks for, and corrected onto the beat while it is still silent; at the fade point there is
+ * nothing to switch, only the two levels to move. When the fade is over the primary takes the song
+ * back at the second player's own position, muted until it is really running, and the overlap hides
+ * that hand-over the same way.
  */
 class CrossfadeController(
     private val context: Context,
@@ -51,6 +62,14 @@ class CrossfadeController(
         const val DEFAULT_DURATION_SECONDS = 6
 
         private const val TICK_MS = 50L
+        /** How long before the fade the incoming song is started silently. */
+        private const val PRE_ROLL_MS = 1_400L
+        private const val PRE_ROLL_SETTLE_MS = 400L
+        private const val PRE_ROLL_TOLERANCE_MS = 15.0
+        private const val MAX_PRE_ROLL_CORRECTIONS = 4
+        private const val MAX_START_DELAY_MS = 800L
+        private const val HANDBACK_CLOSE_MS = 80L
+        private const val HANDBACK_GIVE_UP_MS = 1_500L
         private const val TAG = "Crossfade"
     }
 
@@ -63,6 +82,20 @@ class CrossfadeController(
     private var enabled = false
     private var fadeMs = DEFAULT_DURATION_SECONDS * 1000L
     private var beatMixing = false
+
+    /** When the incoming song was started silently, or 0 when no pre-roll is running. */
+    private var preRollAt = 0L
+    /** Where the incoming song should be in its own file when the fade begins. */
+    private var preRollSkipMs = 0L
+    private var preRollIntervalMs = 0.0
+    private var preRollCorrections = 0
+    /** How late the second player's audio starts after a seek; measured, then used to correct. */
+    private var preRollDelayMs = -1L
+    /** The fade is over and the primary is taking the song back from the second player. */
+    private var handingBack = false
+    /** True when the fade is the pre-roll kind: the song that is starting is on the secondary. */
+    private var incomingOnSecondary = false
+    private var handbackAt = 0L
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -82,12 +115,18 @@ class CrossfadeController(
                 startTicker()
             } else {
                 stopTicker()
-                if (engine.isFading) cancelFade()
+                if (engine.isFading) {
+                    cancelFade()
+                } else if (preRollAt != 0L) {
+                    abortPreRoll()
+                }
             }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            if (!engine.isFading) mirrorCurrentItem()
+            // During the hand-back the primary changes item on purpose; the second player is still
+            // playing that same song, so it must not be reloaded under it.
+            if (!engine.isFading && !handingBack) mirrorCurrentItem()
         }
     }
 
@@ -102,6 +141,9 @@ class CrossfadeController(
         stopTicker()
         primary.removeListener(listener)
         engine.reset()
+        preRollAt = 0L
+        handingBack = false
+        incomingOnSecondary = false
         secondary?.let {
             it.pause()
             it.setVolume(1f)
@@ -113,7 +155,9 @@ class CrossfadeController(
         enabled = prefs.getBoolean(KEY_ENABLED, false)
         fadeMs = prefs.getInt(KEY_DURATION, DEFAULT_DURATION_SECONDS)
             .coerceIn(1, 30) * 1000L
+        val wasBeatMixing = beatMixing
         beatMixing = prefs.getBoolean(KEY_BEAT_MIXING, false)
+        if (wasBeatMixing != beatMixing) mirroredItem = null
         if (!enabled) {
             stopTicker()
             if (engine.isFading) cancelFade()
@@ -129,7 +173,12 @@ class CrossfadeController(
             cancelFade()
             return
         }
+        if (handingBack) {
+            finishHandbackIfReady()
+            return
+        }
         if (!engine.isFading && !primary.isPlaying) return
+        if (beatMixing) drivePreRoll()
         val action = engine.tick(
             nowMs = SystemClock.elapsedRealtime(),
             positionMs = primary.currentPosition,
@@ -139,17 +188,21 @@ class CrossfadeController(
             hasNext = primary.hasNextMediaItem() && primary.repeatMode != Player.REPEAT_MODE_ONE,
             isPlaying = primary.isPlaying,
             enabled = enabled,
-            configuredFadeMs = fadeMs
+            configuredFadeMs = fadeLengthNow()
         )
         when (action) {
             is CrossfadeEngine.Action.Start -> beginFade(action.fadeMs)
             is CrossfadeEngine.Action.Ramp -> {
-                // The primary player carries the song that is starting and the secondary the one
-                // that is ending, so the engine's two gains go the other way round from its names:
-                // the ending song fades out on the secondary while the starting one fades in on the
-                // primary.
-                primary.setVolume(action.secondaryGain)
-                secondary?.setVolume(action.primaryGain)
+                // Which player carries which song depends on how the fade was started, so the
+                // engine's two gains are handed out to match rather than by name: the ending song
+                // gets the fade-out, the starting one the fade-in.
+                if (incomingOnSecondary) {
+                    primary.setVolume(action.primaryGain)
+                    secondary?.setVolume(action.secondaryGain)
+                } else {
+                    primary.setVolume(action.secondaryGain)
+                    secondary?.setVolume(action.primaryGain)
+                }
             }
 
             CrossfadeEngine.Action.Finish -> endFade()
@@ -169,6 +222,16 @@ class CrossfadeController(
             engine.reset()
             return
         }
+        if (beatMixing && preRollAt != 0L && p.isPlaying) {
+            // The incoming song is already running on the second player, silently, on the beat.
+            // Nothing is switched here: the fade is the two levels moving, the ending song on the
+            // primary and the incoming one on the secondary.
+            primary.setVolume(1f)
+            incomingOnSecondary = true
+            Log.i(TAG, "beat mix: fading into the song already running on the second player")
+            return
+        }
+        incomingOnSecondary = false
         val position = primary.currentPosition
         // The ending song carries on at full on the secondary player, which is the one that fades
         // out; the primary goes to the song that is starting and comes up from silence.
@@ -217,18 +280,76 @@ class CrossfadeController(
     }
 
     private fun endFade() {
-        secondary?.let {
+        val fromPreRoll = preRollAt != 0L
+        preRollAt = 0L
+        val p = secondary
+        if (fromPreRoll && p != null && p.isPlaying && primary.hasNextMediaItem() &&
+            primary.repeatMode != Player.REPEAT_MODE_ONE
+        ) {
+            startHandback(p)
+            return
+        }
+        p?.let {
             it.pause()
             it.setVolume(0f)
         }
+        incomingOnSecondary = false
         primary.setVolume(1f)
         mirroredItem = null
         mirrorCurrentItem()
         Log.i(TAG, "crossfade finished")
     }
 
+    /**
+     * Hands the song the second player is playing back to the primary.
+     *
+     * The primary is the player the media session and the queue belong to, so the song has to end
+     * up there. It is sent to the same song at the same position, muted, and the second player
+     * keeps playing until the primary is really producing that audio; only then do the levels swap.
+     * That way the delay a player takes to start is covered by the other one instead of being
+     * heard.
+     */
+    private fun startHandback(p: ExoPlayer) {
+        val position = p.currentPosition
+        handingBack = true
+        handbackAt = SystemClock.elapsedRealtime()
+        primary.setVolume(0f)
+        primary.seekToNextMediaItem()
+        primary.seekTo(position)
+        if (!primary.playWhenReady) primary.play()
+        Log.i(TAG, "beat mix hand-back: the main player takes the song at $position ms")
+    }
+
+    private fun finishHandbackIfReady() {
+        val p = secondary
+        val elapsed = SystemClock.elapsedRealtime() - handbackAt
+        if (p == null) {
+            handingBack = false
+            primary.setVolume(1f)
+            return
+        }
+        val theirs = p.currentPosition
+        val mine = primary.currentPosition
+        val together = primary.isPlaying && Math.abs(mine - theirs) <= HANDBACK_CLOSE_MS
+        if (!together && elapsed < HANDBACK_GIVE_UP_MS) return
+        primary.setVolume(1f)
+        p.pause()
+        p.setVolume(0f)
+        handingBack = false
+        mirroredItem = null
+        mirrorCurrentItem()
+        Log.i(
+            TAG,
+            "beat mix hand-back done: ${Math.abs(mine - theirs)} ms apart after $elapsed ms" +
+                    if (together) "" else " (gave up waiting)"
+        )
+    }
+
     private fun cancelFade() {
         engine.reset()
+        preRollAt = 0L
+        handingBack = false
+        incomingOnSecondary = false
         secondary?.let {
             it.pause()
             it.setVolume(0f)
@@ -246,10 +367,15 @@ class CrossfadeController(
         return primary.getMediaItemAt(index)
     }
 
-    /** Keeps the silent secondary player ready on the song the primary is playing. */
+    /**
+     * Keeps the silent secondary player ready.
+     *
+     * A plain crossfade wants the song that is playing, so its tail can start at once; beat mixing
+     * wants the song that comes next, so it can be running before the fade begins.
+     */
     private fun mirrorCurrentItem() {
         if (!enabled) return
-        val item = primary.currentMediaItem ?: return
+        val item = (if (beatMixing) nextItem() else primary.currentMediaItem) ?: return
         if (mirroredItem == item) return
         val p = secondaryPlayer() ?: return
         p.setMediaItem(item)
@@ -261,6 +387,128 @@ class CrossfadeController(
             item.localConfiguration?.uri?.let { TempoProbe.prefetch(context, it) }
             nextItem()?.localConfiguration?.uri?.let { TempoProbe.prefetch(context, it) }
         }
+    }
+
+    private fun gridOf(item: MediaItem?): BeatGrid? =
+        item?.localConfiguration?.uri?.let { TempoProbe.cached(it) }
+
+    /**
+     * The fade length to use right now: a whole number of beats of the ending song when beat
+     * mixing has a grid for it, so the fade begins and ends on a beat.
+     */
+    private fun fadeLengthNow(): Long {
+        if (!beatMixing) return fadeMs
+        val outgoing = gridOf(primary.currentMediaItem) ?: return fadeMs
+        if (!outgoing.isUsable()) return fadeMs
+        val beats = Math.round(fadeMs / outgoing.beatIntervalMs).toInt().coerceIn(2, 16)
+        return Math.round(beats * outgoing.beatIntervalMs)
+    }
+
+    /** Signed distance from a grid, in -interval/2 .. interval/2. */
+    private fun normalizeSigned(valueMs: Double, intervalMs: Double): Double {
+        if (intervalMs <= 0.0) return 0.0
+        var value = valueMs % intervalMs
+        if (value > intervalMs / 2.0) value -= intervalMs
+        if (value < -intervalMs / 2.0) value += intervalMs
+        return value
+    }
+
+    /**
+     * Runs the incoming song silently ahead of the fade, on the beat.
+     *
+     * A player's audio starts a fraction of a second after it is told to play, and that is exactly
+     * how far off the beat the incoming song's first bar would be if it were started at the fade.
+     * Starting it early spends that delay while it is still silent. What is left is measured here
+     * from the player's own position: where it will be when the fade begins, against where the beat
+     * grid says it should be, and the difference is taken out with one more silent seek.
+     */
+    private fun drivePreRoll() {
+        if (!primary.isPlaying) return
+        val duration = primary.duration
+        if (duration <= 0) return
+        if (!primary.hasNextMediaItem() || primary.repeatMode == Player.REPEAT_MODE_ONE) {
+            if (preRollAt != 0L) abortPreRoll()
+            return
+        }
+        val fade = engine.fadeLengthFor(fadeLengthNow(), duration)
+        if (fade < CrossfadeEngine.MIN_FADE_MS) return
+        val fadeStart = duration - fade
+        val position = primary.currentPosition
+        if (position < fadeStart - PRE_ROLL_MS || position >= fadeStart) {
+            if (preRollAt != 0L && position < fadeStart - PRE_ROLL_MS) abortPreRoll()
+            return
+        }
+        if (preRollAt == 0L) startPreRoll(fadeStart) else correctPreRoll(fadeStart, position)
+    }
+
+    private fun startPreRoll(fadeStartMs: Long) {
+        val p = secondaryPlayer() ?: return
+        if (p.mediaItemCount == 0 || mirroredItem == null) return
+        val outgoing = gridOf(primary.currentMediaItem)
+        val incoming = gridOf(nextItem())
+        preRollIntervalMs = outgoing?.beatIntervalMs ?: 0.0
+        preRollSkipMs = if (outgoing != null && incoming != null && outgoing.isUsable() &&
+            incoming.isUsable()
+        ) {
+            engine.beatMixSkipMs(
+                positionMs = fadeStartMs,
+                outgoingFirstBeatMs = outgoing.firstBeatMs,
+                incomingFirstBeatMs = incoming.firstBeatMs,
+                intervalMs = outgoing.beatIntervalMs
+            )
+        } else {
+            0L
+        }
+        p.setVolume(0f)
+        p.seekTo(preRollSkipMs)
+        p.play()
+        preRollAt = SystemClock.elapsedRealtime()
+        preRollCorrections = 0
+        preRollDelayMs = -1L
+        Log.i(
+            TAG,
+            "beat mix pre-roll: the next song starts at $preRollSkipMs ms, the fade at $fadeStartMs ms"
+        )
+    }
+
+    private fun correctPreRoll(fadeStartMs: Long, positionMs: Long) {
+        val p = secondary ?: return
+        if (preRollIntervalMs <= 0.0) return
+        if (preRollCorrections >= MAX_PRE_ROLL_CORRECTIONS) return
+        if (!p.isPlaying) return
+        val sinceStart = SystemClock.elapsedRealtime() - preRollAt
+        if (sinceStart < PRE_ROLL_SETTLE_MS) return
+        val remaining = fadeStartMs - positionMs
+        if (remaining < 250) return
+        val reached = p.currentPosition
+        if (preRollDelayMs < 0L) {
+            preRollDelayMs = (sinceStart - (reached - preRollSkipMs)).coerceIn(0L, MAX_START_DELAY_MS)
+            Log.i(TAG, "beat mix pre-roll: the next song took $preRollDelayMs ms to start")
+        }
+        // Where the next song will be when the fade begins if nothing else changes, and how far
+        // that is from the beat it has to be on.
+        val predicted = reached + remaining
+        val error = normalizeSigned(predicted.toDouble() - preRollSkipMs, preRollIntervalMs)
+        if (Math.abs(error) < PRE_ROLL_TOLERANCE_MS) return
+        // A seek takes the start delay again, so ask for that much more than the difference.
+        val seekTo = (predicted - error - remaining + preRollDelayMs).toLong().coerceAtLeast(0L)
+        p.seekTo(seekTo)
+        preRollCorrections++
+        Log.i(
+            TAG,
+            "beat mix pre-roll: the next song would be ${Math.round(error)} ms off the beat, " +
+                    "moved to $seekTo ms"
+        )
+    }
+
+    private fun abortPreRoll() {
+        preRollAt = 0L
+        secondary?.let {
+            it.pause()
+            it.setVolume(0f)
+        }
+        mirroredItem = null
+        mirrorCurrentItem()
     }
 
     /**
