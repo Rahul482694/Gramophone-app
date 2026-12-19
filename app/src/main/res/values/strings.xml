@@ -1429,9 +1429,9 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="settings_listening_stats">Listening stats</string>
     <string name="settings_listening_stats_summary">Hours, top artists and top tracks, by period</string>
     <string name="stats_today">Today</string>
-    <string name="stats_week">This week</string>
-    <string name="stats_month">This month</string>
-    <string name="stats_all">All time</string>
+    <string name="stats_week">Week</string>
+    <string name="stats_month">Month</string>
+    <string name="stats_all">All</string>
     <string name="stats_loading">Reading the history…</string>
 
     <string name="settings_scrobbling">Scrobbling</string>

@@ -28,7 +28,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/stats_today" />
+                android:maxLines="1"
+                android:text="@string/stats_today"
+                android:textSize="13sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/stats_period_week"
@@ -36,7 +38,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/stats_week" />
+                android:maxLines="1"
+                android:text="@string/stats_week"
+                android:textSize="13sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/stats_period_month"
@@ -44,7 +48,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/stats_month" />
+                android:maxLines="1"
+                android:text="@string/stats_month"
+                android:textSize="13sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/stats_period_all"
@@ -52,7 +58,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/stats_all" />
+                android:maxLines="1"
+                android:text="@string/stats_all"
+                android:textSize="13sp" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <TextView
