@@ -647,3 +647,49 @@ https://github.com/Rahul482694/Gramophone-app/releases/download/release-20261219
 The release workflow's own jobs passed: the APK installed on an emulator and opened the library,
 settings, About, the cloud drives screen and the audio settings with no crash, and the proof job
 read the system media session playing a track from his drive.
+
+## The header, read from the pixels (19 December, 11:30 AM)
+
+He looked at the first screenshot and said the clock was drawn over the title. Half right, and the
+half that was wrong matters for the fix: the clock occupies rows 53 to 78 and the status bar ends at
+128, while the title sat at rows 171 to 229. What was on the title was the **player sheet's own
+controls**, drawn through the page because the page had no background of its own and lives in the
+same window as the sheet: the slide-down chevron at rows 183 to 200 (over the "n" of Tenderly), and
+the timer and speed buttons at columns 782 to 974, which is what looked like the battery.
+
+Fixed in a846eb57:
+
+- `lyric_framelayout` carries `?attr/colorSurface`, so the page is opaque and nothing of the player
+  can show through it.
+- The words no longer add the status bar inset a second time. `LyricsView` had been padding itself
+  by the system bars while the page above it already did, which left a blank band under the artist.
+- The tour's header check reads the screenshot instead of a dump coordinate, which is what let this
+  through twice: "the track name starts below the status bar" (first dark row in the header band
+  against the status bar height) and "nothing of the player is drawn over the header" (the rightmost
+  dark column of that band must be left of half the width).
+
+Run 50445819010 on a846eb57: both checks pass, first dark row 185 against a status bar of 128, and
+rightmost dark column 243 of 1080. Measured independently from the same PNG: dark pixels in the
+header band only at rows 185 to 272, columns 64 to 243. The chevron and the two buttons are gone, and
+the words start directly under the artist.
+
+## release-20261219-0552
+
+Cut from a846eb57: the batch plus the header fix. versionCode 25, versionName 1.1.2-rahul.1,
+13,602,486 bytes, sha256
+`648b7688e7161c8cf3ac4abdb302fbc9a8ca66afcc344c96e9bbc255a7ea4198`.
+
+https://github.com/Rahul482694/Gramophone-app/releases/download/release-20261219-0552/gramophone-release.apk
+
+It replaces release-20261219-0438, which carries the header fault; that release's notes now say it is
+superseded rather than deleting it. Deletion is his call.
+
+## The empty captures (19 December, 11:00 AM)
+
+Two runs in a row recorded captures as a bare 44-byte WAV header, which voided their audio numbers:
+on a loaded emulator the row tap opens the player without starting it, so the capture began with
+nothing playing. The capture now starts once the app reports playing, checks that audio is arriving,
+and sends `KEYCODE_MEDIA_PLAY` when it is not (cd1026e0). Not yet proven by a run: the fix commit
+was pushed with `[skip ci]` and the empty follow-up commit did not trigger the emulator workflow,
+so a dispatch on 63692127 is running it now. Until that comes back, treat the normaliser comparison
+as unmeasured and the AutoEQ numbers as those of run 50438380226.
