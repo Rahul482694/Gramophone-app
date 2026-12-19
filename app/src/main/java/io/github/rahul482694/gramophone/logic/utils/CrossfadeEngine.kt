@@ -130,6 +130,37 @@ class CrossfadeEngine {
         fadeLengthMs = lengthMs.coerceAtLeast(MIN_FADE_MS)
     }
 
+    /**
+     * How far into the incoming song to start so its beats land on the beats the ending song has
+     * left. That is what makes a transition sound mixed rather than stitched: both songs are on one
+     * beat line, so the handover does not drift.
+     *
+     * [positionMs] is where the ending song is at the moment the fade begins, and its beats are at
+     * [outgoingFirstBeatMs] plus whole [intervalMs]. The incoming song's beats are at
+     * [incomingFirstBeatMs] plus whole intervals from the start of its own file. Starting it that
+     * far in moves its next beat onto the ending song's line.
+     *
+     * The answer is always in [0, intervalMs): a beat is never skipped backwards, only waited for.
+     * Returns 0 when there is no interval to work with, which leaves the song starting where it is.
+     */
+    fun beatMixSkipMs(
+        positionMs: Long,
+        outgoingFirstBeatMs: Long,
+        incomingFirstBeatMs: Long,
+        intervalMs: Double
+    ): Long {
+        if (intervalMs <= 0.0) return 0L
+        // How long since the ending song's last beat, and where the incoming song's first beat
+        // sits inside its own beat: together they say how far into the incoming song its next beat
+        // lands on the ending song's line.
+        val sinceOutgoingBeat = (((positionMs - outgoingFirstBeatMs) % intervalMs) + intervalMs) % intervalMs
+        val incomingBeatOffset = ((incomingFirstBeatMs % intervalMs) + intervalMs) % intervalMs
+        val skip = (sinceOutgoingBeat + incomingBeatOffset) % intervalMs
+        val rounded = Math.round(skip)
+        // Rounding can reach a whole interval, which is the same as starting at the top of the song.
+        return if (rounded >= intervalMs) 0L else rounded
+    }
+
     fun reset() {
         isFading = false
         fadeStartedAtMs = 0L

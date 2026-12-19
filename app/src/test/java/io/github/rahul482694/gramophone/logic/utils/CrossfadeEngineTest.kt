@@ -141,4 +141,66 @@ class CrossfadeEngineTest {
         }
         assertEquals(fade, elapsedWhenFinished)
     }
+
+    @Test
+    fun beatMixStartsTheIncomingSongOnTheEndingSongsBeat() {
+        // The ending song's beat line is at 0 + whole 500s, and the fade begins 13 ms after one of
+        // its beats. The incoming song's first beat is 300 ms into its file, so it has to start
+        // 313 ms in for its next beat to land on the ending song's line at 800 - 313 = 487.
+        val skip = engine.beatMixSkipMs(
+            positionMs = 24_013,
+            outgoingFirstBeatMs = 0,
+            incomingFirstBeatMs = 300,
+            intervalMs = 500.0
+        )
+        assertEquals(313L, skip)
+    }
+
+    @Test
+    fun beatMixNeverSkipsBackwards() {
+        // The same two songs, but the incoming one's beat already sits where the ending song's next
+        // beat is: waiting a whole beat is right, a negative seek is not possible.
+        val skip = engine.beatMixSkipMs(
+            positionMs = 24_000,
+            outgoingFirstBeatMs = 0,
+            incomingFirstBeatMs = 0,
+            intervalMs = 500.0
+        )
+        assertEquals(0L, skip)
+        assertTrue(skip >= 0)
+    }
+
+    @Test
+    fun beatMixPutsEveryIncomingBeatOnTheEndingSongsGrid() {
+        // Whatever the two grids and the fade point are, applying the skip has to leave the
+        // incoming song's beats on the ending song's line, never more than half a millisecond off.
+        val interval = 499.75
+        var checked = 0
+        for (outgoingFirst in listOf(0L, 37L, 211L, 480L)) {
+            for (incomingFirst in listOf(0L, 90L, 300L, 460L)) {
+                for (position in listOf(24_013L, 24_500L, 24_999L, 25_480L)) {
+                    val skip = engine.beatMixSkipMs(position, outgoingFirst, incomingFirst, interval)
+                    assertTrue(skip in 0..interval.toLong())
+                    // The ending song's next beat after the fade point, and the incoming song's
+                    // next beat after its own start, must be the same instant.
+                    val outgoingNext = nextBeat(outgoingFirst, position, interval)
+                    val incomingNext = nextBeat(incomingFirst, skip, interval)
+                    val gap = Math.abs(outgoingNext - incomingNext) % interval
+                    assertTrue(
+                        "beats do not line up: gap $gap ms for position $position, " +
+                                "outgoing first $outgoingFirst, incoming first $incomingFirst",
+                        Math.min(gap, interval - gap) <= 0.51
+                    )
+                    checked++
+                }
+            }
+        }
+        assertEquals(64, checked)
+    }
+
+    /** The first beat at or after [from], in the grid that starts at [first]. */
+    private fun nextBeat(first: Long, from: Long, interval: Double): Double {
+        val beats = Math.ceil((from - first) / interval)
+        return first + beats * interval
+    }
 }

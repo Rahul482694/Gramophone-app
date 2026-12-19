@@ -183,17 +183,21 @@ class CrossfadeController(
                 val beats = Math.round(fadeLengthMs / outgoing.beatIntervalMs).toInt().coerceIn(2, 16)
                 usedFadeMs = Math.round(beats * outgoing.beatIntervalMs)
                 engine.overrideFadeLength(usedFadeMs)
-                // Where in the incoming track its own first beat sits relative to the beat line it
-                // has to land on: starting that far in moves the beat onto the grid.
-                val phase = ((incoming.firstBeatMs % outgoing.beatIntervalMs) +
-                        outgoing.beatIntervalMs) % outgoing.beatIntervalMs
-                incomingSkipMs = Math.round(
-                    if (phase <= outgoing.beatIntervalMs / 2) phase else phase - outgoing.beatIntervalMs
-                ).coerceAtLeast(0L)
+                // Where the ending song's beat line is at this moment, and where the incoming
+                // song's first beat sits inside its own: starting it that far in puts its beats on
+                // the same line, so the two run beat on beat.
+                incomingSkipMs = engine.beatMixSkipMs(
+                    positionMs = position,
+                    outgoingFirstBeatMs = outgoing.firstBeatMs,
+                    incomingFirstBeatMs = incoming.firstBeatMs,
+                    intervalMs = outgoing.beatIntervalMs
+                )
                 Log.i(
                     TAG,
                     "beat mix: ${outgoing.bpm} into ${incoming.bpm} BPM, $beats beats " +
-                            "(${usedFadeMs} ms), incoming starts ${incomingSkipMs} ms in"
+                            "(${usedFadeMs} ms), incoming starts ${incomingSkipMs} ms in " +
+                            "(ending song ${position - outgoing.beatNear(position)} ms past its beat, " +
+                            "incoming first beat at ${incoming.firstBeatMs} ms)"
                 )
             }
         }

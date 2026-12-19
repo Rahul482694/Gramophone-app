@@ -329,6 +329,16 @@ record are taken inside the tour step, while the device is still up.
    make the crossfade check stricter than it is today.
 4. The automatic filter clip in CI still cuts on wall clock marks, which drift here; the delivered
    clip was cut from the recording the run keeps in the artifact.
+5. **Beat mixing, where this left off.** Written and compiling: `BeatGrid` and `BeatDetector` (which
+   were already in the tree), `TempoProbe` to read a track's tempo off the playback thread,
+   `CrossfadeEngine.beatMixSkipMs`, and the "Beat mixing" switch in Audio settings, off by default.
+   The first measured mix, `phase=beat` on `181d80fa`, found the incoming track's beats **204 ms off**
+   the ending track's grid, because the skip it computed ignored where the ending track sat inside
+   its own beat and clamped a negative answer to zero. That is fixed and unit tested since; the
+   numbers are in "The beat mix, measured" below. Next: push, let `Instinct Debug APK` compile and
+   run the unit tests, then run `phase=beat` and read `out/beat-mix-analysis.txt`. It has to say the
+   two grids are within 30 ms of each other. After that, the batch build with the two cosmetic
+   fixes (the stats tabs and the "1 song" plural) rides out as the next release.
 
 ## How to run
 
@@ -1092,3 +1102,34 @@ The tour now proves it on the tagged track with real words: it reads the positio
 description from the system's media session, taps a line just below the middle of the page, and
 records three things - the lyrics page is still on screen, the track did not change, and the
 position moved to the line - then screenshots the page after the tap.
+
+## The beat mix, measured
+
+Beat mixing is proven by the audio, not by a screen. The tour writes two 30 second tones at the same
+tempo, 220 Hz and 330 Hz, one click every 500 ms, turns crossfade (6 s) and beat mixing on, plays the
+first one and captures 34 s across the handover. `.github/scripts/beat-mix-analysis.py` then reads the
+WAV and reports where the handover is (from the two tones, not from a clock), the grid either side of
+it, how many onsets sit on each grid within 30 ms, and how far apart the two grids are. It fails the
+run when the two grids are more than 30 ms apart.
+
+The measurement itself is checked against audio it knows the answer to: a synthesised capture whose
+second half is beat-aligned reads `+0 ms` and passes, and the same capture with the second half moved
+313 ms reads `-190 ms` and fails.
+
+What the first run showed (`phase=beat`, `181d80fa`, run 50532940032, artifact `fork-captures`):
+
+- the two tracks were in the library, the first played, and the mix was captured (442 blocks, 34.6 s);
+- before the handover: a 500 ms grid, 94% of onsets on it; after it: a 500 ms grid, 100% on it;
+- the two grids were **+204 ms apart**, so the incoming track's beats did not land on the ending
+  track's line. The log line says why: `beat mix: 120.06 into 120.06 BPM, 12 beats (5997 ms),
+  incoming starts 0 ms in`.
+
+What this cannot show, and says so in the script: the balance of the two tracks during the overlap.
+The capture mixes the two players by wall clock and on a loaded emulator their streams land a second
+or so apart, so the overlap's level is reported, not asserted. The beat grid is not affected: both
+halves of the grid come from one player's stream, one sample after another, because the primary
+player switches from the ending track to the incoming one without a gap in that stream.
+
+Also fixed here: a phase that a run does not cover (the cloud line when `PHASE` is not `full` or
+`cloud`) used to fail the whole tour step with exit 1, which is what made the last two emulator runs
+red while every assertion in them passed.
