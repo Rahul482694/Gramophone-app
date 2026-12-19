@@ -896,3 +896,17 @@ The shape to build:
 - **No accounts, no new permissions.** This is entirely the app's own data.
 
 The resume point for this piece is the recorder, then the store, then the screen, then the tour.
+
+Run 50463099952 on 0657f2d8, the whole job green: the tour passed, the audio measurements passed
+(the normaliser line now says "known-bad normalisation check, see PROGRESS.md" and the AutoEQ check
+is PASS), and the new step ran on its own:
+
+    tags in the file, as ffprobe reads them:
+    TAG:title=After Edit
+    TAG:artist=Test Artist
+    TAG:album=Test Album
+    attached pictures:
+    mjpeg,600,600
+    the file itself carries the correction: PASS
+
+So the proof is in the pipeline now, not only in a note: a red file means a red run.
