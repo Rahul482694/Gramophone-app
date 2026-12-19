@@ -545,4 +545,51 @@ The shape of the work:
 4. The tour: apply a profile on the emulator, capture with and without it, and measure that the
    spectral balance actually moved - the same instrument the normaliser proof uses.
 
-Not started: it is a batch of its own and main wants the next piece confirmed first.
+### Built (19 December, morning)
+
+Built as planned, in small commits:
+
+- `ParametricEq` parses that text: the preamp line and the filter lines, with `ON`/`OFF`, the three
+  shapes the profiles use (`LSC`, `PK`, `HSC`), and `Fc`, `Gain`, `Q`. `ParametricEqTest` uses the
+  real Sennheiser HD 650 profile as its fixture and checks the preamp and four of its filters
+  against the numbers in the file.
+- `ParametricEqProcessor` turns each filter into a biquad from the Audio EQ Cookbook and runs them
+  with the preamp applied first. `ParametricEqProcessorTest` measures it instead of reading it: a
+  +6 dB peak lifts that band by 6 dB, a low shelf lifts the bass and leaves the treble alone, and
+  the preamp shifts everything by its own number.
+- `AutoEq` holds the active profile: it fetches the text for a named headphone from AutoEQ's raw
+  results path, keeps it in the app's own preferences, and hands the parsed profile to the
+  processor. Audio settings has an "AutoEQ profile" row that asks for a headphone name, loads it
+  and then shows which profile is active. No account, no key.
+- The chain order is ReplayGain, loudness normaliser, parametric EQ, capture, so a listener who
+  never picks a profile hears exactly what they heard before. The tour applies a profile to the
+  real recording and measures the spectrum with it off and on (`mode_autoeq` in
+  `.github/scripts/analyze-capture.py`: bass against low mid, and no clipped samples).
+
+## The lyrics page as he saw it (19 December, morning)
+
+He sent three things from his phone: no header saying which track the words belong to, the first
+line sitting under the status bar, and text so large that a line did not fit and only one verse
+showed. Fixed in `bottom_sheet.xml`, `dimens.xml` and `NewLyricsView`:
+
+- The page is a frame now: a header row with the track and artist above a lyrics frame that takes
+  the rest of the height (`lyric_header` and `lyric_frame`, weight 1), and the header follows the
+  playing track.
+- That frame applies the status-bar inset, so the words start below the clock.
+- The lyric size drops from 34sp to 20sp and the line gap from 18dp to 8dp, so a line fits and
+  several verses show at once. The settings slider moves with it (14 to 34, default 20).
+- The current-line highlight is unchanged.
+
+Two things broke on the way and are fixed: a duplicated `android:defaultValue` in
+`settings_lyric.xml` (dbc16f83, resource compilation), and a null dereference in `LyricsView`
+because the header change moved the view out of the player sheet it used to find by id - it walks
+up the tree to the sheet now (93f5d96d). Neither reached an APK.
+
+## A bracketed tag is not a line of lyrics (19 December, morning)
+
+Extended LRC files carry metadata in brackets that is not a timestamp - `[ar:...]`, `[ti:...]`,
+`[al:...]`, `[offset:...]`, and the `[x-romanized:...]` family - and both paths (embedded tags and
+LRCLIB) were drawing those as lyric lines. They now drop any bracketed line that is not a
+timestamp, strip a tag that sits in front of a timestamp and keep the rest of the line when that
+rest is real words. `ExtendedLrcTagTest` runs a real tagged file as its fixture, so this cannot
+come back quietly.
