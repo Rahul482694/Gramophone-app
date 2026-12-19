@@ -71,6 +71,7 @@ class CrossfadeController(
         private const val MAX_PRE_ROLL_SPEED = 1.15
         private const val MIN_COVERED_MS = 200L
         private const val PRE_ROLL_TOLERANCE_MS = 15.0
+        private const val ALIGNMENT_SAMPLES = 5
         private const val MAX_START_DELAY_MS = 800L
         private const val HANDBACK_CLOSE_MS = 80L
         private const val HANDBACK_RESEEKS = 3
@@ -102,6 +103,7 @@ class CrossfadeController(
     /** True when the fade is the pre-roll kind: the song that is starting is on the secondary. */
     private var incomingOnSecondary = false
     private var alignmentChecked = false
+    private val alignmentSamples = ArrayList<Double>()
     private var handbackAt = 0L
     private var handbackResought = 0
 
@@ -239,6 +241,7 @@ class CrossfadeController(
             p.playbackParameters = PlaybackParameters(1f)
             incomingOnSecondary = true
             alignmentChecked = false
+            alignmentSamples.clear()
             Log.i(TAG, "beat mix: fading into the song already running on the second player")
             return
         }
@@ -432,12 +435,19 @@ class CrossfadeController(
         val interval = outgoing.beatIntervalMs
         val outgoingPhase = normalizeSigned(primary.currentPosition.toDouble() - outgoing.firstBeatMs, interval)
         val incomingPhase = normalizeSigned(p.currentPosition.toDouble() - incoming.firstBeatMs, interval)
-        val error = normalizeSigned(incomingPhase - outgoingPhase, interval)
+        // One reading is as coarse as the players' position updates, so the answer is the middle of
+        // a handful of them taken over the first quarter of a second of the fade.
+        alignmentSamples.add(normalizeSigned(incomingPhase - outgoingPhase, interval))
+        if (alignmentSamples.size < ALIGNMENT_SAMPLES) return
+        val sorted = alignmentSamples.sorted()
+        val median = sorted[sorted.size / 2]
+        val spread = sorted.last() - sorted.first()
         alignmentChecked = true
         Log.i(
             TAG,
-            "beat mix check: the two songs are ${Math.round(error)} ms apart on the beat " +
-                    "(ending song at ${primary.currentPosition} ms, incoming at ${p.currentPosition} ms)"
+            "beat mix check: the two songs are ${Math.round(median)} ms apart on the beat " +
+                    "(readings spread ${Math.round(spread)} ms, ending song at " +
+                    "${primary.currentPosition} ms, incoming at ${p.currentPosition} ms)"
         )
     }
 
