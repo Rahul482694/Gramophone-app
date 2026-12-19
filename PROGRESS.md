@@ -952,3 +952,15 @@ The audio step failed in this run on the crossfade capture ("the second track ne
 the first one", a -180 dBFS gap), which is a capture that did not record rather than a change: the
 crossfade phase is untouched since it last passed, and the same step passed on the run before this
 one. The tag read-back passed again in the same run.
+
+## release-20261219-1105
+
+Cut from 7f3817cb: the player-sheet fix and its guard check. versionCode 25, versionName
+1.1.2-rahul.1, 13,616,236 bytes, sha256
+`c1da85ecebbef2fd74e914cb0602e7da75bd9022c8871067458bda4aa7be0db2`.
+
+https://github.com/Rahul482694/Gramophone-app/releases/download/release-20261219-1105/gramophone-release.apk
+
+Verified by downloading it back and hashing it; the release workflow installed it, opened every
+screen with no crash and played a track from his drive. It replaces release-20261219-0817, the build
+he saw the ghosting in.
