@@ -536,7 +536,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         player.exoPlayer.addAnalyticsListener(afFormatTracker)
         player.exoPlayer.addAnalyticsListener(this)
         player.exoPlayer.setShuffleOrder(CircularShuffleOrder(player, 0, 0, Random.nextLong()))
-        crossfade = CrossfadeController(prefs, player.exoPlayer) { createCrossfadePlayer() }
+        crossfade = CrossfadeController(this, prefs, player.exoPlayer) { createCrossfadePlayer() }
         crossfade.start()
         // Listening history is recorded from the day this build runs; it only grows forward.
         playHistory = PlayHistory(this)
@@ -1034,7 +1034,8 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         var restart = false
         if (this::crossfade.isInitialized && (key == null ||
                     key == CrossfadeController.KEY_ENABLED ||
-                    key == CrossfadeController.KEY_DURATION)
+                    key == CrossfadeController.KEY_DURATION ||
+                    key == CrossfadeController.KEY_BEAT_MIXING)
         ) {
             crossfade.reloadPrefs()
         }

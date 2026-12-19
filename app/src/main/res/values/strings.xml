@@ -379,6 +379,8 @@
     <!-- Title of the crossfade length slider -->
     <string name="settings_crossfade_duration">Crossfade length (seconds)</string>
     <!-- Explanation shown under the crossfade settings -->
+    <string name="settings_beat_mixing">Beat mixing</string>
+    <string name="settings_beat_mixing_summary">Line the next song up on the beat of the one ending, and mix over whole bars</string>
     <string name="settings_crossfade_desc">Both songs play at the same time while the fade runs, so the next one starts before the current one ends. The length is capped at half a song, so very short songs are not faded.</string>
     <!-- Settings category label for filtering songs (blacklist and minimum length) -->
     <string name="settings_category_filters">Filters</string>

@@ -17,6 +17,7 @@
 
 package io.github.rahul482694.gramophone.logic.utils
 
+import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
@@ -38,6 +39,7 @@ import androidx.media3.exoplayer.ExoPlayer
  * the configured fade length.
  */
 class CrossfadeController(
+    private val context: Context,
     private val prefs: SharedPreferences,
     private val primary: ExoPlayer,
     private val createSecondary: () -> ExoPlayer
@@ -45,6 +47,7 @@ class CrossfadeController(
     companion object {
         const val KEY_ENABLED = "crossfade_enabled"
         const val KEY_DURATION = "crossfade_duration"
+        const val KEY_BEAT_MIXING = "beat_mixing_enabled"
         const val DEFAULT_DURATION_SECONDS = 6
 
         private const val TICK_MS = 50L
@@ -59,6 +62,7 @@ class CrossfadeController(
     private var running = false
     private var enabled = false
     private var fadeMs = DEFAULT_DURATION_SECONDS * 1000L
+    private var beatMixing = false
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -109,6 +113,7 @@ class CrossfadeController(
         enabled = prefs.getBoolean(KEY_ENABLED, false)
         fadeMs = prefs.getInt(KEY_DURATION, DEFAULT_DURATION_SECONDS)
             .coerceIn(1, 30) * 1000L
+        beatMixing = prefs.getBoolean(KEY_BEAT_MIXING, false)
         if (!enabled) {
             stopTicker()
             if (engine.isFading) cancelFade()
@@ -165,11 +170,34 @@ class CrossfadeController(
         p.seekTo(position)
         p.play()
         primary.setVolume(0f)
+
+        // Beat mixing, when both tracks have a beat grid: the fade becomes a whole number of beats
+        // of the song that is ending, and the incoming song starts at the offset that puts its own
+        // beats on that grid, so the two run beat on beat instead of drifting past each other.
+        var usedFadeMs = fadeLengthMs
+        var incomingSkipMs = 0L
+        if (beatMixing) {
+            val outgoing = primary.currentMediaItem?.localConfiguration?.uri?.let { TempoProbe.cached(it) }
+            val incoming = primary.nextMediaItem?.localConfiguration?.uri?.let { TempoProbe.cached(it) }
+            if (outgoing != null && incoming != null) {
+                val beats = Math.round(fadeLengthMs / outgoing.beatMs).toInt().coerceIn(2, 16)
+                usedFadeMs = Math.round(beats * outgoing.beatMs)
+                engine.overrideFadeLength(usedFadeMs)
+                incomingSkipMs = outgoing.alignmentSkipMs(incoming.firstBeatMs)
+                Log.i(
+                    TAG,
+                    "beat mix: ${outgoing.bpm} into ${incoming.bpm} BPM, $beats beats " +
+                            "(${usedFadeMs} ms), incoming starts ${incomingSkipMs} ms in"
+                )
+            }
+        }
+
         if (primary.hasNextMediaItem() && primary.repeatMode != Player.REPEAT_MODE_ONE) {
             primary.seekToNextMediaItem()
+            if (incomingSkipMs > 0) primary.seekTo(incomingSkipMs)
         }
         if (!primary.playWhenReady) primary.play()
-        Log.i(TAG, "crossfade started at $position ms, ${fadeLengthMs} ms long")
+        Log.i(TAG, "crossfade started at $position ms, ${usedFadeMs} ms long")
     }
 
     private fun endFade() {
@@ -204,6 +232,11 @@ class CrossfadeController(
         p.setVolume(0f)
         p.prepare()
         mirroredItem = item
+        // Read the tempos while the song plays, so the transition has them when it needs them.
+        if (beatMixing) {
+            item.localConfiguration?.uri?.let { TempoProbe.prefetch(context, it) }
+            primary.nextMediaItem?.localConfiguration?.uri?.let { TempoProbe.prefetch(context, it) }
+        }
     }
 
     /**

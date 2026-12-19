@@ -121,6 +121,15 @@ class CrossfadeEngine {
         return Action.None
     }
 
+    /**
+     * Changes the length of the fade that is already running, which is how a transition becomes a
+     * whole number of bars once the two tempos are known.
+     */
+    fun overrideFadeLength(lengthMs: Long) {
+        if (!isFading) return
+        fadeLengthMs = lengthMs.coerceAtLeast(MIN_FADE_MS)
+    }
+
     fun reset() {
         isFading = false
         fadeStartedAtMs = 0L
