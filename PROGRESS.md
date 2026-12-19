@@ -1145,6 +1145,20 @@ measured the two grids **+100 ms apart**: better, still not on the beat. Two thi
   new song that far further in once, which puts it back on the grid. It logs
   `the new song started N ms late, moved that far in to land on the beat`.
 
+The third run (`3034f686`, run 50537495547) measured **+222 ms** and showed the correction doing
+nothing: the log said `the new song started 217 ms late, moved that far in to land on the beat`, and
+the grid did not move, because the seek it used re-buffers by about the same amount it moves. Its
+75% fit on the incoming side is that seek glitching the audio. The correction is gone; the fade
+gains stay swapped.
+
+What is left, and it is the real fix: the incoming song has to be running before the fade begins, so
+its start latency is spent while it is silent. That means the fade's second player carries the song
+that is *starting* (which is what `CrossfadeEngine`'s gains have always assumed): it is prepared on
+the next item, seeked to the beat-aligned offset and played silently a fraction of a second early,
+the primary keeps the ending song and fades it out, and at the end of the fade the primary takes the
+incoming song back - seeked to the second player's own position, muted until it is really running,
+then a short level swap. Any latency is then hidden by the overlap instead of moving the beats.
+
 The analysis step also wrote an empty file in that run and the run still went green: it called
 `/tmp/py/bin/python`, and that environment is only built by the step after it. The step now runs
 after the one that builds it and has `set -o pipefail`, so a missing interpreter fails the run

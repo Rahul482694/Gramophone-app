@@ -51,11 +51,6 @@ class CrossfadeController(
         const val DEFAULT_DURATION_SECONDS = 6
 
         private const val TICK_MS = 50L
-        /** How long to let the new song start before measuring how late it was. */
-        private const val START_SETTLE_MS = 150L
-        private const val START_GIVE_UP_MS = 1_500L
-        private const val MIN_START_CORRECTION_MS = 20L
-        private const val MAX_START_CORRECTION_MS = 400L
         private const val TAG = "Crossfade"
     }
 
@@ -68,9 +63,6 @@ class CrossfadeController(
     private var enabled = false
     private var fadeMs = DEFAULT_DURATION_SECONDS * 1000L
     private var beatMixing = false
-    private var switchAtMs = 0L
-    private var pendingSkipMs = 0L
-    private var correctingStart = false
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -149,7 +141,6 @@ class CrossfadeController(
             enabled = enabled,
             configuredFadeMs = fadeMs
         )
-        if (correctingStart) applyStartCorrection()
         when (action) {
             is CrossfadeEngine.Action.Start -> beginFade(action.fadeMs)
             is CrossfadeEngine.Action.Ramp -> {
@@ -217,44 +208,12 @@ class CrossfadeController(
             }
         }
 
-        switchAtMs = SystemClock.elapsedRealtime()
-        pendingSkipMs = incomingSkipMs
-        correctingStart = beatMixing
         if (primary.hasNextMediaItem() && primary.repeatMode != Player.REPEAT_MODE_ONE) {
             primary.seekToNextMediaItem()
             if (incomingSkipMs > 0) primary.seekTo(incomingSkipMs)
         }
         if (!primary.playWhenReady) primary.play()
         Log.i(TAG, "crossfade started at $position ms, ${usedFadeMs} ms long")
-    }
-
-    /**
-     * Puts the incoming song where the beat grid says it should be, measured rather than assumed.
-     *
-     * The player reports a seek as done before the new song's audio reaches the speaker: the sink
-     * still holds what was already queued for the old one, so the new song starts up to a beat
-     * late, and every beat of it lands that much off the ending song's grid. Once it is really
-     * running, the wall clock since the seek and the position it has covered since then say how
-     * late it was; the one correction moves it back onto the grid.
-     */
-    private fun applyStartCorrection() {
-        if (!engine.isFading) {
-            correctingStart = false
-            return
-        }
-        val elapsed = SystemClock.elapsedRealtime() - switchAtMs
-        if (elapsed < START_SETTLE_MS) return
-        if (elapsed > START_GIVE_UP_MS) {
-            correctingStart = false
-            return
-        }
-        val position = primary.currentPosition
-        if (position < pendingSkipMs) return
-        val late = (elapsed - (position - pendingSkipMs)).coerceIn(0L, MAX_START_CORRECTION_MS)
-        correctingStart = false
-        if (late < MIN_START_CORRECTION_MS) return
-        primary.seekTo(pendingSkipMs + late)
-        Log.i(TAG, "beat mix: the new song started $late ms late, moved that far in to land on the beat")
     }
 
     private fun endFade() {
@@ -270,7 +229,6 @@ class CrossfadeController(
 
     private fun cancelFade() {
         engine.reset()
-        correctingStart = false
         secondary?.let {
             it.pause()
             it.setVolume(0f)
