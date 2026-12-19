@@ -552,6 +552,40 @@ class InstinctUiTourTest {
             Thread.sleep(500)
         }
         record("the track just played is in the top tracks", inTop)
+
+        // The two screens this batch added, walked from the same settings list. Each one is opened
+        // and read for the words it puts on screen, so a screen that fails to open or draws nothing
+        // says so here instead of passing because the settings list looked fine.
+        device.pressBack()
+        instr.waitForIdleSync()
+        Thread.sleep(1_500)
+        record("the duplicates row is in the settings list", tapText("Duplicates", 5_000))
+        Thread.sleep(2_500)
+        shot("duplicates")
+        val duplicatesSummary = device
+            .findObject(By.res(ctx.packageName, "duplicates_summary"))?.text ?: ""
+        record(
+            "the duplicates screen says what it found",
+            duplicatesSummary.isNotBlank() && !duplicatesSummary.contains("Reading"),
+            "it says $duplicatesSummary"
+        )
+        device.pressBack()
+        instr.waitForIdleSync()
+        Thread.sleep(1_500)
+        record("the scrobbling row is in the settings list", tapText("Scrobbling", 5_000))
+        Thread.sleep(2_000)
+        shot("scrobbling")
+        val scrobbleStatus = device
+            .findObject(By.res(ctx.packageName, "scrobble_status"))?.text ?: ""
+        record(
+            "the scrobbling screen says whether it is connected",
+            scrobbleStatus.isNotBlank(),
+            "it says $scrobbleStatus"
+        )
+        record(
+            "the scrobbling screen has a token field",
+            device.hasObject(By.res(ctx.packageName, "scrobble_token"))
+        )
     }
 
     /**
