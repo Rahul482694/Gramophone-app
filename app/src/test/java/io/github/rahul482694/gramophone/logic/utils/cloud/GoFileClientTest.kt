@@ -68,17 +68,22 @@ class GoFileClientTest {
     }
 
     @Test
-    fun listsFilesAndSkipsFolders() {
-        val files = GoFileClient.parseContents(contentsJson)
+    fun keepsFoldersAndFilesApart() {
+        // The parser keeps folders now: the Cloud drive screen shows them. The file list is what
+        // drops them, which is what this checks, so a folder can never be handed to the player.
+        val entries = GoFileClient.parseContents(contentsJson)
+        assertEquals(4, entries.size)
+        val folder = entries.first { it.name == "Nested" }
+        assertTrue(folder.isFolder)
+        val files = entries.filterNot { it.isFolder }
         assertEquals(3, files.size)
-        assertTrue(files.none { it.name == "Nested" })
         assertEquals("Song One.flac", files[0].name)
         assertEquals(12000000L, files[0].size)
     }
 
     @Test
     fun keepsTheDownloadLinkTheProviderHandsOut() {
-        val files = GoFileClient.parseContents(contentsJson)
+        val files = GoFileClient.parseContents(contentsJson).filterNot { it.isFolder }
         assertEquals(
             "https://store-eu-par-1.gofile.io/download/web/aaa/Song%20One.flac",
             files[0].directUrl
