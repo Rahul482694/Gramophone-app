@@ -44,10 +44,20 @@ class MegaLiveTest {
     fun signsInAndListsTheAccountsOwnDrive() {
         assumeTrue("no Mega account configured for this run", email.isNotEmpty() && password.isNotEmpty())
         val client = MegaClient(email, password)
-        val session = client.login()
+        // What Mega said, in the failure itself: an IOException's class alone says nothing about
+        // whether the password was refused or the answer was not understood.
+        val session = try {
+            client.login()
+        } catch (e: Exception) {
+            throw AssertionError("the Mega sign-in failed: ${e.javaClass.simpleName}: ${e.message}", e)
+        }
         assertTrue("Mega gave no session id", session.sessionId.isNotEmpty())
         assertTrue("the master key is the wrong size: ${session.masterKey.size}", session.masterKey.size >= 16)
-        val nodes = client.nodes()
+        val nodes = try {
+            client.nodes()
+        } catch (e: Exception) {
+            throw AssertionError("the Mega listing failed: ${e.javaClass.simpleName}: ${e.message}", e)
+        }
         println("mega live: ${nodes.size} node(s), ${nodes.count { it.isFolder }} folder(s)")
         // Every node's name comes out of an encrypted attribute blob, so a name that decrypted at
         // all is the proof that the key unwrapping was right.
