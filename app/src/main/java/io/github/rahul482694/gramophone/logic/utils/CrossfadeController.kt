@@ -23,6 +23,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.Log
 import androidx.media3.exoplayer.ExoPlayer
@@ -65,10 +66,11 @@ class CrossfadeController(
         /** How long before the fade the incoming song is started silently. */
         private const val PRE_ROLL_MS = 4_000L
         private const val PRE_ROLL_SETTLE_MS = 300L
-        private const val MIN_CORRECTION_LEFT_MS = 500L
+        private const val MIN_NUDGE_LEFT_MS = 300L
+        private const val MIN_PRE_ROLL_SPEED = 0.85
+        private const val MAX_PRE_ROLL_SPEED = 1.15
         private const val MIN_COVERED_MS = 200L
         private const val PRE_ROLL_TOLERANCE_MS = 15.0
-        private const val MAX_PRE_ROLL_CORRECTIONS = 8
         private const val MAX_START_DELAY_MS = 800L
         private const val HANDBACK_CLOSE_MS = 80L
         private const val HANDBACK_RESEEKS = 3
@@ -92,9 +94,6 @@ class CrossfadeController(
     /** Where the incoming song should be in its own file when the fade begins. */
     private var preRollSkipMs = 0L
     private var preRollIntervalMs = 0.0
-    private var preRollCorrections = 0
-    /** How late the second player's audio starts after a seek; measured, then used to correct. */
-    private var preRollDelayMs = -1L
     /** When the current stretch of the second player's playback was asked for, and from where. */
     private var segmentAt = 0L
     private var segmentFromMs = 0L
@@ -237,6 +236,7 @@ class CrossfadeController(
             // Nothing is switched here: the fade is the two levels moving, the ending song on the
             // primary and the incoming one on the secondary.
             primary.setVolume(1f)
+            p.playbackParameters = PlaybackParameters(1f)
             incomingOnSecondary = true
             alignmentChecked = false
             Log.i(TAG, "beat mix: fading into the song already running on the second player")
@@ -291,6 +291,7 @@ class CrossfadeController(
     }
 
     private fun endFade() {
+        secondary?.playbackParameters = PlaybackParameters(1f)
         val fromPreRoll = preRollAt != 0L
         preRollAt = 0L
         val p = secondary
@@ -516,54 +517,52 @@ class CrossfadeController(
         preRollAt = SystemClock.elapsedRealtime()
         segmentAt = preRollAt
         segmentFromMs = preRollSkipMs
-        preRollCorrections = 0
-        preRollDelayMs = -1L
         Log.i(
             TAG,
             "beat mix pre-roll: the next song starts at $preRollSkipMs ms, the fade at $fadeStartMs ms"
         )
     }
 
+    /**
+     * Slides the incoming song onto the beat while it is still silent, by running it a little fast
+     * or slow for the rest of the pre-roll.
+     *
+     * A seek would do it in one go, but a seek costs the player its buffer and it starts again a
+     * few hundred milliseconds late, which is the very thing this is fixing. Speed costs nothing:
+     * the player keeps playing, the change is inaudible because nobody can hear this song yet, and
+     * the last measurement before the fade says whether it worked.
+     */
     private fun correctPreRoll(fadeStartMs: Long, positionMs: Long) {
         val p = secondary ?: return
         if (preRollIntervalMs <= 0.0) return
-        if (preRollCorrections >= MAX_PRE_ROLL_CORRECTIONS) return
         if (!p.isPlaying) return
-        val now = SystemClock.elapsedRealtime()
         val remaining = fadeStartMs - positionMs
-        // A correction needs the delay the player takes to start after a seek, and time to settle
-        // before the fade. Both are measured for the stretch of playback that is running now,
-        // because the delay is not the same twice.
-        if (remaining < MIN_CORRECTION_LEFT_MS) return
+        if (remaining < MIN_NUDGE_LEFT_MS) return
         val reached = p.currentPosition
-        val covered = reached - segmentFromMs
-        // The delay can only be measured once the song is really running: a position that has not
-        // moved yet says nothing about how long the start took.
-        if (covered < MIN_COVERED_MS) return
-        val sinceSegment = now - segmentAt
-        if (sinceSegment < PRE_ROLL_SETTLE_MS) return
-        preRollDelayMs = (sinceSegment - covered).coerceIn(0L, MAX_START_DELAY_MS)
-        // Where the next song will be when the fade begins if nothing else changes, and how far
-        // that is from the beat it has to be on.
+        if (reached <= segmentFromMs) return
+        // Where the song will be when the fade begins if it keeps running as it is, against where
+        // the beat grid says it has to be.
         val predicted = reached + remaining
         val error = normalizeSigned(predicted.toDouble() - preRollSkipMs, preRollIntervalMs)
-        if (Math.abs(error) < PRE_ROLL_TOLERANCE_MS) return
-        // A seek takes the start delay again, so ask for that much more than the difference.
-        val seekTo = (predicted - error - remaining + preRollDelayMs).toLong().coerceAtLeast(0L)
-        p.seekTo(seekTo)
-        segmentAt = now
-        segmentFromMs = seekTo
-        preRollCorrections++
-        Log.i(
-            TAG,
-            "beat mix pre-roll: the next song would be ${Math.round(error)} ms off the beat, " +
-                    "started ${preRollDelayMs} ms late, moved to $seekTo ms"
-        )
+        val wanted = if (Math.abs(error) <= PRE_ROLL_TOLERANCE_MS) {
+            1.0
+        } else {
+            (1.0 - error / remaining).coerceIn(MIN_PRE_ROLL_SPEED, MAX_PRE_ROLL_SPEED)
+        }
+        if (Math.abs(p.playbackParameters.speed - wanted) > 0.004f) {
+            p.playbackParameters = PlaybackParameters(wanted.toFloat())
+            Log.i(
+                TAG,
+                "beat mix pre-roll: the next song would be ${Math.round(error)} ms off the beat, " +
+                        "running it at ${"%.2f".format(wanted)}x to land on it"
+            )
+        }
     }
 
     private fun abortPreRoll() {
         preRollAt = 0L
         secondary?.let {
+            it.playbackParameters = PlaybackParameters(1f)
             it.pause()
             it.setVolume(0f)
         }
