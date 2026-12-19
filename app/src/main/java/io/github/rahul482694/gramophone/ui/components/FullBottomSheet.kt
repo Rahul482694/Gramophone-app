@@ -269,6 +269,21 @@ class FullBottomSheet
     private val bottomSheetFullSlider: Slider
     private val bottomSheetFullCoverFrame: MaterialCardView
     val bottomSheetFullLyricView: LyricsView by lazy { (parent as ViewGroup).findViewById(R.id.lyric_frame)!! }
+
+    /** The page around the words: it carries the header and takes the status bar inset. */
+    private val lyricFrameLayout: View? by lazy {
+        (parent as ViewGroup).findViewById<View>(R.id.lyric_framelayout)
+    }
+
+    /** Puts the track's own name and artist above its words. */
+    private fun updateLyricHeader() {
+        val frame = lyricFrameLayout ?: return
+        val metadata = instance?.getCurrentMediaItem()?.mediaMetadata
+        frame.findViewById<TextView>(R.id.lyric_header_title)?.text =
+            metadata?.title?.toString().orEmpty()
+        frame.findViewById<TextView>(R.id.lyric_header_artist)?.text =
+            metadata?.artist?.toString().orEmpty()
+    }
     private val progressDrawable: SquigglyProgress
     private var pqs: PlaylistQueueSheet? = null
 
@@ -302,6 +317,7 @@ class FullBottomSheet
 
                 GramophonePlaybackService.SERVICE_GET_LYRICS -> {
                     val parsedLyrics = instance?.getLyrics()
+                    updateLyricHeader()
                     bottomSheetFullLyricView.updateLyrics(parsedLyrics)
                 }
 
@@ -869,6 +885,9 @@ class FullBottomSheet
                     or WindowInsetsCompat.Type.displayCutout()
         )
         setPadding(myInsets.left, myInsets.top, myInsets.right, myInsets.bottom)
+        // The lyrics page is drawn over the sheet, so it takes the same inset: without this the
+        // first line sits under the clock and the battery.
+        lyricFrameLayout?.setPadding(myInsets.left, myInsets.top, myInsets.right, myInsets.bottom)
         ViewCompat.dispatchApplyWindowInsets(bottomSheetFullLyricView, insets.clone())
         return WindowInsetsCompat.Builder(insets)
             .setInsets(

@@ -30,16 +30,56 @@
         android:alpha="0"
         android:visibility="gone">
 
-        <io.github.rahul482694.gramophone.ui.components.LyricsView
-            android:id="@+id/lyric_frame"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="?attr/colorSurface"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:keepScreenOn="true"
-            android:visibility="gone"
-            tools:listitem="@layout/lyrics" />
+            android:orientation="vertical">
+
+            <!-- Which song these words belong to, above the words themselves. -->
+            <LinearLayout
+                android:id="@+id/lyric_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="24dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="24dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:id="@+id/lyric_header_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    tools:text="Tenderly" />
+
+                <TextView
+                    android:id="@+id/lyric_header_artist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:alpha="0.7"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="14sp"
+                    tools:text="Chet Baker" />
+            </LinearLayout>
+
+            <io.github.rahul482694.gramophone.ui.components.LyricsView
+                android:id="@+id/lyric_frame"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="?attr/colorSurface"
+                android:clipToPadding="false"
+                android:keepScreenOn="true"
+                android:visibility="gone"
+                tools:listitem="@layout/lyrics" />
+        </LinearLayout>
     </FrameLayout>
 
 </merge>
