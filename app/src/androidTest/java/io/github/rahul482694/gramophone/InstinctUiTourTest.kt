@@ -1016,6 +1016,15 @@ class InstinctUiTourTest {
         val words = device.findObject(By.res(ctx.packageName, "lyric_view"))
             ?: device.findObject(By.res(ctx.packageName, "lyric_frame"))
         if (words != null) {
+            // The clip is sixty seconds long and the words take a while to arrive, so the track has
+            // often reached its end by now. A stopped player cannot seek, and the position then
+            // says nothing about the tap: start it again from the sheet's own button first.
+            if (!waitForPlayback(2_000)) {
+                device.findObject(By.res(ctx.packageName, "sheet_mid_button"))?.click()
+                instr.waitForIdleSync()
+                Thread.sleep(1_500)
+                record("the track was started again so the tap could be judged", waitForPlayback(8_000))
+            }
             val before = playbackPositionMs()
             val trackBefore = playingDescription()
             val bounds = words.visibleBounds
