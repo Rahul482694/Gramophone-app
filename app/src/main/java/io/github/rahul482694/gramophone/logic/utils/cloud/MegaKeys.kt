@@ -59,3 +59,23 @@ object MegaSessions {
 
     fun clear() = byAccount.clear()
 }
+
+/**
+ * The share links that have been read, so a file played from one can be asked for again.
+ *
+ * A share link carries its own key, and the player only has the file's handle, so the link that
+ * produced the file is kept here beside it.
+ */
+object MegaShares {
+
+    private val byHandle = ConcurrentHashMap<String, String>()
+
+    fun remember(handle: String, link: String) {
+        if (handle.isEmpty() || link.isEmpty()) return
+        byHandle[handle] = link
+    }
+
+    fun forHandle(handle: String): String? = byHandle[handle]
+
+    fun clear() = byHandle.clear()
+}

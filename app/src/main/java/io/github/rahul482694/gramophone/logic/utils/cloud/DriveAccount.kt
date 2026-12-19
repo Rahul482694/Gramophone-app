@@ -21,7 +21,8 @@ enum class CloudProvider(val id: String) {
     PIXELDRAIN("pixeldrain"),
     GOFILE("gofile"),
     GOOGLE_DRIVE("google_drive"),
-    MEGA("mega");
+    MEGA("mega"),
+    MEGA_LINK("mega_link");
 
     companion object {
         fun from(id: String?): CloudProvider? = entries.firstOrNull { it.id == id }
@@ -50,6 +51,7 @@ data class DriveAccount(
     val token: String? get() = credentials[KEY_TOKEN]
     val accessToken: String? get() = credentials[KEY_ACCESS_TOKEN]
     val email: String? get() = credentials[KEY_EMAIL]
+    val link: String? get() = credentials[KEY_LINK]
     val password: String? get() = credentials[KEY_PASSWORD]
     val refreshToken: String? get() = credentials[KEY_REFRESH_TOKEN]
 
@@ -65,6 +67,7 @@ data class DriveAccount(
         CloudProvider.MEGA ->
             if (email.isNullOrEmpty() || password.isNullOrEmpty()) "No account yet"
             else "Account saved"
+        CloudProvider.MEGA_LINK -> if (link.isNullOrEmpty()) "No link yet" else "Link saved"
     }
 
     companion object {
@@ -75,5 +78,6 @@ data class DriveAccount(
         const val KEY_REFRESH_TOKEN = "refresh_token"
         const val KEY_EMAIL = "email"
         const val KEY_PASSWORD = "password"
+        const val KEY_LINK = "link"
     }
 }

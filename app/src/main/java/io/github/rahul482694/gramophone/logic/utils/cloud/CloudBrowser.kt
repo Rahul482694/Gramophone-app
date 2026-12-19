@@ -98,6 +98,7 @@ object CloudBrowser {
                 CloudProvider.GOOGLE_DRIVE -> drive(context, account, folderId)
                 CloudProvider.GOFILE -> gofile(account, folderId)
                 CloudProvider.MEGA -> mega(account, folderId)
+                CloudProvider.MEGA_LINK -> megaLink(account)
             }
         } catch (e: Exception) {
             Log.w(TAG, "the ${account.label} account did not answer", e)
@@ -219,6 +220,25 @@ object CloudBrowser {
             } else {
                 MegaKeys.remember(node.handle, node.key, node.nonce, account.id)
                 entry(account, file, MegaDataSource.uri(node.handle))
+            }
+        }
+    }
+
+    /** A Mega link's contents, which come with their keys inside the link. */
+    private fun megaLink(account: DriveAccount): List<CloudEntry> {
+        val parsed = MegaShare.parse(account.link.orEmpty())
+            ?: throw IllegalStateException("that does not look like a Mega link")
+        val files = when (parsed.kind) {
+            MegaLink.Kind.FILE -> listOf(MegaShare.fileEntry(parsed))
+            MegaLink.Kind.FOLDER -> MegaShare.folderEntries(parsed)
+        }
+        return files.mapNotNull { file ->
+            if (file.isFolder) {
+                entry(account, file, "")
+            } else if (!PixeldrainClient.isAudio(file.name, "")) {
+                null
+            } else {
+                entry(account, file, MegaDataSource.uri(file.id))
             }
         }
     }

@@ -152,6 +152,10 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
             DriveAccount.KEY_EMAIL to R.string.settings_mega_email,
             DriveAccount.KEY_PASSWORD to R.string.settings_mega_password
         )
+        // A share link needs nothing but itself: the key travels in the link.
+        CloudProvider.MEGA_LINK -> listOf(
+            DriveAccount.KEY_LINK to R.string.settings_mega_link
+        )
     }
 
     private fun providerName(provider: CloudProvider): String = when (provider) {
@@ -159,6 +163,7 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
         CloudProvider.GOFILE -> "GoFile"
         CloudProvider.GOOGLE_DRIVE -> "Google Drive"
         CloudProvider.MEGA -> "Mega"
+        CloudProvider.MEGA_LINK -> "Mega link"
     }
 
     private fun chooseProvider() {

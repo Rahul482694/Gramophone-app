@@ -107,6 +107,25 @@ object CloudLibrary {
                                 }
                             }
                         }
+                        CloudProvider.MEGA_LINK -> {
+                            val link = account.link.orEmpty()
+                            val parsed = MegaShare.parse(link)
+                            if (parsed == null) emptyList() else {
+                                val files = when (parsed.kind) {
+                                    MegaLink.Kind.FILE -> listOf(MegaShare.fileEntry(parsed))
+                                    MegaLink.Kind.FOLDER -> MegaShare.folderEntries(parsed)
+                                }
+                                files.filter { !it.isFolder && PixeldrainClient.isAudio(it.name, "") }
+                                    .mapNotNull { file ->
+                                        MegaKeys.forHandle(file.id)?.let { key ->
+                                            // A share link's files are remembered under the link, so the
+                                            // player can find the account that can mint their link.
+                                            MegaKeys.remember(file.id, key.key, key.nonce, "share:${parsed.handle}")
+                                        }
+                                        item(account = account, file = file, url = MegaDataSource.uri(file.id))
+                                    }
+                            }
+                        }
                         CloudProvider.GOFILE -> {
                             val id = account.accountId.orEmpty()
                             val token = account.token.orEmpty()

@@ -50,9 +50,14 @@ class MegaDataSource(private val upstream: DataSource) : DataSource {
             ?: throw IOException("not a mega file: ${dataSpec.uri}")
         val fileKey = MegaKeys.forHandle(handle)
             ?: throw IOException("no key remembered for $handle")
-        val client = MegaSessions.forAccount(fileKey.accountId)
-            ?: throw IOException("no mega account signed in for $handle")
-        val url = client.downloadUrl(handle)
+        // A file from a share link needs no account: the link itself carries its key.
+        val url = if (fileKey.accountId.startsWith("share:")) {
+            MegaShare.downloadUrl(handle)
+        } else {
+            val client = MegaSessions.forAccount(fileKey.accountId)
+                ?: throw IOException("no mega account signed in for $handle")
+            client.downloadUrl(handle)
+        }
         val resolved = dataSpec.withUri(Uri.parse(url))
         val opened = upstream.open(resolved)
         // A fresh cipher at the byte the player asked for: CTR is a stream, so the counter has to

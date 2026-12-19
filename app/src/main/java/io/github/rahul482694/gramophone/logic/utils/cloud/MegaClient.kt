@@ -88,6 +88,20 @@ class MegaClient(
             }
         }
 
+        /**
+         * A node's name, which Mega keeps as encrypted JSON attributes.
+         *
+         * Shared by the account path and the share-link path: both get the same blob and the same
+         * kind of key.
+         */
+        fun nodeName(attributes: String, fileKey: ByteArray?): String {
+            if (attributes.isEmpty() || fileKey == null) return ""
+            val raw = runCatching { MegaCrypto.decode(attributes) }.getOrNull() ?: return ""
+            val plain = runCatching { MegaCrypto.aesDecrypt(raw, fileKey) }.getOrNull() ?: return ""
+            val text = String(plain, Charsets.UTF_8).trim { it <= ' ' || it == '\u0000' }
+            return runCatching { JSONObject(text).optString("n") }.getOrNull().orEmpty()
+        }
+
         /** What a Mega error number means, in a line a person can read. */
         fun describeError(code: Int): String = when (code) {
             -1 -> "the request was not understood"
@@ -227,13 +241,7 @@ class MegaClient(
         return unwrapped.copyOfRange(0, 16) to unwrapped.copyOfRange(16, 32)
     }
 
-    /** A node's name, which Mega keeps as encrypted JSON attributes. */
-    fun nodeName(attributes: String, fileKey: ByteArray?): String {
-        if (attributes.isEmpty() || fileKey == null) return ""
-        val raw = runCatching { MegaCrypto.decode(attributes) }.getOrNull() ?: return ""
-        val plain = runCatching { MegaCrypto.aesDecrypt(raw, fileKey) }.getOrNull() ?: return ""
-        // The attributes are JSON padded with zero bytes to the block size.
-        val text = String(plain, Charsets.UTF_8).trim { it <= ' ' || it == '\u0000' }
-        return runCatching { JSONObject(text).optString("n") }.getOrNull().orEmpty()
-    }
+    /** A node's name, read with the companion's helper. */
+    fun nodeName(attributes: String, fileKey: ByteArray?): String =
+        MegaClient.nodeName(attributes, fileKey)
 }
