@@ -46,6 +46,12 @@ class MegaDataSource(private val upstream: DataSource) : DataSource {
 
     override fun open(dataSpec: DataSpec): Long {
         currentUri = dataSpec.uri
+        // Everything that is not a Mega file goes straight through: this sits in front of every
+        // stream the player opens, and a plain https link must not be touched by it.
+        if (!isMega(dataSpec.uri.toString())) {
+            cipher = null
+            return upstream.open(dataSpec)
+        }
         val handle = handleOf(dataSpec.uri)
             ?: throw IOException("not a mega file: ${dataSpec.uri}")
         val fileKey = MegaKeys.forHandle(handle)
