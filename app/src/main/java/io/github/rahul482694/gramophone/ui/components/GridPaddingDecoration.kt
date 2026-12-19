@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView
 import io.github.rahul482694.gramophone.R
 import io.github.rahul482694.gramophone.ui.adapters.BaseAdapter
 import io.github.rahul482694.gramophone.ui.adapters.BaseDecorAdapter
+import io.github.rahul482694.gramophone.ui.adapters.CloudEntryAdapter
 import io.github.rahul482694.gramophone.ui.adapters.DetailedFolderAdapter
 
 class GridPaddingDecoration(context: Context) : RecyclerView.ItemDecoration() {
@@ -56,7 +57,9 @@ class GridPaddingDecoration(context: Context) : RecyclerView.ItemDecoration() {
             }
             throw IllegalStateException("can't find desired adapter?")
         }
-        if (adapter is BaseDecorAdapter<*> || adapter is DetailedFolderAdapter.FolderCardAdapter) {
+        if (adapter is BaseDecorAdapter<*> || adapter is DetailedFolderAdapter.FolderCardAdapter ||
+            adapter is CloudEntryAdapter
+        ) {
             return
         }
         if (adapter !is BaseAdapter<*>) {

@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.getRecyclerView
 import io.github.rahul482694.gramophone.ui.adapters.BaseAdapter
 import io.github.rahul482694.gramophone.ui.adapters.BaseDecorAdapter
+import io.github.rahul482694.gramophone.ui.adapters.CloudEntryAdapter
 import io.github.rahul482694.gramophone.ui.adapters.DetailedFolderAdapter
 
 /**
@@ -91,6 +92,11 @@ class CustomGridLayoutManager(
                             spanCount
                         }
 
+                        // The Cloud drive entry is one row across the whole grid, like a header.
+                        is CloudEntryAdapter -> {
+                            spanCount
+                        }
+
                         is BaseAdapter<*> -> {
                             adapter.getSpanSize()
                         }
@@ -109,6 +115,10 @@ class CustomGridLayoutManager(
                         }
 
                         is DetailedFolderAdapter.FolderCardAdapter -> {
+                            0
+                        }
+
+                        is CloudEntryAdapter -> {
                             0
                         }
 
