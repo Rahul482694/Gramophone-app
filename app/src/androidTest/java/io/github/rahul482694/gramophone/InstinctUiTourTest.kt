@@ -907,6 +907,13 @@ class InstinctUiTourTest {
         waitForPlayback(20_000)
         val file = File(ctx.cacheDir, "$name.wav")
         AudioCapture.start(file, 44100, seconds.toInt() + 6)
+        // A row tap opens the player without starting it on a loaded emulator, and a capture that
+        // begins with nothing playing stays empty: the run before this one recorded four captures of
+        // 44 bytes each. If no audio arrives, ask the system to play rather than waiting it out.
+        if (!waitForAudio(6_000)) {
+            device.pressKeyCode(KeyEvent.KEYCODE_MEDIA_PLAY)
+            waitForAudio(8_000)
+        }
         waitForCapture(seconds)
         AudioCapture.stop()
         record(
