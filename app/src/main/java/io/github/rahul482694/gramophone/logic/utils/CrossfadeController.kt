@@ -179,11 +179,17 @@ class CrossfadeController(
         if (beatMixing) {
             val outgoing = primary.currentMediaItem?.localConfiguration?.uri?.let { TempoProbe.cached(it) }
             val incoming = primary.nextMediaItem?.localConfiguration?.uri?.let { TempoProbe.cached(it) }
-            if (outgoing != null && incoming != null) {
-                val beats = Math.round(fadeLengthMs / outgoing.beatMs).toInt().coerceIn(2, 16)
-                usedFadeMs = Math.round(beats * outgoing.beatMs)
+            if (outgoing != null && incoming != null && outgoing.isUsable() && incoming.isUsable()) {
+                val beats = Math.round(fadeLengthMs / outgoing.beatIntervalMs).toInt().coerceIn(2, 16)
+                usedFadeMs = Math.round(beats * outgoing.beatIntervalMs)
                 engine.overrideFadeLength(usedFadeMs)
-                incomingSkipMs = outgoing.alignmentSkipMs(incoming.firstBeatMs)
+                // Where in the incoming track its own first beat sits relative to the beat line it
+                // has to land on: starting that far in moves the beat onto the grid.
+                val phase = ((incoming.firstBeatMs % outgoing.beatIntervalMs) +
+                        outgoing.beatIntervalMs) % outgoing.beatIntervalMs
+                incomingSkipMs = Math.round(
+                    if (phase <= outgoing.beatIntervalMs / 2) phase else phase - outgoing.beatIntervalMs
+                ).coerceAtLeast(0L)
                 Log.i(
                     TAG,
                     "beat mix: ${outgoing.bpm} into ${incoming.bpm} BPM, $beats beats " +

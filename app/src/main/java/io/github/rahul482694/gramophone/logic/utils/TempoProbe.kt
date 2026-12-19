@@ -151,7 +151,7 @@ object TempoProbe {
             }
             if (written < sampleRate) return null
             val slice = if (written == mono.size) mono else mono.copyOf(written)
-            TempoDetector.detect(slice, sampleRate)
+            BeatDetector.detect(slice, sampleRate)
         } finally {
             try {
                 codec?.stop()
