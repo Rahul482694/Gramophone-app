@@ -86,11 +86,13 @@ object CloudLibrary {
                             val email = account.email.orEmpty()
                             val password = account.password.orEmpty()
                             if (email.isEmpty() || password.isEmpty()) emptyList() else {
-                                MegaClient(email, password).nodes().mapNotNull { node ->
+                                val client = MegaClient(email, password)
+                                MegaSessions.remember(account.id, client)
+                                client.nodes().mapNotNull { node ->
                                     if (!node.isFile || !PixeldrainClient.isAudio(node.name, "")) {
                                         null
                                     } else {
-                                        MegaKeys.remember(node.handle, node.key, node.nonce)
+                                        MegaKeys.remember(node.handle, node.key, node.nonce, account.id)
                                         item(
                                             account = account,
                                             file = CloudFile(
@@ -99,7 +101,7 @@ object CloudLibrary {
                                                 size = node.size,
                                                 mimeType = ""
                                             ),
-                                            url = "mega://${node.handle}"
+                                            url = MegaDataSource.uri(node.handle)
                                         )
                                     }
                                 }

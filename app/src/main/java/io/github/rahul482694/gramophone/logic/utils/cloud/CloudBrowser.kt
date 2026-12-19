@@ -196,7 +196,9 @@ object CloudBrowser {
         val email = account.email.orEmpty()
         val password = account.password.orEmpty()
         if (email.isEmpty() || password.isEmpty()) throw IllegalStateException("no account")
-        val nodes = MegaClient(email, password).nodes()
+        val client = MegaClient(email, password)
+        MegaSessions.remember(account.id, client)
+        val nodes = client.nodes()
         // The root folder is the node that sits inside itself.
         val root = nodes.firstOrNull { it.type == MegaNode.TYPE_ROOT }?.handle
             ?: nodes.firstOrNull { it.type == MegaNode.TYPE_ROOT }?.parent
@@ -215,8 +217,8 @@ object CloudBrowser {
             } else if (!PixeldrainClient.isAudio(node.name, "")) {
                 null
             } else {
-                MegaKeys.remember(node.handle, node.key, node.nonce)
-                entry(account, file, "mega://${node.handle}")
+                MegaKeys.remember(node.handle, node.key, node.nonce, account.id)
+                entry(account, file, MegaDataSource.uri(node.handle))
             }
         }
     }

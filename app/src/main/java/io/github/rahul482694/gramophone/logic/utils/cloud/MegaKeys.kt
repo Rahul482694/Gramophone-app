@@ -27,17 +27,35 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object MegaKeys {
 
-    class FileKey(val key: ByteArray, val nonce: ByteArray)
+    class FileKey(val key: ByteArray, val nonce: ByteArray, val accountId: String)
 
     private val byHandle = ConcurrentHashMap<String, FileKey>()
 
-    fun remember(handle: String, key: ByteArray?, nonce: ByteArray?) {
+    fun remember(handle: String, key: ByteArray?, nonce: ByteArray?, accountId: String) {
         if (handle.isEmpty() || key == null || nonce == null) return
         if (key.size != 16 || nonce.size != 16) return
-        byHandle[handle] = FileKey(key, nonce)
+        byHandle[handle] = FileKey(key, nonce, accountId)
     }
 
     fun forHandle(handle: String): FileKey? = byHandle[handle]
 
     fun clear() = byHandle.clear()
+}
+
+/**
+ * The signed-in Mega accounts, so the player's source can ask for a file's link without signing in
+ * again for every track.
+ */
+object MegaSessions {
+
+    private val byAccount = ConcurrentHashMap<String, MegaClient>()
+
+    fun remember(accountId: String, client: MegaClient) {
+        if (accountId.isEmpty()) return
+        byAccount[accountId] = client
+    }
+
+    fun forAccount(accountId: String): MegaClient? = byAccount[accountId]
+
+    fun clear() = byAccount.clear()
 }

@@ -184,6 +184,25 @@ class MegaClient(
         return out
     }
 
+    /**
+     * The URL a file's bytes come from, which Mega mints per request and per session.
+     *
+     * It is short-lived, so it is asked for when the stream is opened rather than kept from the
+     * listing.
+     */
+    fun downloadUrl(handle: String): String {
+        val current = login()
+        val payload = JSONArray()
+            .put(JSONObject().put("a", "g").put("g", 1).put("n", handle))
+            .toString()
+        val answer = request(payload, current.sessionId)
+        val object0 = runCatching { JSONArray(answer).getJSONObject(0) }.getOrNull()
+            ?: throw IOException("mega gave no download link")
+        val url = object0.optString("g")
+        if (url.isEmpty()) throw IOException("mega gave no download link")
+        return url
+    }
+
     /** The audio files anywhere in the account, folders skipped. */
     fun audioFiles(): List<MegaNode> = nodes().filter {
         it.isFile && PixeldrainClient.isAudio(it.name, "")
