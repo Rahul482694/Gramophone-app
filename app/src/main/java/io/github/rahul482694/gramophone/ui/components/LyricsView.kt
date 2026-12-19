@@ -77,7 +77,9 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
                 WindowInsetsCompat.Type.systemBars()
                         or WindowInsetsCompat.Type.displayCutout()
             )
-            v.setPadding(myInsets.left, myInsets.top, myInsets.right, myInsets.bottom)
+            // The page around these words carries the track and artist above them and takes the
+            // top inset itself, so adding it here too left a blank band under the header.
+            v.setPadding(myInsets.left, 0, myInsets.right, myInsets.bottom)
             return@setOnApplyWindowInsetsListener WindowInsetsCompat.Builder(insets)
                 .setInsets(
                     WindowInsetsCompat.Type.systemBars()

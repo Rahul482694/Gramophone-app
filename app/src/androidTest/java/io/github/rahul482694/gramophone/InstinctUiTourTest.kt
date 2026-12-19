@@ -690,17 +690,43 @@ class InstinctUiTourTest {
             headerTitle != null && headerTitle.text?.contains("Tenderly") == true,
             "header says ${headerTitle?.text}"
         )
-        // The page itself covers the whole screen by design (lyric_framelayout is its outer frame);
-        // the frame that holds the words is what has to clear the status bar, and the header above it
-        // is already checked by name.
-        val words = device.findObject(By.res(ctx.packageName, "lyric_frame"))
+        // Read the picture, not the dump. The dump said the words were clear of the status bar while
+        // the player's own chevron and two buttons were drawn over the track name, because the page
+        // had no background of its own and sits in the same window as the sheet.
         val statusBar = ctx.resources.getIdentifier("status_bar_height", "dimen", "android")
             .let { if (it > 0) ctx.resources.getDimensionPixelSize(it) else 0 }
-        val wordsTop = words?.visibleBounds?.top ?: -1
+        val headerBottom = device.findObject(By.res(ctx.packageName, "lyric_header"))
+            ?.visibleBounds?.bottom ?: (statusBar + 200)
+        val bmp = instr.uiAutomation.takeScreenshot()
+        val pixels = IntArray(bmp.width * bmp.height)
+        bmp.getPixels(pixels, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+        fun dark(x: Int, y: Int): Boolean {
+            val p = pixels[y * bmp.width + x]
+            val lum = (((p shr 16) and 0xFF) * 299 + ((p shr 8) and 0xFF) * 587 +
+                    (p and 0xFF) * 114) / 1000
+            return lum < 120
+        }
+        var firstDarkRow = -1
+        var rightmostDark = -1
+        for (y in statusBar until minOf(headerBottom, bmp.height)) {
+            for (x in 0 until bmp.width) {
+                if (dark(x, y)) {
+                    if (firstDarkRow < 0) firstDarkRow = y
+                    if (x > rightmostDark) rightmostDark = x
+                }
+            }
+        }
         record(
-            "the words start below the status bar",
-            wordsTop >= statusBar,
-            "words start at $wordsTop, status bar $statusBar"
+            "the track name starts below the status bar",
+            firstDarkRow > statusBar,
+            "first dark row $firstDarkRow in the header, status bar $statusBar"
+        )
+        // The header holds the name and the artist on the left and nothing else: anything dark on
+        // the right half of that band is the player showing through.
+        record(
+            "nothing of the player is drawn over the header",
+            rightmostDark in 0 until bmp.width / 2,
+            "rightmost dark column $rightmostDark of ${bmp.width}"
         )
         shot("lyrics-header")
         lines.add(
