@@ -205,18 +205,23 @@ class DetailedFolderAdapter(
             decorAdapter, cloudEntry, this, folderPopAdapter, folderAdapter, songAdapter.concatAdapter
         )
     override val itemHeightHelper by lazy {
+        // The Cloud drive entry is one row of the library's own height, so the fast scroll counts
+        // it the same way it counts a folder.
+        val cloudHeights = ItemHeightHelper { to ->
+            context.resources.getDimensionPixelSize(R.dimen.list_height) * to
+        }
         DefaultItemHeightHelper.concatItemHeightHelper(
             decorAdapter, { decorAdapter.itemCount },
             DefaultItemHeightHelper.concatItemHeightHelper(
-                cloudEntry, { cloudEntry.itemCount },
-            DefaultItemHeightHelper.concatItemHeightHelper(
-                folderPopAdapter,
-                { folderPopAdapter.itemCount },
+                cloudHeights, { cloudEntry.itemCount },
                 DefaultItemHeightHelper.concatItemHeightHelper(
-                    folderAdapter,
-                    { folderAdapter.itemCount }, songAdapter.itemHeightHelper
+                    folderPopAdapter,
+                    { folderPopAdapter.itemCount },
+                    DefaultItemHeightHelper.concatItemHeightHelper(
+                        folderAdapter,
+                        { folderAdapter.itemCount }, songAdapter.itemHeightHelper
+                    )
                 )
-            )
             )
         )
     }
