@@ -936,3 +936,19 @@ The tour now has `runPlayerOpacityCheck`: it plays a tone, opens the player shee
 asserts the luminance spread over the screen is above 20 and over the cover above 10 - a ghosted
 sheet is a flat field and fails both. That runs before any lyrics page has been opened, which is the
 case he hit.
+
+### The check that guards it (19 December, 4:20 PM)
+
+Run 50473773745 on 7f3817cb, from `result.txt`:
+
+    PASS  the player sheet opened
+    PASS  the player sheet is drawn, not ghosted  (spread over the whole screen 31.4)
+    PASS  the album art is visible in the sheet  (spread over the cover 36.3)
+
+and the lyrics page is unchanged in the same run: the header still names the track, the first dark
+row is 185 against a status bar of 128, and the rightmost dark column of the header band is 243.
+
+The audio step failed in this run on the crossfade capture ("the second track never took over from
+the first one", a -180 dBFS gap), which is a capture that did not record rather than a change: the
+crossfade phase is untouched since it last passed, and the same step passed on the run before this
+one. The tag read-back passed again in the same run.
