@@ -273,6 +273,34 @@ and the README paragraph that says plainly why Last.fm is dormant.
 
 Still to do in this batch: smart playlists, the duplicate finder, then one full tour and one APK.
 
+## v1.13, and the crash behind the stats walk (19 December, 11:40 PM)
+
+The stats walk was dying every time, and the reason took a while to see because the emulator action
+shuts the device down when the tour script ends, so every adb logcat read afterwards came back
+empty. With the log taken inside the step, the stack was immediate:
+
+    FATAL EXCEPTION: main
+    android.content.ActivityNotFoundException: Unable to find explicit activity class
+      {.../ui.fragments.settings.ListeningStatsActivity}
+      at MainSettingsFragment.onPreferenceTreeClick(MainSettingsFragment.kt:66)
+
+`ListeningStatsActivity` was written but never declared in `AndroidManifest.xml`, so tapping its row
+in Settings closed the app, in v1.12 as well. Declared now; every activity class in the app was
+checked against the manifest and this was the only one missing.
+
+v1.13 is published on top of that fix with the whole batch: ListenBrainz scrobbling with a pasted
+token, the read-only Duplicates screen, and smart playlists that save as real playlist files.
+APK `.../download/v1.13/gramophone-release.apk`, sha256
+`53b75b3c64b0d4b355c2941e7ae1fb27c95faca2ac1df52c848ec59ae117d19e`. The full tour for it had not run
+when it was published, which is the next thing owed.
+
+Also fixed in the tour and the workflow, each for a reason that cost a run: each phase clears the
+app's result file first; the stats walk creates its own tone; every recorded line is written to
+result.txt as it happens, so a run that dies still says how far it got; the settings list is opened
+once before playback to tell a screen fault from a playback one; the emulator gets 4 GB; the
+Pixeldrain upload runs only for the full and cloud phases; the crash log and the app-crash dropbox
+record are taken inside the tour step, while the device is still up.
+
 ## Next
 
 0. GoFile: once his account id arrives, the settings row asks for it as well as the token, the
