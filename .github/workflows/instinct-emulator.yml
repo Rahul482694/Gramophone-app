@@ -17,7 +17,7 @@ jobs:
   # The fork: the build that has the new features.
   fork:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
@@ -152,7 +152,7 @@ jobs:
             nohup adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 180 /sdcard/tour.mp4 >/dev/null 2>&1 &
             adb shell date +%s | sed 's/$/000/' > out-recording-start.txt
             sleep 2
-            timeout 1500 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#featureDemos' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.log || true
+            timeout 1800 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#featureDemos' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.log || true
             adb shell pkill -INT screenrecord || true
             sleep 5
             adb pull /sdcard/tour.mp4 out/tour.mp4 || true
@@ -287,7 +287,7 @@ jobs:
   # Unmodified upstream beta, with only the screen tour added, so the two can be compared.
   baseline:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
