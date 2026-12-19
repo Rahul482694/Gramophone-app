@@ -178,7 +178,7 @@ class CrossfadeController(
         var incomingSkipMs = 0L
         if (beatMixing) {
             val outgoing = primary.currentMediaItem?.localConfiguration?.uri?.let { TempoProbe.cached(it) }
-            val incoming = primary.nextMediaItem?.localConfiguration?.uri?.let { TempoProbe.cached(it) }
+            val incoming = nextItem()?.localConfiguration?.uri?.let { TempoProbe.cached(it) }
             if (outgoing != null && incoming != null && outgoing.isUsable() && incoming.isUsable()) {
                 val beats = Math.round(fadeLengthMs / outgoing.beatIntervalMs).toInt().coerceIn(2, 16)
                 usedFadeMs = Math.round(beats * outgoing.beatIntervalMs)
@@ -228,6 +228,14 @@ class CrossfadeController(
         mirrorCurrentItem()
     }
 
+    /** The item after the one playing, or null at the end of the queue. */
+    private fun nextItem(): MediaItem? {
+        val index = primary.nextMediaItemIndex
+        if (index == androidx.media3.common.C.INDEX_UNSET) return null
+        if (index < 0 || index >= primary.mediaItemCount) return null
+        return primary.getMediaItemAt(index)
+    }
+
     /** Keeps the silent secondary player ready on the song the primary is playing. */
     private fun mirrorCurrentItem() {
         if (!enabled) return
@@ -241,7 +249,7 @@ class CrossfadeController(
         // Read the tempos while the song plays, so the transition has them when it needs them.
         if (beatMixing) {
             item.localConfiguration?.uri?.let { TempoProbe.prefetch(context, it) }
-            primary.nextMediaItem?.localConfiguration?.uri?.let { TempoProbe.prefetch(context, it) }
+            nextItem()?.localConfiguration?.uri?.let { TempoProbe.prefetch(context, it) }
         }
     }
 
