@@ -1,0 +1,136 @@
+/*
+ *     Copyright (C) 2026 Rahul Bishnoi
+ *
+ *     Gramophone is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version.
+ *
+ *     Gramophone is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU General Public License for more details.
+ *
+ *     You should have received a copy of the GNU General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.rahul482694.gramophone.logic.utils.cloud
+
+import android.util.Base64
+import java.io.ByteArrayOutputStream
+import java.security.KeyFactory
+import java.security.spec.PKCS8EncodedKeySpec
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
+
+/**
+ * The keys Mega wants, made from his password on this phone.
+ *
+ * Mega is end-to-end encrypted and it does not hand out a key: the account's master key is
+ * encrypted with a key derived from the password, and everything below it hangs from that. So the
+ * password itself has to be turned into a key here, with the same recipe Mega uses, and everything
+ * after that is AES and RSA on the phone. Nothing leaves the device except what Mega already
+ * expects to receive.
+ *
+ * No library: the platform has PBKDF2-HMAC-SHA512, AES and RSA, which is the whole of what this
+ * needs, and a GPL-compatible crypto dependency would have to be justified for three primitives.
+ */
+object MegaCrypto {
+
+    private const val ITERATIONS = 100_000
+    private const val KEY_BITS = 128
+    private const val KEY_BYTES = 16
+
+    /** The key a password turns into: PBKDF2 over the password with Mega's own salt. */
+    fun passwordKey(password: String): ByteArray {
+        // Mega's salt is the string "mega_" followed by the password in base64, which is what makes
+        // the same password produce the same key in every client.
+        val salt = "mega_" + base64(password.toByteArray(Charsets.UTF_8))
+        val spec = PBEKeySpec(password.toCharArray(), salt.toByteArray(Charsets.UTF_8), ITERATIONS, KEY_BITS)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA512").generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
+    /** What the login request sends in `uh`: the key itself, base64. */
+    fun userHash(password: String): String = base64(passwordKey(password))
+
+    /** The account's session key, read out of the two blobs the login answer carries. */
+    fun sessionKey(k: String, privk: String, passwordKey: ByteArray): ByteArray {
+        val privateKey = privateKeyOf(privk, passwordKey)
+        // `k` is the session key, RSA-encrypted with the account's public key and then wrapped in
+        // AES with the password key. The RSA blob is always 128 bytes, so it is unwrapped in
+        // chunks of that size.
+        val wrapped = decode(k)
+        val out = ByteArrayOutputStream()
+        var offset = 0
+        while (offset < wrapped.size) {
+            val end = minOf(offset + 128, wrapped.size)
+            val chunk = wrapped.copyOfRange(offset, end)
+            val cipher = Cipher.getInstance("RSA/ECB/PKCS1Padding")
+            cipher.init(Cipher.DECRYPT_MODE, privateKey)
+            out.write(cipher.doFinal(chunk))
+            offset = end
+        }
+        return out.toByteArray()
+    }
+
+    /**
+     * The account's private key, which Mega stores encrypted with the password key.
+     *
+     * What comes back is a PKCS#1 RSA private key. Java only loads PKCS#8, so the short header that
+     * wraps one in the other is put in front of it here rather than pulling in a DER parser.
+     */
+    fun privateKeyOf(privk: String, passwordKey: ByteArray): java.security.PrivateKey {
+        val der = aesDecrypt(decode(privk), passwordKey)
+        val pkcs8 = wrapPkcs1InPkcs8(der)
+        return KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(pkcs8))
+    }
+
+    /** AES-CBC with a zero IV, which is the shape Mega uses everywhere for these blobs. */
+    fun aesDecrypt(data: ByteArray, key: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key.copyOf(KEY_BYTES), "AES"), IvParameterSpec(ByteArray(16)))
+        return cipher.doFinal(data)
+    }
+
+    fun aesEncrypt(data: ByteArray, key: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key.copyOf(KEY_BYTES), "AES"), IvParameterSpec(ByteArray(16)))
+        return cipher.doFinal(data)
+    }
+
+    /** The PKCS#8 header that a PKCS#1 RSA private key needs in front of it. */
+    private fun wrapPkcs1InPkcs8(pkcs1: ByteArray): ByteArray {
+        val length = pkcs1.size
+        val lengthBytes = derLength(length)
+        val out = ByteArrayOutputStream()
+        out.write(byteArrayOf(0x30))                       // SEQUENCE
+        out.write(derLength(2 + 13 + 4 + lengthBytes.size + length))
+        out.write(byteArrayOf(0x02, 0x01, 0x00))           // version 0
+        out.write(
+            byteArrayOf(
+                0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00
+            )
+        )                                                   // rsaEncryption
+        out.write(byteArrayOf(0x04))                        // OCTET STRING
+        out.write(lengthBytes)
+        out.write(pkcs1)
+        return out.toByteArray()
+    }
+
+    private fun derLength(length: Int): ByteArray = when {
+        length < 0x80 -> byteArrayOf(length.toByte())
+        length <= 0xFF -> byteArrayOf(0x81.toByte(), length.toByte())
+        else -> byteArrayOf(0x82.toByte(), (length shr 8).toByte(), (length and 0xFF).toByte())
+    }
+
+    fun base64(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
+
+    fun decode(text: String): ByteArray = Base64.decode(text, Base64.DEFAULT)
+}

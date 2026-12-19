@@ -1,0 +1,217 @@
+/*
+ *     Copyright (C) 2026 Rahul Bishnoi
+ *
+ *     Gramophone is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version.
+ *
+ *     Gramophone is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU General Public License for more details.
+ *
+ *     You should have received a copy of the GNU General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.rahul482694.gramophone.logic.utils.cloud
+
+import android.util.Log
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.atomic.AtomicInteger
+
+/** One thing in the account's drive: a folder or a file, with the name Mega encrypted. */
+data class MegaNode(
+    val handle: String,
+    val parent: String,
+    val type: Int,
+    val size: Long,
+    val name: String,
+    /** The file's own key and nonce, which is what its bytes are encrypted with. */
+    val key: ByteArray?,
+    val nonce: ByteArray?
+) {
+    val isFolder: Boolean get() = type == TYPE_FOLDER
+    val isFile: Boolean get() = type == TYPE_FILE
+
+    companion object {
+        const val TYPE_FILE = 0
+        const val TYPE_FOLDER = 1
+        const val TYPE_ROOT = 2
+    }
+}
+
+/** A signed-in Mega account: the session id every call carries and the key the nodes hang from. */
+data class MegaSession(
+    val sessionId: String,
+    val masterKey: ByteArray
+)
+
+/**
+ * Talks to Mega's own API.
+ *
+ * Mega has no key that can read an account's files: the whole drive is encrypted with a key that
+ * only exists after the password has been turned into one, and the listing comes back with every
+ * name and every file key encrypted. So this does what the official client does: derive the key,
+ * sign in, unwrap the account's master key, and decrypt the names and the file keys here.
+ *
+ * Nothing of his is sent anywhere except the login and the listing requests, and no key ever leaves
+ * the phone.
+ */
+class MegaClient(
+    private val email: String,
+    private val password: String,
+    private val baseUrl: String = "https://g.api.mega.co.nz",
+    private val connectTimeoutMs: Int = 20_000,
+    private val readTimeoutMs: Int = 30_000
+) {
+
+    companion object {
+        private const val TAG = "MegaClient"
+
+        /** Mega answers a failure as a negative number in place of the answer object. */
+        fun errorOf(json: String): Int? {
+            val text = json.trim()
+            if (!text.startsWith("[")) return null
+            val array = runCatching { JSONArray(text) }.getOrNull() ?: return null
+            if (array.length() == 0) return null
+            val first = array.opt(0)
+            return when {
+                first is Int && first < 0 -> first
+                first is JSONObject && first.has("e") -> first.optInt("e").takeIf { it < 0 }
+                else -> null
+            }
+        }
+
+        /** What a Mega error number means, in a line a person can read. */
+        fun describeError(code: Int): String = when (code) {
+            -1 -> "the request was not understood"
+            -2 -> "Mega refused the request"
+            -3 -> "that is not the right password"
+            -4 -> "the request was rate limited"
+            -9 -> "the file does not exist any more"
+            -11 -> "the account was blocked"
+            -16 -> "the account is blocked for too many failed sign-ins"
+            else -> "Mega answered $code"
+        }
+    }
+
+    private val sequence = AtomicInteger(0)
+    private var session: MegaSession? = null
+
+    private fun request(payload: String, sid: String? = null): String {
+        val id = sequence.incrementAndGet()
+        val suffix = if (sid.isNullOrEmpty()) "" else "&sid=$sid"
+        val connection = URL("$baseUrl/cs?id=$id$suffix").openConnection() as HttpURLConnection
+        connection.connectTimeout = connectTimeoutMs
+        connection.readTimeout = readTimeoutMs
+        connection.requestMethod = "POST"
+        connection.doOutput = true
+        connection.setRequestProperty("Content-Type", "application/json")
+        try {
+            connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299 && text.isEmpty()) {
+                throw IOException("mega answered $code")
+            }
+            errorOf(text)?.let { throw IOException(describeError(it)) }
+            return text
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /** Signs in and keeps the session, so the calls after it carry the same id. */
+    fun login(): MegaSession {
+        session?.let { return it }
+        val passwordKey = MegaCrypto.passwordKey(password)
+        val payload = JSONArray().put(
+            JSONObject()
+                .put("a", "us")
+                .put("user", email)
+                .put("uh", MegaCrypto.base64(passwordKey))
+        ).toString()
+        val answer = request(payload)
+        val object0 = runCatching { JSONArray(answer).getJSONObject(0) }.getOrNull()
+            ?: throw IOException("mega did not answer the sign-in")
+        val sid = object0.optString("tsid")
+        if (sid.isEmpty()) throw IOException("mega gave no session")
+        val masterKey = MegaCrypto.sessionKey(
+            k = object0.optString("k"),
+            privk = object0.optString("privk"),
+            passwordKey = passwordKey
+        )
+        val created = MegaSession(sessionId = sid, masterKey = masterKey)
+        session = created
+        Log.i(TAG, "signed in to Mega, the master key is ${masterKey.size} bytes")
+        return created
+    }
+
+    /** Every node in the account, names and file keys decrypted. */
+    fun nodes(): List<MegaNode> {
+        val current = login()
+        val payload = JSONArray().put(JSONObject().put("a", "f").put("c", 1).put("r", 1)).toString()
+        val answer = request(payload, current.sessionId)
+        val root = runCatching { JSONArray(answer).getJSONObject(0) }.getOrNull()
+            ?: throw IOException("mega did not answer the listing")
+        val array = root.optJSONArray("f") ?: return emptyList()
+        val out = ArrayList<MegaNode>(array.length())
+        for (index in 0 until array.length()) {
+            val node = array.optJSONObject(index) ?: continue
+            val handle = node.optString("h")
+            if (handle.isEmpty()) continue
+            val keyText = node.optString("k")
+            val (fileKey, nonce) = nodeKey(keyText, current.masterKey)
+            out.add(
+                MegaNode(
+                    handle = handle,
+                    parent = node.optString("p"),
+                    type = node.optInt("t", MegaNode.TYPE_FILE),
+                    size = node.optLong("s", 0L),
+                    name = nodeName(node.optString("a"), fileKey),
+                    key = fileKey,
+                    nonce = nonce
+                )
+            )
+        }
+        Log.i(TAG, "the account holds ${out.size} node(s)")
+        return out
+    }
+
+    /** The audio files anywhere in the account, folders skipped. */
+    fun audioFiles(): List<MegaNode> = nodes().filter {
+        it.isFile && PixeldrainClient.isAudio(it.name, "")
+    }
+
+    /**
+     * A node's key and nonce.
+     *
+     * Mega sends `ownerHandle:key`, both base64. The key part is 32 bytes encrypted with the
+     * account's master key: sixteen for the file's own AES key, sixteen for its nonce.
+     */
+    fun nodeKey(text: String, masterKey: ByteArray): Pair<ByteArray?, ByteArray?> {
+        if (text.isEmpty()) return null to null
+        val encoded = text.substringAfter(':', text)
+        val raw = runCatching { MegaCrypto.decode(encoded) }.getOrNull() ?: return null to null
+        val unwrapped = runCatching { MegaCrypto.aesDecrypt(raw, masterKey) }.getOrNull()
+            ?: return null to null
+        if (unwrapped.size < 32) return null to null
+        return unwrapped.copyOfRange(0, 16) to unwrapped.copyOfRange(16, 32)
+    }
+
+    /** A node's name, which Mega keeps as encrypted JSON attributes. */
+    fun nodeName(attributes: String, fileKey: ByteArray?): String {
+        if (attributes.isEmpty() || fileKey == null) return ""
+        val raw = runCatching { MegaCrypto.decode(attributes) }.getOrNull() ?: return ""
+        val plain = runCatching { MegaCrypto.aesDecrypt(raw, fileKey) }.getOrNull() ?: return ""
+        // The attributes are JSON padded with zero bytes to the block size.
+        val text = String(plain, Charsets.UTF_8).trim { it <= ' ' || it == '\u0000' }
+        return runCatching { JSONObject(text).optString("n") }.getOrNull().orEmpty()
+    }
+}
