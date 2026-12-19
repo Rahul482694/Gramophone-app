@@ -1449,6 +1449,7 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="scrobble_disconnected">Disconnected. Nothing more will be sent.</string>
     <string name="settings_duplicates">Duplicates</string>
     <string name="settings_duplicates_summary">Songs that are in the library more than once</string>
+    <string name="duplicates_explainer">Two files count as the same song when the title and artist match, ignoring case, punctuation and a bracketed note like "(Remastered 2011)". The biggest copy is listed first and marked with a star. Nothing is deleted from here: the full path of each file is shown so you can remove the one you do not want yourself.</string>
     <string name="duplicates_reading">Reading the library…</string>
     <string name="duplicates_none">No song is in the library twice.</string>
     <string name="duplicates_found">%1$d songs are in the library more than once, with %2$s of extra copies.</string>
