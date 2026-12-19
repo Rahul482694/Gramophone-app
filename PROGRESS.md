@@ -857,3 +857,19 @@ The normaliser check is now printed rather than asserted, on main's word: it hun
 two tracks and the queue does not reliably play a louder second track, so its verdict says nothing
 either way. The feature is measured directly instead (the quiet recording comes up 5.2 dB with it
 on). The numbers still land in `out/real-normalisation-analysis.txt` for the record.
+
+## release-20261219-0817
+
+Cut from 0657f2d8: the tag editor on top of the previous batch. versionCode 25,
+versionName 1.1.2-rahul.1, 13,616,231 bytes, sha256
+`41794b79fb77d8639afcd2e3c6e85da862242f36ef0c8f3d4186bd84f3a67917`.
+
+https://github.com/Rahul482694/Gramophone-app/releases/download/release-20261219-0817/gramophone-release.apk
+
+Verified by downloading it back and hashing it; the release workflow installed it on an emulator,
+opened every screen with no crash and played a track from his drive.
+
+**Open, for the next pass:** the file-filter step failed again in run 50458476254 ("excluded from the
+song menu", then "songs: -1"), which is the intermittent row-menu lookup already recorded above and
+not something this batch changed. The normaliser check is printed, not asserted, and its numbers sit
+in `out/real-normalisation-analysis.txt` for whoever wants them.
