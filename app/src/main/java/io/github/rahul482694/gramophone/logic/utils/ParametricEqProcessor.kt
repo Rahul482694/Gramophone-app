@@ -39,7 +39,7 @@ import kotlin.math.sqrt
 class ParametricEqProcessor : BaseAudioProcessor() {
 
     /** One biquad's coefficients, normalised so a0 is 1. */
-    private class Coefficients(
+    internal class Coefficients(
         val b0: Float, val b1: Float, val b2: Float,
         val a1: Float, val a2: Float
     )
