@@ -1030,11 +1030,11 @@ class NewLyricsView(context: Context, attrs: AttributeSet?) : ScrollingView2(con
     }
 
     override fun onSingleTapUp(e: MotionEvent): Boolean {
-        // The page leaves taps to its parent by design, but this view is the one the gesture lands
-        // on, so the parent never saw them and a tap on the page did nothing. It is passed up here.
-        val page = parent as? LyricsView ?: return false
-        page.dismissPage()
-        return true
+        // A tap on a line seeks to that line (onSingleTapConfirmed, below) and the page stays where
+        // it is. This used to put the page away as well, which dropped him back on the player card
+        // and looked like the tap had skipped the song. He asked for this on 18 December and again
+        // today: nothing closes on a tap, only the pull past the top does.
+        return false
     }
 
     override fun onScroll(

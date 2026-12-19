@@ -990,3 +990,19 @@ He asked for no more timestamps. The nine releases are v1, v1.1 ... v1.8, oldest
 title both, assets and notes kept; the old tags are deleted so the tag list is just that sequence.
 The release workflow reads the highest v1.N published, adds one, and keeps counting if that name is
 taken, so the next build is v1.9 and a re-run cannot publish over an older one.
+
+## The tap that closed the page (19 December, 4:50 PM)
+
+He reported this on 18 December and again today on v1.8: tapping a lyric line seeks to that verse,
+and it also put the lyrics page away, which dropped him on the player card and looked like the song
+had skipped.
+
+Found it: `NewLyricsView.onSingleTapUp` called `page.dismissPage()`, a leftover from when a tap on
+the page was how you closed it. The seek lives in `onSingleTapConfirmed` on the same view, so every
+tap both sought and closed. It returns false now and does nothing else; the pull past the top is the
+only gesture that puts the page away, which is what he asked for.
+
+The tour now proves it on the tagged track with real words: it reads the position and the playing
+description from the system's media session, taps a line just below the middle of the page, and
+records three things - the lyrics page is still on screen, the track did not change, and the
+position moved to the line - then screenshots the page after the tap.

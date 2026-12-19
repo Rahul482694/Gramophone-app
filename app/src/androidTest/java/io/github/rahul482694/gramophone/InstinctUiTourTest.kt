@@ -948,6 +948,38 @@ class InstinctUiTourTest {
             "rightmost dark column $rightmostDark of ${bmp.width}"
         )
         shot("lyrics-header")
+        // A tap on a line has to seek to it and leave the page where it is. He reported twice that
+        // the tap also put the page away and dropped him back on the player card, which looked like
+        // the song had skipped. Read from the picture and from the system's own session, not from
+        // the app: the page on screen, the same track, and a position that moved to the line.
+        val words = device.findObject(By.res(ctx.packageName, "lyric_view"))
+            ?: device.findObject(By.res(ctx.packageName, "lyric_frame"))
+        if (words != null) {
+            val before = playbackPositionMs()
+            val trackBefore = playingDescription()
+            val bounds = words.visibleBounds
+            // Just below the middle: the line the page follows sits in the centre, so this is the
+            // next line or two, ahead of where the track already is.
+            device.click(bounds.centerX(), bounds.top + (bounds.height() * 0.62f).toInt())
+            instr.waitForIdleSync()
+            Thread.sleep(2_500)
+            shot("lyrics-after-line-tap")
+            val stillOpen = device.hasObject(By.res(ctx.packageName, "lyric_view")) ||
+                    device.hasObject(By.res(ctx.packageName, "lyric_frame"))
+            val after = playbackPositionMs()
+            val trackAfter = playingDescription()
+            record("the lyrics page is still on screen after tapping a line", stillOpen)
+            record(
+                "tapping a line did not change the track",
+                trackBefore != null && trackBefore == trackAfter,
+                "before=$trackBefore after=$trackAfter"
+            )
+            record(
+                "tapping a line moved the position to that line",
+                before != null && after != null && (after - before > 4_000 || after < before),
+                "position ${before}ms -> ${after}ms"
+            )
+        }
         lines.add(
             "NOTE  the lyrics page on a track with none in the file said: " +
                     text.take(160)
@@ -967,6 +999,20 @@ class InstinctUiTourTest {
             Thread.sleep(500)
         }
         return false
+    }
+
+    /** Where the playing track is, from the system's own media session. */
+    private fun playbackPositionMs(): Long? {
+        val line = shell("dumpsys media_session").lineSequence()
+            .firstOrNull { it.contains("state=PlaybackState") } ?: return null
+        return Regex("position=(-?\\d+)").find(line)?.groupValues?.get(1)?.toLongOrNull()
+    }
+
+    /** What the session says it is playing, which is how one track is told from another. */
+    private fun playingDescription(): String? {
+        val line = shell("dumpsys media_session").lineSequence()
+            .firstOrNull { it.contains("description=") } ?: return null
+        return Regex("description=([^,]*)").find(line)?.groupValues?.get(1)?.trim()
     }
 
     /** True once the media session reports playing, a state only the app's own player can set. */
