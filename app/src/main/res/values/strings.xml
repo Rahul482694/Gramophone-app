@@ -1433,6 +1433,21 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="stats_month">This month</string>
     <string name="stats_all">All time</string>
     <string name="stats_loading">Reading the history…</string>
+
+    <string name="settings_scrobbling">Scrobbling</string>
+    <string name="settings_scrobbling_summary">Send what you listen to, to your own ListenBrainz account</string>
+    <string name="scrobble_not_connected">Not connected</string>
+    <string name="scrobble_connected_as">Connected as %1$s</string>
+    <string name="scrobble_explainer">ListenBrainz keeps your listening history in the open, under a free licence. Paste the user token from your ListenBrainz settings page and every play this app counts is sent to your own account. The token stays on this phone and is only ever sent to ListenBrainz.</string>
+    <string name="scrobble_token_hint">ListenBrainz user token</string>
+    <string name="scrobble_connect">Connect</string>
+    <string name="scrobble_disconnect">Disconnect</string>
+    <string name="scrobble_need_token">Paste your ListenBrainz user token first.</string>
+    <string name="scrobble_checking">Checking the token with ListenBrainz…</string>
+    <string name="scrobble_bad_token">ListenBrainz did not accept that token. Copy it again from your ListenBrainz settings page.</string>
+    <string name="scrobble_check_failed">Could not reach ListenBrainz: %1$s</string>
+    <string name="scrobble_disconnected">Disconnected. Nothing more will be sent.</string>
+    <string name="scrobble_lastfm_note">Last.fm is not connected here: Last.fm now asks for a paid Pro subscription before it will issue an API key, so this app cannot scrobble to it, and ListenBrainz does not pass listens on to Last.fm.</string>
     <string name="stats_hours_minutes">%1$d h %2$d min</string>
     <string name="stats_minutes">%1$d min</string>
     <string name="stats_seconds">%1$d s</string>

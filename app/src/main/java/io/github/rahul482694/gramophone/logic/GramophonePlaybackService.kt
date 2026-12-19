@@ -131,6 +131,7 @@ import io.github.rahul482694.gramophone.logic.utils.AutoEq
 import io.github.rahul482694.gramophone.logic.utils.LoudnessNormalizer
 import io.github.rahul482694.gramophone.logic.utils.PlayHistory
 import io.github.rahul482694.gramophone.logic.utils.PlayTracker
+import io.github.rahul482694.gramophone.logic.utils.scrobble.Scrobbler
 import io.github.rahul482694.gramophone.logic.utils.LrcUtils.LrcParserOptions
 import io.github.rahul482694.gramophone.logic.utils.cloud.LrcLibClient
 import io.github.rahul482694.gramophone.logic.utils.LrcUtils.extractAndParseLyrics
@@ -241,6 +242,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
     private lateinit var crossfade: CrossfadeController
     private lateinit var playHistory: PlayHistory
     private lateinit var playTracker: PlayTracker
+    private lateinit var scrobbler: Scrobbler
     private val playTrackerTicker = object : Runnable {
         override fun run() {
             if (this@GramophonePlaybackService::playTracker.isInitialized) {
@@ -538,7 +540,9 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         crossfade.start()
         // Listening history is recorded from the day this build runs; it only grows forward.
         playHistory = PlayHistory(this)
-        playTracker = PlayTracker(playHistory)
+        // Every counted play also goes to ListenBrainz when a token is connected there.
+        scrobbler = Scrobbler(this)
+        playTracker = PlayTracker(playHistory) { play -> scrobbler.submit(play) }
         handler.postDelayed(playTrackerTicker, 2_000)
         lastPlayedManager = LastPlayedManager(this, player)
         lastPlayedManager.allowSavingState = false
@@ -934,6 +938,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         prefs.unregisterOnSharedPreferenceChangeListener(this)
         if (this::crossfade.isInitialized) crossfade.stop()
         if (this::playTracker.isInitialized) playTracker.close()
+        if (this::scrobbler.isInitialized) scrobbler.close()
         // Important: this must happen before sending stop() as that changes state ENDED -> IDLE
         lastPlayedManager.save()
         scope.cancel()

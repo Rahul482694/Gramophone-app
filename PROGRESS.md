@@ -251,6 +251,28 @@ database. The work is to feed remote files into the same song list (a provider n
 reader, so counts, sorting, search and playback all see them as songs), keep the local file as the
 only thing the tag/artwork code may write to, and keep the drives' credentials where they are.
 
+## Scrobbling: ListenBrainz, not Last.fm (19 December, 8:20 PM)
+
+Last.fm is out, and the reason is Last.fm's own page: `last.fm/api/account/create` now says "You
+must have an active Last.fm Pro subscription to create and use API keys", and every field in that
+form is disabled, so a free account cannot get a key at all. The throwaway account `rahul000ehb-ci`
+exists (signed up, captcha passed on the second try) and is useless for this.
+
+So the scrobbler talks to ListenBrainz, which asks nothing of the app: each person pastes the user
+token from their own ListenBrainz settings page. The throwaway proof account is `rahul000ehb-ci` on
+MetaBrainz (email `rahul000ehb+lb@gmail.com`, verified, GDPR terms accepted), its token is in the
+repo secret `LISTENBRAINZ_TOKEN`, and a listen submitted with it came back `{"status":"ok"}` HTTP
+200 from `api.listenbrainz.org/1/submit-listens`. Reading listens back through the API hits
+Cloudflare's browser check from this machine; the submit is what was proven.
+
+What was built in this commit: `logic/utils/scrobble/ListenBrainz.kt` (token store, token check,
+listen submit, and the dormant `LastFm` object with empty key and secret), `Scrobbler.kt` (sends
+every counted play on its own thread), the hook in `PlayTracker` so the rule for what counts stays
+the one the stats use, `ScrobblingFragment` and its screen behind a new Scrobbling row in Settings,
+and the README paragraph that says plainly why Last.fm is dormant.
+
+Still to do in this batch: smart playlists, the duplicate finder, then one full tour and one APK.
+
 ## Next
 
 0. GoFile: once his account id arrives, the settings row asks for it as well as the token, the

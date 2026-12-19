@@ -92,3 +92,14 @@ There is one exception: ALAC files can be played even without the system ALAC de
 
 ## Friends
 [SongSync](https://github.com/lambada10/songsync)
+
+## This fork
+
+This is Rahul Bishnoi's own build of Gramophone: same app, his application id, his icons, plus the
+things he asked for (cloud drives in the library, listening stats, scrobbling). The licence and the
+upstream copyright headers are untouched.
+
+Scrobbling goes to ListenBrainz, with the user token from your own ListenBrainz settings page; the
+token stays on the phone and is only sent to ListenBrainz. Last.fm is not connected: Last.fm now
+requires a paid Pro subscription before it will issue an API key, so the Last.fm client in this app
+is dormant and ships without a key. ListenBrainz does not pass listens on to Last.fm.

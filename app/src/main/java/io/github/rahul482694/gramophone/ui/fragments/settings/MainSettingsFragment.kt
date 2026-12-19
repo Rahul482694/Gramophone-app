@@ -65,6 +65,10 @@ class MainSettingsFragment : BasePreferenceFragment() {
             "listening_stats" -> {
                 startActivity(ListeningStatsActivity::class.java)
             }
+
+            "scrobbling" -> {
+                startActivity(ScrobblingActivity::class.java)
+            }
         }
         return super.onPreferenceTreeClick(preference)
     }

@@ -141,7 +141,11 @@ class PlayHistory(context: Context) : SQLiteOpenHelper(context, "play_history.db
  * Turns playback into [PlayHistory] rows. [tick] is meant to be called about every two seconds
  * while the service is alive; it is cheap and does nothing when nothing is playing.
  */
-class PlayTracker(private val history: PlayHistory) {
+class PlayTracker(
+    private val history: PlayHistory,
+    /** Told about every play as it is recorded, so a scrobbler can send it on. */
+    private val onPlay: ((PlayHistory.Play) -> Unit)? = null
+) {
 
     companion object {
         /** A play counts after this much of the track, or after four minutes of a long one. */
@@ -227,6 +231,13 @@ class PlayTracker(private val history: PlayHistory) {
                 history.record(play)
             } catch (e: RuntimeException) {
                 android.util.Log.e("PlayHistory", "could not record the play", e)
+            }
+            // The scrobbler is told after the row is written, so a listen that reaches
+            // ListenBrainz is always one the stats also count.
+            try {
+                onPlay?.invoke(play)
+            } catch (e: RuntimeException) {
+                android.util.Log.e("PlayHistory", "could not pass the play on", e)
             }
         }
     }
