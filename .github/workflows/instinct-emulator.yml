@@ -148,6 +148,10 @@ jobs:
             adb install -r "$(ls app/build/outputs/apk/androidTest/debug/*.apk | head -1)"
             adb install -r other-gramophone.apk || echo "the other Gramophone did not install"
             adb shell pm list packages | grep -i gramophone | tee out/packages.txt || true
+            # The app's own crash kills the test process with it, so the log has to be written by
+            # the runner while the tour runs, not read afterwards: an adb logcat started after a
+            # crash came back empty and the reason was lost twice.
+            (adb logcat -v brief > out/logcat-live.txt 2>&1 &) || true
             adb shell input keyevent 3; sleep 3; adb exec-out screencap -p > out/both-apps.png || true
             adb shell input swipe 540 1800 540 400 300; sleep 3; adb exec-out screencap -p > out/app-drawer.png || true
             adb shell pm grant io.github.rahul482694.gramophone.debug android.permission.READ_MEDIA_AUDIO || true
