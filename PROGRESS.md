@@ -717,3 +717,42 @@ of ordinary musical variation, so its verdict says nothing about the feature eit
 The fix is to measure the feature directly: the same quiet track captured with the normaliser off
 and on (it must come up by at least 3 dB), and the same loud track captured the same way (it must
 come down), each track tapped by name instead of relying on what the queue plays next. Not done yet.
+
+## Artwork and tag fixing, written into the file: the plan (19 December, 12:05 PM)
+
+His words: fetch missing artwork and fix wrong tags, write them into the file so they stay fixed,
+using the app's own screens, and prove it by reading the tag back from disk rather than from the
+app's cache.
+
+What the app has today: nothing. There is no tag writer anywhere in this tree (the reader in
+`uk.akane.libphonograph` only reads), and no tag library in `app/build.gradle.kts`.
+
+**Writing.** The tag has to be written by us. Every Android tag library is either a source-only
+fork (jaudiotagger-android) or needs `java.awt` for artwork, which Android does not have, and
+finding that out costs an emulator run each time. Two formats cover his library and are small
+enough to write correctly:
+
+- **MP3**: an ID3v2.3 tag - `TIT2`, `TPE1`, `TALB` as UTF-16 with a byte-order mark, `APIC` for the
+  picture - replacing any existing `ID3` tag at the front, with padding so a later edit can rewrite
+  in place, and dropping a trailing ID3v1 tag so an old title cannot win.
+- **FLAC**: rewrite the metadata blocks - a `VORBIS_COMMENT` block with `TITLE=`, `ARTIST=`,
+  `ALBUM=`, and a `PICTURE` block (type 3, front cover) whose width and height are read out of the
+  JPEG or PNG header, leaving every other block and the audio frames untouched.
+
+Anything else (ogg, m4a, wav) says so on the screen rather than pretending.
+
+**Fetching artwork.** iTunes Search is free and needs no key: `https://itunes.apple.com/search`
+with the artist and title, then the artwork URL at a larger size than the 100 px thumbnail it
+returns. It gives several candidates, so the screen shows them and he picks.
+
+**The screens.** A "Fix tags and artwork" row in the song's menu opens a screen with the file's
+current title, artist and album in editable fields, a "Find artwork" button that shows candidates,
+and Save. Same components and layout language as the rest of the app, no default emoji.
+
+**The proof.** The tour edits a real file on the device (the tagged clip it already pushes), then
+the workflow pulls that file off the device and reads it with `ffprobe` on the runner: the title,
+artist and album it reports must be the ones typed, and it must report an attached picture stream.
+That is a read of the file on disk by a different program, which is what makes it real.
+
+**Resume point**: nothing of this is written yet. Next is `TagWriter` (MP3 and FLAC) with unit
+tests, then the fetch, then the screen, then the tour step and the runner-side read-back.
