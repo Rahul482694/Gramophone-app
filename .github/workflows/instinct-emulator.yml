@@ -169,7 +169,7 @@ jobs:
             sleep 3
             adb pull /data/data/io.github.rahul482694.gramophone.debug/files/screens out/screens || true
             adb pull /data/data/io.github.rahul482694.gramophone.debug/files/result.txt out/ || true
-            for w in crossfade-capture capture-normalisation-off capture-normalisation-on real-normalisation-off real-normalisation-on real-autoeq-off real-autoeq-on cloud-playback; do adb pull /data/data/io.github.rahul482694.gramophone.debug/cache/$w.wav out/ || true; done
+            for w in crossfade-capture capture-normalisation-off capture-normalisation-on real-normalisation-off real-normalisation-on real-autoeq-off real-autoeq-on cloud-playback cloud-screen-playback; do adb pull /data/data/io.github.rahul482694.gramophone.debug/cache/$w.wav out/ || true; done
             # The file the tour fixed, pulled off the device so the runner can read it itself.
             adb pull /sdcard/Music/InstinctTest/instinct-fixable.mp3 out/instinct-fixable.mp3 || true
             nohup adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 120 /sdcard/filter.mp4 >/dev/null 2>&1 &
@@ -256,6 +256,11 @@ jobs:
             /tmp/py/bin/python .github/scripts/analyze-capture.py cloud out/cloud-playback.wav | tee out/cloud-analysis.txt || failed=1
           else
             echo "the cloud playback capture was not pulled"; failed=1
+          fi
+          if [ -f out/cloud-screen-playback.wav ]; then
+            /tmp/py/bin/python .github/scripts/analyze-capture.py cloud-screen out/cloud-screen-playback.wav | tee out/cloud-screen-analysis.txt || failed=1
+          else
+            echo "the Cloud drive screen playback capture was not pulled"; failed=1
           fi
           if [ -f out/real-autoeq-off.wav ] && [ -f out/real-autoeq-on.wav ]; then
             /tmp/py/bin/python .github/scripts/analyze-capture.py autoeq out/real-autoeq-off.wav out/real-autoeq-on.wav | tee out/autoeq-analysis.txt || failed=1

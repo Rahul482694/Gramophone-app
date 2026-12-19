@@ -824,6 +824,67 @@ class InstinctUiTourTest {
                     )
                     shot("cloud-playing")
                 }
+
+                // ------------------------------------------------ the Cloud drive screen in Folders
+                // What he asked for on 19 December: a Cloud drive entry in Folders that opens
+                // every drive's folders in one list, each row saying which drive it came from, and
+                // a track that plays from there.
+                mark("cloud-screen")
+                repeat(2) {
+                    device.pressBack()
+                    instr.waitForIdleSync()
+                    Thread.sleep(800)
+                }
+                launchApp()
+                val foldersTab = tapText("Folders", 15_000)
+                record("opened the Folders tab", foldersTab)
+                shot("cloud-folders")
+                val cloudEntry = device.wait(Until.findObject(By.text("Cloud drive")), 10_000)
+                record("Folders offers a Cloud drive entry", cloudEntry != null)
+                if (cloudEntry != null) {
+                    cloudEntry.click()
+                    instr.waitForIdleSync()
+                    Thread.sleep(3_000)
+                    shot("cloud-drive-screen")
+                    val driveHeader = device.wait(Until.findObject(By.textContains("Pixeldrain")), 40_000)
+                    record(
+                        "the Cloud drive screen lists the drive",
+                        driveHeader != null,
+                        driveHeader?.text ?: "nothing named after the drive"
+                    )
+                    var track = device.findObject(By.textContains(".mp3"))
+                        ?: device.findObject(By.textContains(".flac"))
+                    var scrolls = 0
+                    while (track == null && scrolls < 15) {
+                        device.swipe(540, 1600, 540, 500, 40)
+                        Thread.sleep(400)
+                        scrolls++
+                        track = device.findObject(By.textContains(".mp3"))
+                            ?: device.findObject(By.textContains(".flac"))
+                    }
+                    record(
+                        "the drive's tracks are on that screen",
+                        track != null,
+                        track?.text ?: "no track row after $scrolls scroll(s)"
+                    )
+                    shot("cloud-drive-tracks")
+                    if (track != null) {
+                        val capture = File(ctx.cacheDir, "cloud-screen-playback.wav")
+                        AudioCapture.start(capture, 44100)
+                        track.click()
+                        instr.waitForIdleSync()
+                        val played = waitForPlayback(25_000)
+                        if (AudioCapture.blockCount > 0) waitForCapture(8.0, 60_000)
+                        AudioCapture.stop()
+                        record(
+                            "a track plays from the Cloud drive screen",
+                            AudioCapture.blockCount > 0,
+                            "${AudioCapture.blockCount} blocks of audio" +
+                                    if (played) "" else " (the session dump did not say playing)"
+                        )
+                        shot("cloud-drive-playing")
+                    }
+                }
             }
         } finally {
             result.appendText(lines.joinToString("\n") + "\n")

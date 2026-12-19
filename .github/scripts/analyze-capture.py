@@ -330,7 +330,7 @@ def main():
         return mode_normalisation(sys.argv[2], sys.argv[3], window, at)
     if mode == "autoeq" and len(sys.argv) >= 4:
         return mode_autoeq(sys.argv[2], sys.argv[3])
-    if mode == "cloud":
+    if mode in ("cloud", "cloud-screen"):
         return mode_cloud(sys.argv[2])
     if mode == "crossfade":
         return mode_crossfade(sys.argv[2])
