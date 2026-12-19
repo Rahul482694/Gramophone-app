@@ -142,7 +142,7 @@ class MegaClient(
         // body: without it the API refuses the call outright instead of answering it.
         val answer = request(payload, extraQuery = "&n=" + URLEncoder.encode(email, "UTF-8"))
         val object0 = runCatching { JSONArray(answer).getJSONObject(0) }.getOrNull()
-            ?: throw IOException("mega did not answer the sign-in")
+            ?: throw IOException("mega did not answer the sign-in: ${answer.take(200)}")
         val sid = object0.optString("tsid")
         if (sid.isEmpty()) throw IOException("mega gave no session")
         val masterKey = MegaCrypto.sessionKey(
