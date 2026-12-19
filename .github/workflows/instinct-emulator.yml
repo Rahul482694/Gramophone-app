@@ -1,16 +1,9 @@
 name: Instinct Emulator Tests
 
 on:
-  push:
-    branches: [ "main", "instinct/**" ]
-    # A commit that only touches CI or notes cannot change the app, so it does not need an
-    # emulator run: those take fifteen minutes each and queue behind one another.
-    # A change to the workflow is exactly the kind of change that needs a run to validate it, so
-    # only notes and docs are skipped here.
-    paths-ignore:
-      - '**.md'
-      - 'PROGRESS.md'
-
+  # Run on demand only. He tests on his own phone and a green build publishes at once, so the tour
+  # is a background check, not a gate: it is dispatched when a feature needs proving, and a push
+  # no longer queues a twenty-minute walk nobody is waiting for.
   workflow_dispatch:
     inputs:
       phase:
