@@ -63,7 +63,10 @@ import org.lsposed.hiddenapibypass.LSPass
 import org.nift4.gramophone.hificore.UacManager
 import uk.akane.libphonograph.reader.FlowReader
 import androidx.media3.common.MediaItem
+import io.github.rahul482694.gramophone.logic.utils.cloud.CloudAuth
 import io.github.rahul482694.gramophone.logic.utils.cloud.CloudLibrary
+import io.github.rahul482694.gramophone.logic.utils.cloud.CloudProvider
+import io.github.rahul482694.gramophone.logic.utils.cloud.DriveSession
 import java.io.File
 import java.io.IOException
 import kotlin.system.exitProcess
@@ -136,6 +139,7 @@ class GramophoneApplication : Application(), SingletonImageLoader.Factory,
         cloudScope.launch {
             try {
                 cloudSongs.value = CloudLibrary.songs(
+                    this@GramophoneApplication,
                     PreferenceManager.getDefaultSharedPreferences(this@GramophoneApplication)
                 )
             } catch (e: Exception) {
@@ -283,6 +287,15 @@ class GramophoneApplication : Application(), SingletonImageLoader.Factory,
                 shouldUseEnhancedCoverReadingFlow!!,
             recentlyAddedFilterSecondFlow
         )
+        // A drive whose credential has died is renewed by the same call that signs in, so the
+        // player can ask for a new one when a stream comes back refused.
+        CloudAuth.refresher = { provider, accountId ->
+            if (provider == CloudProvider.GOOGLE_DRIVE) {
+                DriveSession.refresh(this, accountId)
+            } else {
+                null
+            }
+        }
         // The drives are read off the main thread, so the phone's own songs appear at once and the
         // drive rows join them when the drives answer.
         refreshCloudSongs()

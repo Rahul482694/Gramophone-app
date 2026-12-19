@@ -69,7 +69,7 @@ import androidx.media3.common.util.Log
 import androidx.media3.common.util.Util
 import androidx.media3.common.util.Util.isBitmapFactorySupportedMimeType
 import androidx.media3.datasource.DefaultDataSource
-import io.github.rahul482694.gramophone.logic.utils.cloud.DriveAuthDataSource
+import io.github.rahul482694.gramophone.logic.utils.cloud.CloudAuthDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -491,7 +491,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                     .setEnableAudioOutputPlaybackParameters(true)
                     .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON),
                 GramophoneMediaSourceFactory(
-                    DriveAuthDataSource.Factory(DefaultDataSource.Factory(this)),
+                    CloudAuthDataSource.Factory(DefaultDataSource.Factory(this)),
                     GramophoneExtractorsFactory().also {
                         it.setConstantBitrateSeekingEnabled(true)
                         it.setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
@@ -903,7 +903,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                 .setEnableAudioOutputPlaybackParameters(true)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON),
             GramophoneMediaSourceFactory(
-                DriveAuthDataSource.Factory(DefaultDataSource.Factory(this)),
+                CloudAuthDataSource.Factory(DefaultDataSource.Factory(this)),
                 GramophoneExtractorsFactory().also {
                     it.setConstantBitrateSeekingEnabled(true)
                     it.setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)

@@ -130,6 +130,9 @@ class ViewPagerFragment : BaseFragment(true) {
                     val imageLoader = SingletonImageLoader.get(requireContext())
                     imageLoader.memoryCache?.clear()
                     val playerLayout = activity.playerBottomSheet
+                    // The drives are read again with the phone's own files: a track he puts on a
+                    // drive after the app started has to appear here, not only after a restart.
+                    activity.gramophoneApplication.refreshCloudSongs()
                     activity.updateLibrary {
                         showRefreshDoneSnackBar(
                             playerLayout,
@@ -149,6 +152,7 @@ class ViewPagerFragment : BaseFragment(true) {
                         .setPositiveButton(android.R.string.ok) { _, _ -> }
                         .show()
                     Toast.makeText(context, R.string.refreshing_wait, Toast.LENGTH_LONG).show()
+                    activity.gramophoneApplication.refreshCloudSongs()
                     CoroutineScope(Dispatchers.Default).launch {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                             SdScanner.scanEverything(context, 5000) { progress ->

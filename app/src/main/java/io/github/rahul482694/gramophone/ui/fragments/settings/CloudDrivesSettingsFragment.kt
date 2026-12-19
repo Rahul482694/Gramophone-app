@@ -45,6 +45,7 @@ import io.github.rahul482694.gramophone.logic.utils.cloud.CloudProvider
 import io.github.rahul482694.gramophone.logic.utils.cloud.DriveAccount
 import io.github.rahul482694.gramophone.BuildConfig
 import io.github.rahul482694.gramophone.logic.utils.cloud.DriveSignIn
+import io.github.rahul482694.gramophone.logic.utils.cloud.DriveSession
 import io.github.rahul482694.gramophone.logic.utils.cloud.DriveTokenExpired
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoFileClient
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoogleDriveClient
@@ -382,6 +383,7 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
         val account = accounts.all().firstOrNull { it.id == accountId } ?: return
         val preference = findPreference<Preference>("cloud_status_$accountId") ?: return
         preference.summary = getString(R.string.settings_cloud_checking)
+        val context = requireContext().applicationContext
         scope.launch {
             val text = withContext(Dispatchers.IO) {
                 try {
@@ -410,11 +412,20 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
                             if (token.isEmpty()) {
                                 getString(R.string.settings_cloud_drive_not_signed_in)
                             } else {
-                                try {
-                                    val count = GoogleDriveClient(token).audioFiles().size
-                                    getString(R.string.settings_cloud_drive_summary, count)
+                                // Google's token lasts about an hour. Asking again here is the same
+                                // call that signed in, and it answers silently once he has agreed,
+                                // so the row keeps telling the truth instead of going stale.
+                                val count = try {
+                                    GoogleDriveClient(token).audioFiles().size
                                 } catch (expired: DriveTokenExpired) {
+                                    val renewed = DriveSession.refresh(context, account.id)
+                                    if (renewed == null) -1
+                                    else GoogleDriveClient(renewed.secret).audioFiles().size
+                                }
+                                if (count < 0) {
                                     getString(R.string.settings_cloud_drive_token_expired)
+                                } else {
+                                    getString(R.string.settings_cloud_drive_summary, count)
                                 }
                             }
                         }

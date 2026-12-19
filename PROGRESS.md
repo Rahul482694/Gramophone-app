@@ -32,6 +32,35 @@ name in About), Pixeldrain plays real music from his drive on the emulator, a si
 published on the releases page for him to install, and GoFile's client is written and waits on his
 account id. The exact next step is the last line of "Next" below.
 
+His order for the build he gets, set on 19 December: the lyrics tap fix, then music from every
+cloud drive playing on the main screen, and that APK goes to him; Mega comes after it, then
+listening stats, Last.fm, smart playlists, the duplicate finder and DJ mixing.
+
+## Cloud playback: the drive that went quiet
+
+He said he cannot play any music from the cloud drive at all. Playback from Pixeldrain is proven
+green in the emulator on this build, so the fault is in a path the tour does not walk, and the
+Drive path was broken in a way that matches him exactly:
+
+- **The Drive token was never renewed.** Google's access token lasts about an hour and the app
+  saved it once, at sign-in. An hour later `GoogleDriveClient` threw `DriveTokenExpired`, the
+  library caught it as "this account did not answer" and dropped every Drive song, and any Drive
+  track already queued answered 401 when the player asked for its bytes. Nothing on screen said so.
+  `DriveSession` now renews the token with the same Google call that signs in (silent once he has
+  agreed), `CloudLibrary` renews before it builds the Drive rows, and the settings row renews before
+  it reports the file count.
+- **A GoFile file with no link became a row that could not play.** Its download link is minted per
+  request and is sometimes absent; the row was built with an empty URI, so tapping it did nothing.
+  Such a file is left out of the list now, with a log line naming it.
+- **Each drive now carries its credential to the stream.** `CloudAuth` remembers, per file, what the
+  provider wants: a bearer token for Drive, the account cookie for GoFile, the key for Pixeldrain.
+  `CloudAuthDataSource` (was `DriveAuthDataSource`) sends it, retries once on 401/403 with a renewed
+  credential where the drive can renew one, and passes everything else through untouched. Pixeldrain
+  keeps its proven behaviour: the plain request first, the key only after a refusal, because a public
+  file streams without it.
+- **A new file on a drive appears without a restart.** The library's refresh action reads the drives
+  again with the phone's own files.
+
 ## Done and committed
 
 - **Crossfade.** A second player plays the tail of the outgoing track while the incoming one starts,

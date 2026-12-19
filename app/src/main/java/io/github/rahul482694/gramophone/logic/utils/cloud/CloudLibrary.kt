@@ -16,12 +16,14 @@
  */
 package io.github.rahul482694.gramophone.logic.utils.cloud
 
+import android.content.Context
 import android.content.SharedPreferences
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The drive's music, as rows in the ordinary song list.
@@ -32,86 +34,134 @@ import kotlinx.coroutines.withContext
  * media id, so two accounts holding the same file are two rows that never merge into one, and one
  * account's music can never be read through another's key.
  *
+ * Every row also records the credential the player needs to stream it, because the player only ever
+ * has a URL by the time it asks for bytes. A Drive token that has run out is renewed here, before
+ * the list is built, so an account does not go quiet an hour after it was added.
+ *
  * A drive that fails to answer is left out of the list rather than breaking it: the rest of the
- * library still plays.
+ * library still plays. What each one said is kept in [failure] so a screen can say it out loud
+ * instead of showing an empty drive that looks like a bug.
  */
 object CloudLibrary {
 
     private const val TAG = "CloudLibrary"
 
+    private val failures = ConcurrentHashMap<String, String>()
+
+    /** What this account said the last time the list was built, or null when it answered. */
+    fun failure(accountId: String): String? = failures[accountId]
+
     /** Every drive's audio, one row per file, in account order. */
-    suspend fun songs(prefs: SharedPreferences): List<MediaItem> = withContext(Dispatchers.IO) {
-        val accounts = try {
-            CloudAccounts(prefs).all()
-        } catch (e: Exception) {
-            Log.w(TAG, "could not read the accounts", e)
-            return@withContext emptyList<MediaItem>()
-        }
-        val out = ArrayList<MediaItem>()
-        val seen = HashSet<String>()
-        for (account in accounts) {
-            val items = try {
-                when (account.provider) {
-                    CloudProvider.PIXELDRAIN -> {
-                        val key = account.apiKey.orEmpty()
-                        if (key.isEmpty()) emptyList() else {
-                            val client = PixeldrainClient(key)
-                            client.audioFiles().map { file ->
-                                item(
-                                    account = account,
-                                    file = file,
-                                    url = client.streamUrl(file)
-                                )
-                            }
-                        }
-                    }
-                    CloudProvider.GOOGLE_DRIVE -> {
-                        val token = account.accessToken.orEmpty()
-                        if (token.isEmpty()) emptyList() else {
-                            val client = GoogleDriveClient(token)
-                            client.audioFiles().map { file ->
-                                // The player needs the account's token to stream this file, and it
-                                // only knows the URL, so the token is remembered against the file id.
-                                DriveTokens.remember(file.id, token)
-                                item(
-                                    account = account,
-                                    file = file,
-                                    url = file.directUrl ?: GoogleDriveClient.mediaUrl(file.id)
-                                )
-                            }
-                        }
-                    }
-                    CloudProvider.GOFILE -> {
-                        val id = account.accountId.orEmpty()
-                        val token = account.token.orEmpty()
-                        if (id.isEmpty() || token.isEmpty()) emptyList() else {
-                            val client = GoFileClient(id, token)
-                            val gofile = client.account()
-                            if (gofile == null) emptyList() else {
-                                client.audioFiles(gofile).map { file ->
-                                    item(
-                                        account = account,
-                                        file = file,
-                                        url = file.directUrl ?: ""
+    suspend fun songs(context: Context, prefs: SharedPreferences): List<MediaItem> =
+        withContext(Dispatchers.IO) {
+            failures.clear()
+            val accounts = try {
+                CloudAccounts(prefs).all()
+            } catch (e: Exception) {
+                Log.w(TAG, "could not read the accounts", e)
+                return@withContext emptyList<MediaItem>()
+            }
+            val out = ArrayList<MediaItem>()
+            val seen = HashSet<String>()
+            for (account in accounts) {
+                val items = try {
+                    when (account.provider) {
+                        CloudProvider.PIXELDRAIN -> {
+                            val key = account.apiKey.orEmpty()
+                            if (key.isEmpty()) emptyList() else {
+                                val client = PixeldrainClient(key)
+                                client.audioFiles().mapNotNull { file ->
+                                    val url = client.streamUrl(file)
+                                    CloudAuth.remember(
+                                        CloudProvider.PIXELDRAIN,
+                                        file.id,
+                                        CloudAuth.Credential(CloudAuth.Scheme.BASIC, key, account.id)
                                     )
+                                    item(account = account, file = file, url = url)
+                                }
+                            }
+                        }
+                        CloudProvider.GOOGLE_DRIVE -> driveRows(context, account)
+                        CloudProvider.GOFILE -> {
+                            val id = account.accountId.orEmpty()
+                            val token = account.token.orEmpty()
+                            if (id.isEmpty() || token.isEmpty()) emptyList() else {
+                                val client = GoFileClient(id, token)
+                                val gofile = client.account()
+                                if (gofile == null) emptyList() else {
+                                    client.audioFiles(gofile).mapNotNull { file ->
+                                        // A file with no link cannot be played at all; a row for it
+                                        // would sit in the list and do nothing when tapped.
+                                        val url = file.directUrl.orEmpty()
+                                        if (url.isEmpty()) {
+                                            Log.w(TAG, "${file.name} has no link yet, left out")
+                                            null
+                                        } else {
+                                            CloudAuth.remember(
+                                                CloudProvider.GOFILE,
+                                                file.id,
+                                                CloudAuth.Credential(
+                                                    CloudAuth.Scheme.COOKIE,
+                                                    token,
+                                                    account.id
+                                                )
+                                            )
+                                            item(account = account, file = file, url = url)
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
+                } catch (e: Exception) {
+                    Log.w(TAG, "the ${account.label} account did not answer", e)
+                    failures[account.id] = e.message ?: e.javaClass.simpleName
+                    emptyList()
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "the ${account.label} account did not answer", e)
-                emptyList()
+                for (mediaItem in items) {
+                    if (seen.add(mediaItem.mediaId)) out.add(mediaItem)
+                }
             }
-            for (mediaItem in items) {
-                if (seen.add(mediaItem.mediaId)) out.add(mediaItem)
-            }
+            Log.i(TAG, "the drives hold ${out.size} song(s) across ${accounts.size} account(s)")
+            out
         }
-        Log.i(TAG, "the drives hold ${out.size} song(s) across ${accounts.size} account(s)")
-        out
+
+    /**
+     * Drive's audio, with the account's token renewed first when Google says it has run out.
+     *
+     * Google's token lasts about an hour. Without this the account's songs vanished from the list
+     * and every one of its tracks answered 401, which is the drive looking broken for no reason he
+     * could see.
+     */
+    private fun driveRows(context: Context, account: DriveAccount): List<MediaItem> {
+        var token = account.accessToken.orEmpty()
+        if (token.isEmpty()) {
+            token = DriveSession.refresh(context, account.id)?.secret.orEmpty()
+        }
+        if (token.isEmpty()) {
+            failures[account.id] = "not signed in"
+            return emptyList()
+        }
+        val files = try {
+            GoogleDriveClient(token).audioFiles()
+        } catch (expired: DriveTokenExpired) {
+            val renewed = DriveSession.refresh(context, account.id) ?: throw expired
+            token = renewed.secret
+            GoogleDriveClient(token).audioFiles()
+        }
+        return files.mapNotNull { file ->
+            val url = file.directUrl ?: GoogleDriveClient.mediaUrl(file.id)
+            CloudAuth.remember(
+                CloudProvider.GOOGLE_DRIVE,
+                file.id,
+                CloudAuth.Credential(CloudAuth.Scheme.BEARER, token, account.id)
+            )
+            item(account = account, file = file, url = url)
+        }
     }
 
-    private fun item(account: DriveAccount, file: CloudFile, url: String): MediaItem {
+    private fun item(account: DriveAccount, file: CloudFile, url: String): MediaItem? {
+        if (url.isEmpty()) return null
         val title = file.name.substringBeforeLast('.', file.name)
         return MediaItem.Builder()
             .setUri(url)

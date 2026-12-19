@@ -211,7 +211,7 @@ class LibraryTreeLoader(
                         // The library is the whole library: the phone's own songs, then everything on
                         // the drives he has added, in one list with one count.
                         val local = sortList(app.reader.songListFlow.first(), LibraryAdapterTypes.SONG, Sorter(SongAdapter.MediaItemHelper, null))
-                        val drive = CloudLibrary.songs(prefs).sortedWith(
+                        val drive = CloudLibrary.songs(context, prefs).sortedWith(
                             compareBy(String.CASE_INSENSITIVE_ORDER) { it.mediaMetadata.title?.toString() ?: "" }
                         )
                         queueWithTitle(local + drive, context.getString(R.string.category_songs))
