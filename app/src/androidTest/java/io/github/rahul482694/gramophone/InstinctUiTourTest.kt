@@ -1021,9 +1021,14 @@ class InstinctUiTourTest {
             // nothing about the tap. Move to the next track, which starts from zero, and check that
             // it really is near its start before the tap is judged.
             if ((playbackPositionMs() ?: 0L) > 5_000L) {
-                device.findObject(By.res(ctx.packageName, "sheet_next_song"))?.click()
-                instr.waitForIdleSync()
-                Thread.sleep(1_500)
+                // The sheet's own slider is the reliable way back: the next-track button does
+                // nothing when the queue holds one track, which is what this phase usually has.
+                device.findObject(By.res(ctx.packageName, "slider"))?.let { slider ->
+                    val bounds = slider.visibleBounds
+                    device.click(bounds.left + 8, bounds.centerY())
+                    instr.waitForIdleSync()
+                    Thread.sleep(1_500)
+                }
             }
             record(
                 "the track is near its start before the tap",
