@@ -323,6 +323,16 @@ jobs:
             echo "took the proof track off the drive"
           fi
 
+      # The device log is the only place a crashed tour leaves its reason, and the tour's own
+      # capture lines sit after the step that can fail, so it is taken here instead.
+      - name: Keep the device log even when the tour fails
+        if: always()
+        run: |
+          mkdir -p out
+          adb logcat -d > out/logcat-full.txt || true
+          adb logcat -d | grep -A 60 "FATAL EXCEPTION" > out/crash.txt || true
+          adb logcat -d | grep -iE "ANR in|not responding" | head -20 > out/anr.txt || true
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
