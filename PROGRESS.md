@@ -501,3 +501,20 @@ these are the first ones that come from the database, and that is the path that 
 
 Also of note: the file-filter step failed again on this run ("excluded from the song menu"), the
 intermittent one already recorded above.
+
+### The lyrics work, and the proof is a screenshot (19 December, 5:45 AM)
+
+The bug was one line. LRCLIB answers a track it only has plain words for with `"syncedLyrics": null`,
+and `JSONObject.optString` turns that JSON null into the four letters `null`, which the page drew as
+a lyric line. That is what the acceptance run caught. `LrcLibClient.parse` now asks `isNull` first
+(0cb090ea), and `LrcLibClientTest` pins the four cases: a plain answer, a timed answer, an answer
+with no words, and plain words becoming lines. The unit tests are green in the debug workflow.
+
+Run 50412130947 then proved it on the emulator: the tour plays a real recording tagged as Chet
+Baker's "Tenderly", opens the lyrics page, and the page shows what LRCLIB sent, starting "The
+evening breeze caressed the trees tenderly" - `lyrics-screens/02-lyrics-from-database.png`. The
+lookup went to the network, the words came back, and the page drew them.
+
+One honest note on that run: its audio analysis failed because the second real-music capture was
+empty, so the normaliser comparison had one side only. That is a capture that did not record, not a
+measurement that disagreed, and the same checks were green in the run before.
