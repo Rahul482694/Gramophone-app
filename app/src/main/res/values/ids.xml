@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <item name="genres" type="id" />
+    <item name="dates" type="id" />
+    <item name="songs" type="id" />
+    <item name="albums" type="id" />
+    <item name="artists" type="id" />
+    <item name="folders" type="id" />
+    <item name="detailed_folders" type="id" />
+    <item name="playlists" type="id" />
+    <item name="fade_out_animation" type="id" />
+    <item name="fade_in_animation" type="id" />
     <!-- Each cover in the tag editor carries the same id, so the tour can find one to pick. -->
     <item name="tag_artwork_candidate" type="id" />
 </resources>
