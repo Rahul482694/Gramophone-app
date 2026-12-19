@@ -338,6 +338,10 @@ jobs:
           timeout 60 adb logcat -d | grep -A 60 "FATAL EXCEPTION" > out/crash.txt || true
           timeout 60 adb logcat -d | grep -iE "ANR in|not responding" | head -20 > out/anr.txt || true
           timeout 30 adb shell dumpsys activity processes | grep -iE "ANR|not responding" | head -5 > out/anr-processes.txt || true
+          # Where a dead app's reason actually lives: the crash and ANR records the system keeps.
+          timeout 60 adb shell dumpsys dropbox --print data_app_crash > out/dropbox-crash.txt || true
+          timeout 60 adb shell dumpsys dropbox --print data_app_anr > out/dropbox-anr.txt || true
+          timeout 60 adb shell dumpsys activity exit-info io.github.rahul482694.gramophone.debug > out/exit-info.txt || true
 
       - uses: actions/upload-artifact@v4
         if: always()
