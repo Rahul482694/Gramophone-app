@@ -207,6 +207,10 @@ jobs:
             # Each phase writes its own result file; the app appends, so it starts empty.
             adb shell run-as io.github.rahul482694.gramophone.debug rm -f files/result.txt || true
             { [ "$PHASE" = full ] || [ "$PHASE" = stats ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#statsTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-stats.log || true
+            # Read the log here, while the device is still up: the emulator action shuts it down
+            # when this script ends, so every later adb read came back empty.
+            adb logcat -d -s AndroidRuntime:E ActivityManager:I ActivityTaskManager:I > out/logcat-stats.txt || true
+            adb shell dumpsys dropbox --print data_app_crash > out/dropbox-crash.txt || true
             adb pull /data/data/io.github.rahul482694.gramophone.debug/files/result.txt out/result-stats.txt || true
             adb shell pkill -INT screenrecord || true
             sleep 5
