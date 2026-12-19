@@ -346,6 +346,12 @@
             android:name=".ui.fragments.settings.CloudFilesActivity"
             android:exported="false" />
 
+        <!-- Listening stats was added without a line here, so tapping its row in Settings threw
+             ActivityNotFoundException and took the app down. -->
+        <activity
+            android:name=".ui.fragments.settings.ListeningStatsActivity"
+            android:exported="false" />
+
         <activity
             android:name=".ui.fragments.settings.ScrobblingActivity"
             android:exported="false" />
