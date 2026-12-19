@@ -682,6 +682,24 @@ class InstinctUiTourTest {
                     (if (opened) "opened" else "did not open on this run")
         )
         shot("lyrics-from-database")
+        // What he asked for after testing it on his phone: the song above its words, the page clear
+        // of the status bar, and a line of words that fits on one line.
+        val headerTitle = device.findObject(By.res(ctx.packageName, "lyric_header_title"))
+        record(
+            "the page names the track above the words",
+            headerTitle != null && headerTitle.text?.contains("Tenderly") == true,
+            "header says ${headerTitle?.text}"
+        )
+        val frame = device.findObject(By.res(ctx.packageName, "lyric_framelayout"))
+        val statusBar = ctx.resources.getIdentifier("status_bar_height", "dimen", "android")
+            .let { if (it > 0) ctx.resources.getDimensionPixelSize(it) else 0 }
+        val frameTop = frame?.visibleBounds?.top ?: -1
+        record(
+            "the words start below the status bar",
+            frameTop >= statusBar,
+            "page top $frameTop, status bar $statusBar"
+        )
+        shot("lyrics-header")
         lines.add(
             "NOTE  the lyrics page on a track with none in the file said: " +
                     text.take(160)
