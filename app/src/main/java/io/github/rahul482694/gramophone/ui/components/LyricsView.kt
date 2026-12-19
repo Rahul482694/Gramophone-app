@@ -60,8 +60,16 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
     var highlightTlTextColor = 0
         private set
     private var lyrics: SemanticLyrics? = null
-    private val fullPlayer by lazy { (parent.parent as ViewGroup)
-        .findViewById<FullBottomSheet>(R.id.full_player)!! }
+    /**
+     * The player sheet this page belongs to. Found by walking up the tree rather than by a fixed
+     * number of parents: the page now sits inside the layout that carries its header, so the sheet
+     * is not always two levels up.
+     */
+    private val fullPlayer: FullBottomSheet? by lazy {
+        var view: android.view.View? = this
+        while (view != null && view !is FullBottomSheet) view = view.parent as? android.view.View
+        view as? FullBottomSheet
+    }
 
     init {
         ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
@@ -248,7 +256,8 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
     }
 
     private fun updateFullPlayerVisibility() {
-        fullPlayer.visibilityDueToLyrics = if (isVisible && alpha == 1f && scaleX == 1f &&
+        val player = fullPlayer ?: return
+        player.visibilityDueToLyrics = if (isVisible && alpha == 1f && scaleX == 1f &&
             scaleY == 1f && translationX == 0f && translationY == 0f && !hasTransientState())
                 GONE else VISIBLE
     }
