@@ -511,6 +511,19 @@ class InstinctUiTourTest {
     /**
      * The listening stats screen on its own, so it can be proved without walking the whole tour.
      */
+    /**
+     * Beat mixing on its own: two tracks at the same tempo, mixed with beat mixing on, captured
+     * across the handover so the onsets in the mix can be measured instead of guessed.
+     */
+    @Test
+    fun beatMixTour() {
+        try {
+            runBeatMixDemo()
+        } finally {
+            flush()
+        }
+    }
+
     @Test
     fun statsTour() {
         try {
@@ -527,6 +540,41 @@ class InstinctUiTourTest {
      * first, so a twelve second tone counts after six. The numbers on the screen are then checked
      * against what was just played rather than against a screenshot.
      */
+    private fun runBeatMixDemo() {
+        // Two tracks at one tempo, long enough that the fade lands well inside the capture. The
+        // click in each is what the analysis finds; the tone underneath is what the ear would hear.
+        val a = existingTone("Instinct Mix A") ?: writeTone("Instinct Mix A", 220.0, 30, 120)
+        val b = existingTone("Instinct Mix B") ?: writeTone("Instinct Mix B", 330.0, 30, 120)
+        Thread.sleep(2_000)
+        record("two tracks at one tempo are in the library", a.isNotEmpty() && b.isNotEmpty())
+        // Set the way a listener sets it: the crossfade on, six seconds, and beat mixing on.
+        prefs().edit()
+            .putBoolean("crossfade_enabled", true)
+            .putInt("crossfade_duration", 6)
+            .putBoolean("beat_mixing_enabled", true)
+            .apply()
+        launchApp()
+        device.wait(Until.hasObject(By.textContains("Instinct Mix")), 20_000)
+        tapText("Songs", 5_000)
+        val capture = File(ctx.cacheDir, "beat-mix-capture.wav")
+        AudioCapture.start(capture, 44100)
+        // The list is sorted, so A's row is followed by B: playing A queues the track that the
+        // transition has to mix into.
+        val started = tapRow("Instinct Mix A")
+        record("the first of the two tracks plays", started)
+        waitForCapture(2.0)
+        // The fade starts six seconds before the end of a thirty second track, so the capture is
+        // taken from well before it to well after it.
+        waitForCapture(34.0)
+        AudioCapture.stop()
+        record(
+            "the mix was captured",
+            AudioCapture.blockCount > 0,
+            "${AudioCapture.blockCount} blocks, ${AudioCapture.positionSeconds}s"
+        )
+        shot("beat-mix-after")
+    }
+
     private fun runStatsDemo() {
         // The tone the stats walk plays is written by prepareLibrary, which only the full tour used
         // to call: a stats-only run looked for a song nothing had created yet and reported "no song
