@@ -518,3 +518,31 @@ lookup went to the network, the words came back, and the page drew them.
 One honest note on that run: its audio analysis failed because the second real-music capture was
 empty, so the normaliser comparison had one side only. That is a capture that did not record, not a
 measurement that disagreed, and the same checks were green in the run before.
+
+## AutoEQ, planned rather than started (19 December, early morning)
+
+The data is simple and public, which is why this one can be done honestly rather than from memory.
+AutoEQ publishes, per headphone, a parametric profile at
+`https://github.com/jaakkopasanen/AutoEq/blob/master/results/<source>/<form>/<Headphone>/<Headphone>%20ParametricEQ.txt`,
+and the file is a preamp plus up to ten biquads:
+
+    Preamp: -6.1 dB
+    Filter 1: ON LSC Fc 105 Hz Gain 6.4 dB Q 0.70
+    Filter 2: ON PK Fc 8800 Hz Gain 5.1 dB Q 1.42
+    ...
+
+`LSC` is a low shelf, `PK` a peaking filter, `HSC` a high shelf; `Fc` is Hz, `Gain` dB, `Q` the
+quality factor. The same directory carries a README with the profile as a table, which is what a
+person would read.
+
+The shape of the work:
+1. A `ParametricEq` value type: preamp plus filters, parsed from that text, with a unit test against a
+   real profile's numbers (the Sennheiser HD 650 one above is the fixture).
+2. Biquads in the app's audio chain, next to the normaliser and ReplayGain, off by default and after
+   them, so the existing behaviour is untouched when the feature is unused.
+3. A profile picker: search the AutoEQ index by name, download one profile, keep it on the phone,
+   and show which one is active in Audio settings. No account, no key.
+4. The tour: apply a profile on the emulator, capture with and without it, and measure that the
+   spectral balance actually moved - the same instrument the normaliser proof uses.
+
+Not started: it is a batch of its own and main wants the next piece confirmed first.
