@@ -30,6 +30,7 @@ import androidx.preference.PreferenceManager
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import kotlinx.coroutines.flow.first
 import io.github.rahul482694.gramophone.logic.GramophoneApplication
@@ -457,9 +458,84 @@ class InstinctUiTourTest {
             runFilterDemo(toneAPath)
             runAutoEqDemo()
             runRealMusicNormalisation()
+            runTagFixDemo()
         } finally {
             result.appendText(lines.joinToString("\n") + "\n")
         }
+    }
+
+    /**
+     * Fixing a file's tags and cover from the app's own screen, which writes them into the file.
+     *
+     * What the screen did is recorded here; whether the file really changed is decided on the runner
+     * by reading the pulled file with ffprobe, not by anything the app says about itself.
+     */
+    private fun runTagFixDemo() {
+        launchApp()
+        val song = device.wait(Until.findObject(By.textContains("Instinct Fixable")), 25_000)
+        if (song == null) {
+            record("the file to fix is in the library", false, "Instinct Fixable was not in the list")
+            return
+        }
+        record("the file to fix is in the library", true)
+        song.longClick()
+        instr.waitForIdleSync()
+        Thread.sleep(700)
+        var opened = tapText("Fix tags and artwork", 2_000)
+        if (!opened) {
+            val buttons = device.findObjects(By.res(ctx.packageName, "more"))
+            val target = buttons.minByOrNull {
+                kotlin.math.abs(it.visibleBounds.centerY() - song.visibleBounds.centerY())
+            }
+            if (target != null) {
+                target.click()
+                instr.waitForIdleSync()
+                Thread.sleep(700)
+            }
+            opened = tapText("Fix tags and artwork", 3_000)
+        }
+        record("opened the tag editor", opened)
+        if (!opened) return
+        shot("tag-editor")
+        val titleField = device.wait(Until.findObject(By.res(ctx.packageName, "tag_title")), 5_000)
+        record(
+            "the editor shows the file's own tags",
+            titleField?.text?.contains("Instinct Fixable") == true,
+            "the title field says ${titleField?.text}"
+        )
+        titleField?.let {
+            it.text = "After Edit"
+            instr.waitForIdleSync()
+        }
+        device.findObject(By.res(ctx.packageName, "tag_artist"))?.let {
+            it.text = "Test Artist"
+            instr.waitForIdleSync()
+        }
+        device.findObject(By.res(ctx.packageName, "tag_album"))?.let {
+            it.text = "Test Album"
+            instr.waitForIdleSync()
+        }
+        record("typed the new tags", true, "title After Edit, artist Test Artist, album Test Album")
+        tapText("Find artwork", 5_000)
+        var candidate: UiObject2? = null
+        val deadline = System.currentTimeMillis() + 25_000
+        while (System.currentTimeMillis() < deadline) {
+            candidate = device.findObject(By.res(ctx.packageName, "tag_artwork_candidate"))
+            if (candidate != null) break
+            Thread.sleep(500)
+        }
+        record("found a cover to write", candidate != null)
+        candidate?.click()
+        instr.waitForIdleSync()
+        Thread.sleep(800)
+        shot("tag-editor-artwork")
+        val saved = tapText("Save", 5_000)
+        record("pressed save", saved)
+        Thread.sleep(3_000)
+        record(
+            "the editor closed after saving",
+            device.findObject(By.res(ctx.packageName, "tag_title")) == null
+        )
     }
 
     // ---------------------------------------------------------------- run 5: the cloud drive alone

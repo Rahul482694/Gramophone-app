@@ -803,3 +803,20 @@ step (open the song menu, Fix tags and artwork, type a title and artist, find ar
 save), the `adb shell appops set <pkg> MANAGE_EXTERNAL_STORAGE allow` in the workflow before the
 tour, and the runner-side read-back with `ffprobe` on the pulled file (the tags typed, and an
 attached picture stream). Then one release for the batch.
+
+### The acceptance run for the tag editor (19 December, 12:26 PM)
+
+The tour gained `runTagFixDemo`: it opens the song menu on a file whose tags are known
+(`instinct-fixable.mp3`, made in the workflow from the tagged clip with title "Instinct Fixable",
+artist "Before Edit"), opens Fix tags and artwork, checks the editor is showing the file's own
+values, types "After Edit" / "Test Artist" / "Test Album", presses Find artwork, picks the first
+cover, saves, and records whether the dialog closed (it only closes when the file was written).
+
+The workflow now grants all-files access to the debug build with
+`adb shell appops set ... MANAGE_EXTERNAL_STORAGE allow` before the tour, pushes that file, pulls it
+back afterwards, and a new step reads it with `ffprobe` on the runner: the title, artist and album
+in the file must be the ones typed, and there must be an attached picture stream. That step fails
+the run when they are not, and it is the only thing that counts as proof - not what the app says.
+
+Two faults on the way, both fixed: the apostrophe in a new string had to be escaped the way the
+resource compiler wants (`\'`, not `&#39;`), which broke resource merging in debug run 50456348726.

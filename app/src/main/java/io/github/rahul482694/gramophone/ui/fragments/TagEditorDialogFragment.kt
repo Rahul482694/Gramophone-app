@@ -149,6 +149,7 @@ class TagEditorDialogFragment : DialogFragment() {
                 }
                 image.scaleType = ImageView.ScaleType.CENTER_CROP
                 image.contentDescription = candidate.album
+                image.id = R.id.tag_artwork_candidate
                 image.setOnClickListener { pick(candidate, image) }
                 row.addView(image)
                 scope.launch {

@@ -57,6 +57,11 @@ jobs:
             -codec:a libmp3lame -b:a 64k -ac 1 -ar 44100 \
             -metadata artist="Chet Baker" -metadata title="Tenderly" \
             real-music/Tenderly.mp3
+          # A file whose tags are known before the tour touches it, so the read-back on the runner
+          # can tell his correction from what was there already.
+          ffmpeg -hide_banner -loglevel error -y -i real-music/Tenderly.mp3 -codec copy \
+            -metadata title="Instinct Fixable" -metadata artist="Before Edit" \
+            -metadata album="Before Album" real-music/instinct-fixable.mp3
           rm -f real-music/quiet.flac real-music/loud.flac
           for f in real-music/*.mp3; do
             printf '%s ' "$f"
@@ -148,6 +153,10 @@ jobs:
             adb push real-music/instinct-quiet.mp3 /sdcard/Music/InstinctTest/ || true
             adb push real-music/instinct-loud.mp3 /sdcard/Music/InstinctTest/ || true
             adb push real-music/Tenderly.mp3 /sdcard/Music/InstinctTest/ || true
+            adb push real-music/instinct-fixable.mp3 /sdcard/Music/InstinctTest/ || true
+            # Writing a fixed tag into a file needs all-files access on Android 11 and later, which
+            # is what the app asks him for on the tag screen.
+            adb shell appops set io.github.rahul482694.gramophone.debug MANAGE_EXTERNAL_STORAGE allow || true
             timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#screenshotTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-screens.log || true
             nohup adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 180 /sdcard/tour.mp4 >/dev/null 2>&1 &
             adb shell date +%s | sed 's/$/000/' > out-recording-start.txt
@@ -161,6 +170,8 @@ jobs:
             adb pull /data/data/io.github.rahul482694.gramophone.debug/files/screens out/screens || true
             adb pull /data/data/io.github.rahul482694.gramophone.debug/files/result.txt out/ || true
             for w in crossfade-capture capture-normalisation-off capture-normalisation-on real-normalisation-off real-normalisation-on real-autoeq-off real-autoeq-on cloud-playback; do adb pull /data/data/io.github.rahul482694.gramophone.debug/cache/$w.wav out/ || true; done
+            # The file the tour fixed, pulled off the device so the runner can read it itself.
+            adb pull /sdcard/Music/InstinctTest/instinct-fixable.mp3 out/instinct-fixable.mp3 || true
             nohup adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 120 /sdcard/filter.mp4 >/dev/null 2>&1 &
             adb shell date +%s | sed 's/$/000/' > out-filter-recording-start.txt
             sleep 2
@@ -253,6 +264,28 @@ jobs:
             echo "the real music captures were not pulled"; failed=1
           fi
           echo "audio checks failed: $failed"
+          exit $failed
+
+      # What the tag screen did is not evidence; this is. A different program reads the file that
+      # came off the device and says what is in it.
+      - name: Read the edited file back from disk
+        run: |
+          set -o pipefail
+          f=out/instinct-fixable.mp3
+          if [ ! -f "$f" ]; then
+            echo "FAIL: the edited file was not pulled off the device"
+            exit 1
+          fi
+          echo "tags in the file, as ffprobe reads them:"
+          ffprobe -v error -show_entries format_tags=title,artist,album -of default=nw=1 "$f" | tee out/tag-readback.txt
+          echo "attached pictures:"
+          ffprobe -v error -select_streams v -show_entries stream=codec_name,width,height -of csv=p=0 "$f" | tee out/tag-artwork.txt || true
+          failed=0
+          grep -qx "title=After Edit" out/tag-readback.txt || { echo "FAIL: the title in the file is not the one typed"; failed=1; }
+          grep -qx "artist=Test Artist" out/tag-readback.txt || { echo "FAIL: the artist in the file is not the one typed"; failed=1; }
+          grep -qx "album=Test Album" out/tag-readback.txt || { echo "FAIL: the album in the file is not the one typed"; failed=1; }
+          grep -qE "^(mjpeg|png)," out/tag-artwork.txt || { echo "FAIL: no cover was written into the file"; failed=1; }
+          if [ "$failed" -eq 0 ]; then echo "the file itself carries the correction: PASS"; fi
           exit $failed
 
       # The proof track exists only for this run; leaving it would spend his storage for nothing.
