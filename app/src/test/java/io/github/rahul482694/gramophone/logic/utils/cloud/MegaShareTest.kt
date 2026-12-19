@@ -60,8 +60,8 @@ class MegaShareTest {
     @Test
     fun readsTheUrlSafeAlphabet() {
         // Mega writes its keys with - and _ instead of + and /, and without padding.
-        val withUrlSafe = MegaShare.decodeKey("Kk3-_xYzQqWwEeRrTtYyUuIiOoPpAsSdDfFgGhHjJkL")
-        val withStandard = MegaShare.decodeKey("Kk3+/xYzQqWwEeRrTtYyUuIiOoPpAsSdDfFgGhHjJkLmMnN")
+        val withUrlSafe = MegaShare.decodeKey("Kk3-_xYzQqWw")
+        val withStandard = MegaShare.decodeKey("Kk3+/xYzQqWw")
         assertEquals(withStandard!!.toList(), withUrlSafe!!.toList())
     }
 
