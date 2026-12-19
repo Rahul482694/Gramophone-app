@@ -1447,6 +1447,14 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="scrobble_bad_token">ListenBrainz did not accept that token. Copy it again from your ListenBrainz settings page.</string>
     <string name="scrobble_check_failed">Could not reach ListenBrainz: %1$s</string>
     <string name="scrobble_disconnected">Disconnected. Nothing more will be sent.</string>
+    <string name="settings_duplicates">Duplicates</string>
+    <string name="settings_duplicates_summary">Songs that are in the library more than once</string>
+    <string name="duplicates_reading">Reading the library…</string>
+    <string name="duplicates_none">No song is in the library twice.</string>
+    <string name="duplicates_found">%1$d songs are in the library more than once, with %2$s of extra copies.</string>
+    <string name="duplicates_group_line">%1$d files · %2$s of extra copies · %3$s</string>
+    <string name="duplicates_same_recording">the same recording</string>
+    <string name="duplicates_different_files">different files of the same song</string>
     <string name="scrobble_lastfm_note">Last.fm is not connected here: Last.fm now asks for a paid Pro subscription before it will issue an API key, so this app cannot scrobble to it, and ListenBrainz does not pass listens on to Last.fm.</string>
     <string name="stats_hours_minutes">%1$d h %2$d min</string>
     <string name="stats_minutes">%1$d min</string>

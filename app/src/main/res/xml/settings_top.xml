@@ -84,6 +84,13 @@
         android:title="@string/settings_scrobbling" />
 
     <Preference
+        android:icon="@drawable/ic_folder"
+        android:key="duplicates"
+        android:layout="@layout/preference_basic"
+        android:summary="@string/settings_duplicates_summary"
+        android:title="@string/settings_duplicates" />
+
+    <Preference
         android:icon="@drawable/ic_experiment"
         android:key="experimental"
         android:layout="@layout/preference_basic"

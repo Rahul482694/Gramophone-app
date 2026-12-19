@@ -351,6 +351,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.fragments.settings.DuplicatesActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.fragments.settings.OssLicensesSettingsActivity"
             android:exported="false" />
 

@@ -69,6 +69,10 @@ class MainSettingsFragment : BasePreferenceFragment() {
             "scrobbling" -> {
                 startActivity(ScrobblingActivity::class.java)
             }
+
+            "duplicates" -> {
+                startActivity(DuplicatesActivity::class.java)
+            }
         }
         return super.onPreferenceTreeClick(preference)
     }
