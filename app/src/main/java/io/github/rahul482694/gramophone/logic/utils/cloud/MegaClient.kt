@@ -22,6 +22,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.util.concurrent.atomic.AtomicInteger
 
 /** One thing in the account's drive: a folder or a file, with the name Mega encrypted. */
@@ -103,10 +104,11 @@ class MegaClient(
     private val sequence = AtomicInteger(0)
     private var session: MegaSession? = null
 
-    private fun request(payload: String, sid: String? = null): String {
+    private fun request(payload: String, sid: String? = null, extraQuery: String = ""): String {
         val id = sequence.incrementAndGet()
         val suffix = if (sid.isNullOrEmpty()) "" else "&sid=$sid"
-        val connection = URL("$baseUrl/cs?id=$id$suffix").openConnection() as HttpURLConnection
+        val connection =
+            URL("$baseUrl/cs?id=$id$suffix$extraQuery").openConnection() as HttpURLConnection
         connection.connectTimeout = connectTimeoutMs
         connection.readTimeout = readTimeoutMs
         connection.requestMethod = "POST"
@@ -134,10 +136,11 @@ class MegaClient(
         val payload = JSONArray().put(
             JSONObject()
                 .put("a", "us")
-                .put("user", email)
                 .put("uh", MegaCrypto.base64(passwordKey))
         ).toString()
-        val answer = request(payload)
+        // Mega wants the account's address as the `n` parameter of the sign-in request, not in the
+        // body: without it the API refuses the call outright instead of answering it.
+        val answer = request(payload, extraQuery = "&n=" + URLEncoder.encode(email, "UTF-8"))
         val object0 = runCatching { JSONArray(answer).getJSONObject(0) }.getOrNull()
             ?: throw IOException("mega did not answer the sign-in")
         val sid = object0.optString("tsid")
