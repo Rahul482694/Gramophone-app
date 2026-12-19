@@ -693,3 +693,27 @@ and sends `KEYCODE_MEDIA_PLAY` when it is not (cd1026e0). Not yet proven by a ru
 was pushed with `[skip ci]` and the empty follow-up commit did not trigger the emulator workflow,
 so a dispatch on 63692127 is running it now. Until that comes back, treat the normaliser comparison
 as unmeasured and the AutoEQ numbers as those of run 50438380226.
+
+## The captures are real now, and what the normaliser actually did (19 December, 12:00 PM)
+
+Run 50450936029 on 63692127: every capture came back with audio (the four real-music ones
+1,121,462 to 2,328,272 bytes, none clipped), no `FATAL EXCEPTION`, and AutoEQ passed again on a
+second, independent pair of captures: bass against low mid +3.08 dB, treble against low mid
++4.90 dB, 0 clipped. That is the same result as run 50438380226 within a decibel, on a different
+take of the recording.
+
+The normaliser check still fails, and it is the check, not the normaliser. Measured straight from
+the two WAVs, second by second:
+
+    off  mean -24.7 dBFS RMS over 26 s, peak -9.8 dBFS
+    on   mean -19.5 dBFS RMS over 26 s, peak -4.2 dBFS
+
+So with normalisation on, that quiet recording is played 5.2 dB louder, which is the normaliser
+doing its job inside its +6 dB limit. The check does not see that because it looks for a step
+between two tracks: it assumes "Instinct Real Quiet" is followed in the queue by "Instinct Real
+Loud", and both captures are one continuous quiet recording. The biggest step it can find is 1.65 dB
+of ordinary musical variation, so its verdict says nothing about the feature either way.
+
+The fix is to measure the feature directly: the same quiet track captured with the normaliser off
+and on (it must come up by at least 3 dB), and the same loud track captured the same way (it must
+come down), each track tapped by name instead of relying on what the queue plays next. Not done yet.
