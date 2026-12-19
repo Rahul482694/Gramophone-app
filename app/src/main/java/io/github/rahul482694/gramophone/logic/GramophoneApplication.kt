@@ -150,6 +150,9 @@ class GramophoneApplication : Application(), SingletonImageLoader.Factory,
         super.onCreate()
         // disk read and write on first launch, but unavoidable as threads would race setDefaultNightMode
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        // The headphone correction has to be in force from the first note after a restart, not only
+        // after the settings screen is opened.
+        io.github.rahul482694.gramophone.logic.utils.AutoEq.load(prefs)
         val themeMode = prefs.getString("theme_mode", "0")
         if (BuildConfig.DEBUG && !isColorOS()) {
             // Use StrictMode to find antipattern issues
