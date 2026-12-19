@@ -10,7 +10,7 @@ on:
         description: "full runs the whole tour; cloud, lyrics, filter, feature or screens runs only that part, with the compile and the launch"
         type: choice
         default: full
-        options: [full, cloud, lyrics, filter, feature, screens]
+        options: [full, cloud, lyrics, filter, feature, screens, stats]
 
 jobs:
   # The fork: the build that has the new features.
@@ -190,6 +190,8 @@ jobs:
             (adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 180 /sdcard/lyrics.mp4 >/dev/null 2>&1 &) || true
             sleep 2
             { [ "$PHASE" = full ] || [ "$PHASE" = lyrics ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#lyricsTrackChangeTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-lyrics.log || true
+            { [ "$PHASE" = full ] || [ "$PHASE" = stats ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#statsTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-stats.log || true
+            adb pull /data/data/io.github.rahul482694.gramophone.debug/files/result.txt out/result-stats.txt || true
             adb shell pkill -INT screenrecord || true
             sleep 5
             adb pull /sdcard/lyrics.mp4 out/lyrics-recording.mp4 || true

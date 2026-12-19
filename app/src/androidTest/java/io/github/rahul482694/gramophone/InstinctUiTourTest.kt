@@ -467,6 +467,18 @@ class InstinctUiTourTest {
     }
 
     /**
+     * The listening stats screen on its own, so it can be proved without walking the whole tour.
+     */
+    @Test
+    fun statsTour() {
+        try {
+            runStatsDemo()
+        } finally {
+            result.appendText(lines.joinToString("\n") + "\n")
+        }
+    }
+
+    /**
      * What he has listened to, read off the screen he would read it off.
      *
      * The player records a play once it has heard half the track or four minutes, whichever comes
