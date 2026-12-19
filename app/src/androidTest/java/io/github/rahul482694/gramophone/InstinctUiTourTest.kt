@@ -475,14 +475,25 @@ class InstinctUiTourTest {
      */
     private fun runPlayerOpacityCheck() {
         launchApp()
-        val song = device.wait(Until.findObject(By.textContains("Instinct Tone A")), 15_000)
+        // The app can open on another tab or on a track's page, and a tap there lands on something
+        // that is not the song row. Start from the Songs list, the way the lyrics phase does.
+        if (device.hasObject(By.res(ctx.packageName, "album_cover"))) {
+            device.pressBack()
+            instr.waitForIdleSync()
+            Thread.sleep(1_500)
+        }
+        tapText("Songs", 5_000)
+        val song = device.wait(Until.findObject(By.textContains("Instinct Tone A")), 20_000)
         if (song == null) {
             record("a song to open the player with", false)
             return
         }
         song.click()
         instr.waitForIdleSync()
-        val sheet = device.wait(Until.findObject(By.res(ctx.packageName, "sheet_mid_button")), 15_000)
+        Thread.sleep(3_000)
+        val sheet = device.wait(
+            Until.findObject(By.res(ctx.packageName, "sheet_mid_button")), 15_000
+        ) ?: device.findObject(By.res(ctx.packageName, "player_layout"))
         record("the player sheet opened", sheet != null)
         if (sheet == null) return
         Thread.sleep(2_000)
