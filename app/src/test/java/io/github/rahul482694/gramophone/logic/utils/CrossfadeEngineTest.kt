@@ -181,10 +181,12 @@ class CrossfadeEngineTest {
                 for (position in listOf(24_013L, 24_500L, 24_999L, 25_480L)) {
                     val skip = engine.beatMixSkipMs(position, outgoingFirst, incomingFirst, interval)
                     assertTrue(skip in 0..interval.toLong())
-                    // The ending song's next beat after the fade point, and the incoming song's
-                    // next beat after its own start, must be the same instant.
-                    val outgoingNext = nextBeat(outgoingFirst, position, interval)
-                    val incomingNext = nextBeat(incomingFirst, skip, interval)
+                    // The two songs are on one clock at the fade: the ending song's position is
+                    // that clock's zero, and so is the incoming song's starting point. Its next beat
+                    // after the fade point and the ending song's next beat have to be the same
+                    // moment on it.
+                    val outgoingNext = nextBeat(outgoingFirst, position, interval) - position
+                    val incomingNext = nextBeat(incomingFirst, skip, interval) - skip
                     val gap = Math.abs(outgoingNext - incomingNext) % interval
                     assertTrue(
                         "beats do not line up: gap $gap ms for position $position, " +
