@@ -46,6 +46,7 @@ import io.github.rahul482694.gramophone.logic.utils.cloud.DriveAccount
 import io.github.rahul482694.gramophone.BuildConfig
 import io.github.rahul482694.gramophone.logic.utils.cloud.DriveSignIn
 import io.github.rahul482694.gramophone.logic.utils.cloud.DriveSession
+import io.github.rahul482694.gramophone.logic.utils.cloud.MegaClient
 import io.github.rahul482694.gramophone.logic.utils.cloud.DriveTokenExpired
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoFileClient
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoogleDriveClient
@@ -147,12 +148,17 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
         // A Drive account has no key to type: it is a Google account, signed in with Google's own
         // sign-in, and the tokens that produces are what the account keeps.
         CloudProvider.GOOGLE_DRIVE -> emptyList()
+        CloudProvider.MEGA -> listOf(
+            DriveAccount.KEY_EMAIL to R.string.settings_mega_email,
+            DriveAccount.KEY_PASSWORD to R.string.settings_mega_password
+        )
     }
 
     private fun providerName(provider: CloudProvider): String = when (provider) {
         CloudProvider.PIXELDRAIN -> "Pixeldrain"
         CloudProvider.GOFILE -> "GoFile"
         CloudProvider.GOOGLE_DRIVE -> "Google Drive"
+        CloudProvider.MEGA -> "Mega"
     }
 
     private fun chooseProvider() {
@@ -426,6 +432,20 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
                                     getString(R.string.settings_cloud_drive_token_expired)
                                 } else {
                                     getString(R.string.settings_cloud_drive_summary, count)
+                                }
+                            }
+                        }
+                        CloudProvider.MEGA -> {
+                            val email = account.email.orEmpty()
+                            val password = account.password.orEmpty()
+                            if (email.isEmpty() || password.isEmpty()) {
+                                getString(R.string.settings_gofile_no_credentials)
+                            } else {
+                                try {
+                                    val count = MegaClient(email, password).audioFiles().size
+                                    getString(R.string.settings_cloud_drive_summary, count)
+                                } catch (e: Exception) {
+                                    e.message ?: e.javaClass.simpleName
                                 }
                             }
                         }
