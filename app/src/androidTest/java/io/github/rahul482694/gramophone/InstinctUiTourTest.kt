@@ -164,6 +164,28 @@ class InstinctUiTourTest {
         device.wait(Until.hasObject(By.pkg(ctx.packageName).depth(0)), 15_000)
     }
 
+    /**
+     * Taps a row in a scrolling list, scrolling to it first. The settings list is longer than the
+     * screen now, and a row below the fold is simply not there for [tapText]: the smart playlists
+     * row sits at the bottom and was never found, which read as the row being missing.
+     */
+    private fun tapRow(text: String, timeoutMs: Long = 5_000): Boolean {
+        var obj = device.wait(Until.findObject(By.textContains(text)), 1_500)
+        var tries = 0
+        while (obj == null && tries < 5) {
+            tries++
+            device.swipe(540, 1_500, 540, 700, 20)
+            instr.waitForIdleSync()
+            Thread.sleep(700)
+            obj = device.wait(Until.findObject(By.textContains(text)), 1_500)
+        }
+        if (obj == null) return false
+        obj.click()
+        instr.waitForIdleSync()
+        Thread.sleep(400)
+        return true
+    }
+
     private fun tapText(text: String, timeoutMs: Long = 5_000): Boolean {
         val obj = device.wait(Until.findObject(By.textContains(text)), timeoutMs)
         return if (obj != null) {
@@ -554,7 +576,7 @@ class InstinctUiTourTest {
         )
         Thread.sleep(2_000)
         record("opened the settings list", device.hasObject(By.textContains("Listening stats")))
-        record("opened the listening stats screen", tapText("Listening stats", 5_000))
+        record("opened the listening stats screen", tapRow("Listening stats"))
         Thread.sleep(2_000)
         shot("listening-stats")
         var hours = device.wait(Until.findObject(By.res(ctx.packageName, "stats_hours")), 10_000)
@@ -595,7 +617,7 @@ class InstinctUiTourTest {
         device.pressBack()
         instr.waitForIdleSync()
         Thread.sleep(1_500)
-        record("the duplicates row is in the settings list", tapText("Duplicates", 5_000))
+        record("the duplicates row is in the settings list", tapRow("Duplicates"))
         Thread.sleep(2_500)
         shot("duplicates")
         val duplicatesSummary = device
@@ -608,7 +630,7 @@ class InstinctUiTourTest {
         device.pressBack()
         instr.waitForIdleSync()
         Thread.sleep(1_500)
-        record("the scrobbling row is in the settings list", tapText("Scrobbling", 5_000))
+        record("the scrobbling row is in the settings list", tapRow("Scrobbling"))
         Thread.sleep(2_000)
         shot("scrobbling")
         val scrobbleStatus = device
@@ -625,7 +647,7 @@ class InstinctUiTourTest {
         device.pressBack()
         instr.waitForIdleSync()
         Thread.sleep(1_500)
-        record("the smart playlists row is in the settings list", tapText("Smart playlists", 5_000))
+        record("the smart playlists row is in the settings list", tapRow("Smart playlists"))
         Thread.sleep(2_500)
         shot("smart-playlists")
         val smartSummary = device

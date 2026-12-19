@@ -191,10 +191,10 @@ jobs:
             # Each phase writes its own result file; the app appends, so it starts empty.
             adb shell run-as io.github.rahul482694.gramophone.debug rm -f files/result.txt || true
             { [ "$PHASE" = full ] || [ "$PHASE" = filter ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#filterTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-filter.log || true
+            adb pull /data/data/io.github.rahul482694.gramophone.debug/files/result.txt out/result-filter.txt || true
             adb shell pkill -INT screenrecord || true
             sleep 5
             adb pull /sdcard/filter.mp4 out/filter-recording.mp4 || true
-            adb pull /data/data/io.github.rahul482694.gramophone.debug/files/result.txt out/result-filter.txt || true
             echo "===== filter tour ====="
             cat out/result-filter.txt || true
             # The lyrics page with the track changing under it, which is what he hit on his phone.
@@ -204,6 +204,7 @@ jobs:
             # Each phase writes its own result file; the app appends, so it starts empty.
             adb shell run-as io.github.rahul482694.gramophone.debug rm -f files/result.txt || true
             { [ "$PHASE" = full ] || [ "$PHASE" = lyrics ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#lyricsTrackChangeTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-lyrics.log || true
+            adb pull /data/data/io.github.rahul482694.gramophone.debug/files/result.txt out/result-lyrics.txt || true
             # Each phase writes its own result file; the app appends, so it starts empty.
             adb shell run-as io.github.rahul482694.gramophone.debug rm -f files/result.txt || true
             { [ "$PHASE" = full ] || [ "$PHASE" = stats ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#statsTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-stats.log || true
@@ -215,7 +216,6 @@ jobs:
             adb shell pkill -INT screenrecord || true
             sleep 5
             adb pull /sdcard/lyrics.mp4 out/lyrics-recording.mp4 || true
-            adb pull /data/data/io.github.rahul482694.gramophone.debug/files/result.txt out/result-lyrics.txt || true
             adb pull /data/data/io.github.rahul482694.gramophone.debug/files/screens out/lyrics-screens || true
             echo "===== lyrics tour ====="
             cat out/result-lyrics.txt || true
