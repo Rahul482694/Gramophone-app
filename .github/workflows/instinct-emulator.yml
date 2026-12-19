@@ -87,6 +87,9 @@ jobs:
       # "hotlinking"), which is what killed the two tracks uploaded for the first proof. So each run
       # puts one fresh copy of a real recording on his drive, plays that, and takes it off again.
       - name: Put a fresh real recording on his drive for the cloud proof
+        # Only the cloud proof needs a file on his drive, so a lyrics, stats or screens run must not
+        # fail when Pixeldrain is having a bad day: that happened and took a whole stats run with it.
+        if: ${{ inputs.phase == 'full' || inputs.phase == 'cloud' || inputs.phase == '' }}
         env:
           PIXELDRAIN_KEY: ${{ secrets.PIXELDRAIN_KEY }}
         run: |
