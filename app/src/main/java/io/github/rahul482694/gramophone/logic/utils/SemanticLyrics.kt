@@ -122,7 +122,13 @@ private sealed class SyntacticLrc {
         val timeMarksRegex = "\\[(\\d+)[.:](\\d+)([.:]\\d+)?(?:-(\\d+)[.:](\\d+)([.:]\\d+)?)?]".toRegex()
         val timeMarksAfterWsRegex = "([ \t]+)\\[\\d+[.:]\\d+(?:[.:]\\d+)?(?:-\\d+[.:]\\d+(?:[.:]\\d+)?)?]".toRegex()
         val timeWordMarksRegex = "<(\\d+)[.:](\\d+)([.:]\\d+)?>".toRegex()
-        val metadataRegex = "\\[([a-zA-Z#]+):([^]]*)]".toRegex()
+        // A tag's key can carry hyphens and digits: the extended LRC tags that files and the
+        // database use are [x-romanized:...], [x-translated:...], [x-romanized-words:...] and the
+        // like, and the old [a-zA-Z#]+ key treated every one of them as a line of lyrics.
+        val metadataRegex = "\\[([^]:]+):([^]]*)]".toRegex()
+
+        /** Any bracketed segment. Everything that is not a timestamp is a tag, not words. */
+        val bracketTagRegex = "\\[[^]]*]".toRegex()
 
         private fun parseTime(match: MatchResult, second: Boolean): ULong {
             val offset = if (second) 3 else 0
@@ -253,11 +259,19 @@ private sealed class SyntacticLrc {
                     isBgSpeaker = true
                     continue
                 }
-                if (out.isEmpty() || out.last() is NewLine) {
-                    val mmMatch = metadataRegex.matchAt(text, pos)
-                    if (mmMatch != null) {
-                        out.add(Metadata(mmMatch.groupValues[1], mmMatch.groupValues[2]))
-                        pos += mmMatch.value.length
+                // A tag can open a line or follow a timestamp on the same line, which is how a
+                // timed line carries its romanization. Either way it is a tag: the timestamp is
+                // kept, the tag is dropped, and whatever follows it is the words.
+                if (out.isEmpty() || out.last() is NewLine || out.last() is SyncPoint ||
+                    out.last() is LineEndSyncPoint
+                ) {
+                    val tag = bracketTagRegex.matchAt(text, pos)
+                    if (tag != null) {
+                        val mmMatch = metadataRegex.matchAt(text, pos)
+                        if (mmMatch != null) {
+                            out.add(Metadata(mmMatch.groupValues[1], mmMatch.groupValues[2]))
+                        }
+                        pos += tag.value.length
                         continue
                     }
                 }
