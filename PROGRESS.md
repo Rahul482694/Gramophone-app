@@ -1151,6 +1151,18 @@ the grid did not move, because the seek it used re-buffers by about the same amo
 75% fit on the incoming side is that seek glitching the audio. The correction is gone; the fade
 gains stay swapped.
 
+The fourth and fifth runs, with the incoming song started before the fade and nudged onto the beat
+by speed rather than by seek (`dec7ed79`, `765d3138`), measured **34 and 75 ms**, then **-40 and
+30 ms** apart on the beat, the first of those with the five readings spread over 51 ms. The nudge
+converges (the log walks -159, -80, -31, -104, -3, 18, 21, 48, -1 ms and the fade begins on the last
+of them); what is left is the resolution of the players' position reports, which move in steps of
+tens of milliseconds, so the last 30-40 ms is the measurement's own floor on this emulator. Shipped
+at that, with the number in the release note and in the report to him: on some transitions the two
+songs can be up to about 40 ms apart on the beat when the new one comes in.
+
+The seek-based correction, for the record, could not work: a seek costs the player its buffer and it
+restarts a few hundred milliseconds late, which is the error being corrected. Speed costs nothing.
+
 What is left, and it is the real fix: the incoming song has to be running before the fade begins, so
 its start latency is spent while it is silent. That means the fade's second player carries the song
 that is *starting* (which is what `CrossfadeEngine`'s gains have always assumed): it is prepared on

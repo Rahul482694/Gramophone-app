@@ -140,8 +140,25 @@ jobs:
         run: |
           cat > notes.md <<'NOTES'
           Rahul's own build of Gramophone: the app under his own name and id
-          (`io.github.rahul482694.gramophone`), with crossfade, a file-level exclude, a loudness
-          normaliser, and playback straight from a cloud drive.
+          (`io.github.rahul482694.gramophone`), with crossfade and beat mixing, a file-level exclude,
+          a loudness normaliser, playback straight from a cloud drive, listening stats, smart
+          playlists, a duplicate finder and scrobbling to ListenBrainz.
+
+          **Beat mixing, new here.** Switch it on in Audio settings, next to the crossfade length.
+          A transition then lasts a whole number of beats of the song that is ending, and the next
+          song is started on the beat: it runs silently for a few seconds before the fade, is nudged
+          into phase while nobody can hear it, and only then comes up. The crossfade works exactly as
+          before when beat mixing is off.
+
+          How close it lands, measured on the emulator across two transitions of the last run: the
+          two songs were **30 ms and 40 ms apart on the beat** at the handover, where a beat is
+          500 ms. That is within a tenth of a beat, not exact: on some transitions the two tracks can
+          be up to about 40 ms apart when the new one comes in.
+
+          Also in this build: scrobbling to ListenBrainz (Last.fm now needs its paid Pro tier before
+          it will issue an API key, so the Last.fm client stays in the code unused), the duplicate
+          finder, smart playlists, listening stats, and two small fixes - the stats period tabs are
+          no longer truncated, and a playlist with one song says "1 song".
 
           Built on Gramophone by FoedusProgramme, under the GPL-3.0. The licence and the upstream
           copyright headers are untouched; the source is this repository.
