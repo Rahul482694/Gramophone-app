@@ -61,6 +61,10 @@ import kotlinx.coroutines.launch
 class CloudDriveActivity : BaseActivity() {
 
     companion object {
+        private const val KEY_ACCOUNT = "cloud_account"
+        private const val KEY_FOLDER = "cloud_folder"
+        private const val KEY_FOLDER_NAME = "cloud_folder_name"
+
         fun intent(context: Context): Intent = Intent(context, CloudDriveActivity::class.java)
     }
 
@@ -229,12 +233,6 @@ class CloudDriveActivity : BaseActivity() {
         browserFuture?.let { if (it.isDone) it.get().release() }
         browserFuture = null
         super.onDestroy()
-    }
-
-    private companion object Keys {
-        const val KEY_ACCOUNT = "cloud_account"
-        const val KEY_FOLDER = "cloud_folder"
-        const val KEY_FOLDER_NAME = "cloud_folder_name"
     }
 }
 
