@@ -690,14 +690,17 @@ class InstinctUiTourTest {
             headerTitle != null && headerTitle.text?.contains("Tenderly") == true,
             "header says ${headerTitle?.text}"
         )
-        val frame = device.findObject(By.res(ctx.packageName, "lyric_framelayout"))
+        // The page itself covers the whole screen by design (lyric_framelayout is its outer frame);
+        // the frame that holds the words is what has to clear the status bar, and the header above it
+        // is already checked by name.
+        val words = device.findObject(By.res(ctx.packageName, "lyric_frame"))
         val statusBar = ctx.resources.getIdentifier("status_bar_height", "dimen", "android")
             .let { if (it > 0) ctx.resources.getDimensionPixelSize(it) else 0 }
-        val frameTop = frame?.visibleBounds?.top ?: -1
+        val wordsTop = words?.visibleBounds?.top ?: -1
         record(
             "the words start below the status bar",
-            frameTop >= statusBar,
-            "page top $frameTop, status bar $statusBar"
+            wordsTop >= statusBar,
+            "words start at $wordsTop, status bar $statusBar"
         )
         shot("lyrics-header")
         lines.add(
@@ -869,9 +872,15 @@ class InstinctUiTourTest {
     private fun recordCaptureBetween(name: String, first: String, seconds: Double) {
         launchApp()
         device.wait(Until.hasObject(By.textContains(first)), 15_000)
-        val file = File(ctx.cacheDir, "$name.wav")
-        AudioCapture.start(file, 44100)
         tapText(first)
+        // The track starts several seconds after the tap on a loaded emulator. Recording from the
+        // tap put the change of track at the very edge of the file, and then the analysis compared
+        // one capture's handover against a different moment in the other's. The capture starts once
+        // the app is actually playing, and its length is capped a little over what is asked for, so
+        // the two captures of the same stretch are the same length.
+        waitForPlayback(20_000)
+        val file = File(ctx.cacheDir, "$name.wav")
+        AudioCapture.start(file, 44100, seconds.toInt() + 6)
         waitForCapture(seconds)
         AudioCapture.stop()
         record(

@@ -56,17 +56,19 @@ object AudioCapture {
     private var flushedFrames = 0
     private var highWater = 0
     private var startMillis = 0L
+    private var capSeconds = MAX_SECONDS
     private var clippedSamples = 0L
     private var submittedBlocks = 0L
 
     val isEnabled: Boolean
         get() = enabled && BuildConfig.DEBUG
 
-    fun start(target: File, rate: Int = 44100) {
+    fun start(target: File, rate: Int = 44100, maxSeconds: Int = MAX_SECONDS) {
         if (!BuildConfig.DEBUG) return
         synchronized(lock) {
             stopLocked()
             sampleRate = rate
+            capSeconds = maxSeconds.coerceAtMost(MAX_SECONDS)
             file = target
             out = RandomAccessFile(target, "rw").apply {
                 setLength(0)
@@ -121,13 +123,15 @@ object AudioCapture {
             val offset = cursors.getOrPut(source) {
                 val byClock = ((nowMillis - startMillis) * sampleRate / 1000L).toInt()
                 // A stream never starts far behind what has already been written: on a loaded
-                // emulator the audio thread can be starved for seconds at a time, and a start
-                // placed by that stretched clock would leave a minute of silence in the file.
-                byClock.coerceIn(0, highWater + 2 * sampleRate)
+                // emulator the audio thread can be starved, and a start placed by that stretched
+                // clock would leave a minute of silence in the file. Half a second is enough to
+                // absorb that without letting a stalled thread run the file out to its cap, which
+                // is what made two captures of the same stretch different lengths.
+                byClock.coerceIn(0, highWater + sampleRate / 2)
             }
             if (offset < 0) return
             val needed = offset + mono.size
-            if (needed > sampleRate * MAX_SECONDS) return
+            if (needed > sampleRate * capSeconds) return
             if (needed > mix.size) {
                 val grown = FloatArray(max(needed, mix.size * 2))
                 System.arraycopy(mix, 0, grown, 0, mix.size)
