@@ -147,10 +147,28 @@ jobs:
           **To install:** open this link on the phone, download the `.apk`, tap it, and allow installs
           from this source when Android asks. It installs beside the old Gramophone, not over it.
           NOTES
-          TAG="release-$(date -u +%Y%m%d-%H%M)"
+          # The releases are a numbered sequence: v1, v1.1, v1.2 and so on, one step per build. The
+          # next step is the highest one already published plus one, and a name that already exists
+          # is skipped rather than overwritten, so a re-run can never publish over an older build.
+          STEPS=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName \
+            --jq '[.[].tagName] | map(select(test("^v1(\\.[0-9]+)?$"))) |
+                  map(sub("^v1\\.?"; "") | if . == "" then 0 else tonumber end)')
+          COUNT=$(printf '%s' "$STEPS" | jq 'length')
+          STEP=1
+          if [ "$COUNT" -eq 0 ]; then
+            TAG="v1"
+          else
+            STEP=$(( $(printf '%s' "$STEPS" | jq 'max') + 1 ))
+            TAG="v1.$STEP"
+          fi
+          while gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; do
+            STEP=$((STEP + 1))
+            TAG="v1.$STEP"
+          done
+          echo "publishing $TAG"
           gh release create "$TAG" out/gramophone-release.apk \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Gramophone, Rahul's build" \
+            --title "$TAG" \
             --notes-file notes.md
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets \
             | tee release.json

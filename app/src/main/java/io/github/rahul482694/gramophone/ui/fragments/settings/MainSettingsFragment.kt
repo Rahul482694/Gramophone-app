@@ -61,6 +61,10 @@ class MainSettingsFragment : BasePreferenceFragment() {
             "cloud" -> {
                 startActivity(CloudDrivesSettingsActivity::class.java)
             }
+
+            "listening_stats" -> {
+                startActivity(ListeningStatsActivity::class.java)
+            }
         }
         return super.onPreferenceTreeClick(preference)
     }

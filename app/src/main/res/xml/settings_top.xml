@@ -70,6 +70,13 @@
         android:title="@string/settings_cloud_drives" />
 
     <Preference
+        android:icon="@drawable/ic_history"
+        android:key="listening_stats"
+        android:layout="@layout/preference_basic"
+        android:summary="@string/settings_listening_stats_summary"
+        android:title="@string/settings_listening_stats" />
+
+    <Preference
         android:icon="@drawable/ic_experiment"
         android:key="experimental"
         android:layout="@layout/preference_basic"

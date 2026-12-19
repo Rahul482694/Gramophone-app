@@ -95,6 +95,13 @@ class PlayHistory(context: Context) : SQLiteOpenHelper(context, "play_history.db
             arrayOf(from.toString(), to.toString())
         ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
 
+    /** How many plays were counted in the range. */
+    fun playCount(from: Long, to: Long): Int =
+        readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM plays WHERE started_at >= ? AND started_at < ?",
+            arrayOf(from.toString(), to.toString())
+        ).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+
     /** "Artist" to play count, most played first. */
     fun topArtists(from: Long, to: Long, limit: Int = 10): List<Pair<String, Int>> =
         queryPairs(
