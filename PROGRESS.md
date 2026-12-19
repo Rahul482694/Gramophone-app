@@ -593,3 +593,57 @@ LRCLIB) were drawing those as lyric lines. They now drop any bracketed line that
 timestamp, strip a tag that sits in front of a timestamp and keep the rest of the line when that
 rest is real words. `ExtendedLrcTagTest` runs a real tagged file as its fixture, so this cannot
 come back quietly.
+
+## The batch run, and what it proved (19 December, 10:15 AM)
+
+Run 50438380226 on 93f5d96d carried the whole batch: AutoEQ, the lyrics page and the tag fix, in
+one build. No `FATAL EXCEPTION` anywhere in `logcat-full.txt` or the lyrics log.
+
+**The correction is measured, not just shown.** The tour found the row, typed a headphone name, and
+the row answered `profile=Sennheiser HD 650`. Two captures of the same real recording, 12 s each,
+one with no profile and one with it (`real-autoeq-off.wav`, `real-autoeq-on.wav`, 10,583,456 and
+10,584,004 bytes, 0 clipped samples):
+
+    bass       60-  150 Hz  -41.32 dB -> -44.17 dB
+    low mid   300- 1000 Hz  -11.60 dB -> -18.24 dB
+    presence 2000- 6000 Hz  -21.34 dB -> -27.19 dB
+    treble   8000-14000 Hz  -48.43 dB -> -49.80 dB
+    bass against low mid +3.79 dB, treble against low mid +5.27 dB, 0 clipped samples
+
+The low mid drops 6.6 dB and the treble 1.4 dB, so the balance moved the way the HD 650 profile
+asks it to: bass and treble up relative to the middle. The analysis asserts a bass-to-low-mid
+contrast above +1.5 dB and no clipping, and it passed.
+
+**The lyrics page.** "the page names the track above the words" passed with the header reading
+`Tenderly`, and the view dump of the same moment puts the header at y=128 (the status bar is 128)
+and the words at y=305, so the words are clear of the clock. The screenshot
+`lyrics-screens/03-lyrics-header.png` shows the track and artist above eight verses, each wrapping
+to two lines where it is long, at 20sp. The current-line highlight was left alone.
+
+**Two instrument faults, both fixed in ad600aec.** The status-bar check read `lyric_framelayout`,
+the page's outer frame, which covers the whole screen by design - it was pointed at the wrong node
+and now reads `lyric_frame`, the frame that holds the words. And the real-music captures were
+started at the row tap, which on a loaded emulator put the change of track at the edge of the file
+(one capture came out 26 s, the other ran to the 120 s cap), so the two sides of a comparison were
+different moments. The capture now starts once the app is playing and cannot run past a little over
+the length asked for.
+
+**What that means for the normaliser check.** Its analysis failed this run: off 1.30 dB at 4.0 s,
+on 5.21 dB at 28.5 s, "step reduced by -3.91 dB". Those are not the same moment in the same
+performance, so the comparison says nothing about the normaliser either way. The fix above is what
+makes the next run measure it. Not loosened: the assertion is unchanged.
+
+Also seen again: the intermittent "found the crossfade length slider" failure. The drag that
+follows it worked (4 s), so it is the row lookup, not the setting.
+
+## release-20261219-0438
+
+Cut from ad600aec (the batch run's app code plus the two instrument fixes, which are debug-only).
+versionCode 25, versionName 1.1.2-rahul.1, 13,602,490 bytes, sha256
+`1414b53a1676a410fb062e75fdafe82a31fceee36cc8fa05aead732a498d0a47`.
+
+https://github.com/Rahul482694/Gramophone-app/releases/download/release-20261219-0438/gramophone-release.apk
+
+The release workflow's own jobs passed: the APK installed on an emulator and opened the library,
+settings, About, the cloud drives screen and the audio settings with no crash, and the proof job
+read the system media session playing a track from his drive.
