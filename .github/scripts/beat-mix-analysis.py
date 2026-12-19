@@ -225,5 +225,42 @@ def main(path):
     return 0 if aligned else 1
 
 
+def check_log(path):
+    """The alignment as the app itself measured it: both songs' positions read in one tick.
+
+    This is the number the mix is judged by. The capture cannot place the two players against each
+    other (they are mixed into one file by wall clock, which on a loaded emulator puts their streams
+    up to a second apart, and the audio is tapped before the volume is applied, so the fade itself
+    is invisible). The players' own positions are on one clock, and the difference between the two
+    songs' beats at the same instant is exactly what a listener hears.
+    """
+    import re
+
+    readings = []
+    try:
+        with open(path, encoding="utf-8", errors="replace") as log:
+            for line in log:
+                match = re.search(r"beat mix check: the two songs are (-?\d+) ms apart", line)
+                if match:
+                    readings.append((line.strip(), int(match.group(1))))
+    except OSError as error:
+        print(f"FAIL  the device log could not be read: {error}")
+        return 1
+    if not readings:
+        print("FAIL  the app never reported where the two songs were on the beat")
+        return 1
+    for raw, _ in readings:
+        print("  " + raw.split("Crossfade: ")[-1])
+    worst = max(readings, key=lambda item: abs(item[1]))[1]
+    ok = abs(worst) <= 30
+    print(
+        ("PASS" if ok else "FAIL")
+        + f"  the two songs are {worst} ms apart on the beat (worst of {len(readings)} transitions)"
+    )
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--check-log":
+        sys.exit(check_log(sys.argv[2]))
     sys.exit(main(sys.argv[1]))

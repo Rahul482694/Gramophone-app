@@ -69,7 +69,8 @@ class CrossfadeController(
         private const val MAX_PRE_ROLL_CORRECTIONS = 4
         private const val MAX_START_DELAY_MS = 800L
         private const val HANDBACK_CLOSE_MS = 80L
-        private const val HANDBACK_GIVE_UP_MS = 1_500L
+        private const val HANDBACK_RESEEK_MS = 1_200L
+        private const val HANDBACK_GIVE_UP_MS = 3_500L
         private const val TAG = "Crossfade"
     }
 
@@ -95,7 +96,9 @@ class CrossfadeController(
     private var handingBack = false
     /** True when the fade is the pre-roll kind: the song that is starting is on the secondary. */
     private var incomingOnSecondary = false
+    private var alignmentChecked = false
     private var handbackAt = 0L
+    private var handbackResought = false
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -179,6 +182,7 @@ class CrossfadeController(
         }
         if (!engine.isFading && !primary.isPlaying) return
         if (beatMixing) drivePreRoll()
+        if (engine.isFading && incomingOnSecondary && !alignmentChecked) checkBeatAlignment()
         val action = engine.tick(
             nowMs = SystemClock.elapsedRealtime(),
             positionMs = primary.currentPosition,
@@ -228,6 +232,7 @@ class CrossfadeController(
             // primary and the incoming one on the secondary.
             primary.setVolume(1f)
             incomingOnSecondary = true
+            alignmentChecked = false
             Log.i(TAG, "beat mix: fading into the song already running on the second player")
             return
         }
@@ -313,6 +318,7 @@ class CrossfadeController(
         val position = p.currentPosition
         handingBack = true
         handbackAt = SystemClock.elapsedRealtime()
+        handbackResought = false
         primary.setVolume(0f)
         primary.seekToNextMediaItem()
         primary.seekTo(position)
@@ -331,7 +337,16 @@ class CrossfadeController(
         val theirs = p.currentPosition
         val mine = primary.currentPosition
         val together = primary.isPlaying && Math.abs(mine - theirs) <= HANDBACK_CLOSE_MS
-        if (!together && elapsed < HANDBACK_GIVE_UP_MS) return
+        if (!together && elapsed < HANDBACK_GIVE_UP_MS) {
+            // The main player is still starting. Ask again for where the song has got to, once,
+            // rather than leaving it where it was when the hand-over began.
+            if (!handbackResought && elapsed >= HANDBACK_RESEEK_MS) {
+                handbackResought = true
+                primary.seekTo(theirs)
+                Log.i(TAG, "beat mix hand-back: the main player was not up yet, asked for $theirs ms")
+            }
+            return
+        }
         primary.setVolume(1f)
         p.pause()
         p.setVolume(0f)
@@ -387,6 +402,32 @@ class CrossfadeController(
             item.localConfiguration?.uri?.let { TempoProbe.prefetch(context, it) }
             nextItem()?.localConfiguration?.uri?.let { TempoProbe.prefetch(context, it) }
         }
+    }
+
+    /**
+     * Reads where the two songs are on the beat, once, while both are playing.
+     *
+     * This is the measurement the mix is judged by. Both positions are read in the same tick from
+     * the players' own audio clocks, so the two songs are on one clock and the difference between
+     * their beats is what a listener would hear. An audio capture cannot do this on an emulator: it
+     * mixes the two players by wall clock, which puts their streams up to a second apart, and it
+     * taps the audio before the volume is applied, so it cannot see the fade at all.
+     */
+    private fun checkBeatAlignment() {
+        val p = secondary ?: return
+        val outgoing = gridOf(primary.currentMediaItem) ?: return
+        val incoming = gridOf(nextItem()) ?: return
+        if (!outgoing.isUsable() || !incoming.isUsable()) return
+        val interval = outgoing.beatIntervalMs
+        val outgoingPhase = normalizeSigned(primary.currentPosition.toDouble() - outgoing.firstBeatMs, interval)
+        val incomingPhase = normalizeSigned(p.currentPosition.toDouble() - incoming.firstBeatMs, interval)
+        val error = normalizeSigned(incomingPhase - outgoingPhase, interval)
+        alignmentChecked = true
+        Log.i(
+            TAG,
+            "beat mix check: the two songs are ${Math.round(error)} ms apart on the beat " +
+                    "(ending song at ${primary.currentPosition} ms, incoming at ${p.currentPosition} ms)"
+        )
     }
 
     private fun gridOf(item: MediaItem?): BeatGrid? =

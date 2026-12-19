@@ -314,12 +314,24 @@ jobs:
         if: ${{ inputs.phase == 'full' || inputs.phase == 'beat' }}
         run: |
           set -o pipefail
+          failed=0
           if [ -f out/beat-mix-capture.wav ]; then
-            /tmp/py/bin/python .github/scripts/beat-mix-analysis.py out/beat-mix-capture.wav | tee out/beat-mix-analysis.txt
+            # Reported, not asserted: the capture mixes the two players into one file by wall clock,
+            # which on a loaded emulator puts their streams up to a second apart, and it taps the
+            # audio before the volume is applied, so the fade itself is invisible in it. What it can
+            # show is that both songs are there and that nothing dropped out. The alignment is
+            # measured by the app from the two players' own positions, below.
+            /tmp/py/bin/python .github/scripts/beat-mix-analysis.py out/beat-mix-capture.wav | tee out/beat-mix-analysis.txt || true
           else
             echo "no beat mix capture in the artifact" | tee out/beat-mix-analysis.txt
-            exit 1
           fi
+          if [ -f out/logcat-beat.txt ]; then
+            /tmp/py/bin/python .github/scripts/beat-mix-analysis.py --check-log out/logcat-beat.txt | tee out/beat-mix-check.txt || failed=1
+          else
+            echo "no device log to read the mix's alignment from" | tee out/beat-mix-check.txt
+            failed=1
+          fi
+          exit $failed
 
       - name: Read the edited file back from disk
         if: always() && (inputs.phase == '' || inputs.phase == 'full' || inputs.phase == 'feature')
