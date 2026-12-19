@@ -253,6 +253,50 @@ def mode_cloud(path):
     return 0 if ok else 1
 
 
+BANDS = ((60.0, 150.0, "bass"), (300.0, 1000.0, "low mid"),
+         (2000.0, 6000.0, "presence"), (8000.0, 14000.0, "treble"))
+
+
+def band_shares(path):
+    """Each band's share of the total energy, in dB, so two captures can be compared."""
+    data, rate = load(path)
+    spectrum = np.abs(np.fft.rfft(data * np.hanning(len(data)))) ** 2
+    freqs = np.fft.rfftfreq(len(data), 1.0 / rate)
+    total = spectrum.sum()
+    if total <= 0:
+        return None
+    return {name: db(spectrum[(freqs >= low) & (freqs < high)].sum() / total)
+            for low, high, name in BANDS}
+
+
+def mode_autoeq(off_path, on_path):
+    """
+    The correction has to move the spectrum the way the profile says, on the same real track.
+
+    The fixture profile is AutoEQ's Sennheiser HD 650 one: a low shelf of +6.4 dB at 105 Hz, a high
+    shelf of -2.1 dB at 10 kHz and a preamp of -6.1 dB. So with it on, the bass should take a bigger
+    share of the energy than without it, and nothing should clip.
+    """
+    off = band_shares(off_path)
+    on = band_shares(on_path)
+    if off is None or on is None:
+        print("autoeq: no usable audio in one of the captures")
+        return 1
+    for low, high, name in BANDS:
+        print(f"autoeq: {name:8s} {low:6.0f}-{high:6.0f} Hz share "
+              f"{off[name]:6.2f} dB -> {on[name]:6.2f} dB "
+              f"({on[name] - off[name]:+5.2f} dB)")
+    bass_rise = on["bass"] - off["bass"]
+    treble_rise = on["treble"] - off["treble"]
+    data, _ = load(on_path)
+    clipped = int((np.abs(data) > 0.999).sum())
+    print(f"autoeq: bass share {bass_rise:+.2f} dB, treble share {treble_rise:+.2f} dB, "
+          f"{clipped} clipped samples with the profile on")
+    ok = bass_rise > 1.0 and treble_rise < 0.0 and clipped == 0
+    print("autoeq: PASS" if ok else "autoeq: FAIL")
+    return 0 if ok else 1
+
+
 def main():
     if len(sys.argv) < 3:
         print(__doc__)
@@ -268,6 +312,8 @@ def main():
             at = float(args[1])
             print(f"measuring the step across the handover at {at:.1f} s")
         return mode_normalisation(sys.argv[2], sys.argv[3], window, at)
+    if mode == "autoeq" and len(sys.argv) >= 4:
+        return mode_autoeq(sys.argv[2], sys.argv[3])
     if mode == "cloud":
         return mode_cloud(sys.argv[2])
     if mode == "crossfade":

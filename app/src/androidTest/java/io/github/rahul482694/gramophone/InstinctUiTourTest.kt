@@ -455,6 +455,7 @@ class InstinctUiTourTest {
             runCrossfadeDemo()
             runNormalisationDemo()
             runFilterDemo(toneAPath)
+            runAutoEqDemo()
             runRealMusicNormalisation()
         } finally {
             result.appendText(lines.joinToString("\n") + "\n")
@@ -889,6 +890,65 @@ class InstinctUiTourTest {
         Thread.sleep(1_000)
         recordCaptureBetween("real-normalisation-on", "Instinct Real Quiet", 26.0)
         prefs().edit().putBoolean("loudness_normalization", false).commit()
+    }
+
+    /**
+     * The headphone correction, chosen on its own screen and then measured: the same real track
+     * captured with no profile and with one, so the run can show the spectrum moving rather than the
+     * row claiming it did.
+     */
+    private fun runAutoEqDemo() {
+        val quiet = insertDeviceFile("instinct-quiet.mp3", "Instinct Real Quiet")
+        if (!quiet) {
+            record(
+                "real music present for the correction check", false,
+                "the workflow did not put the track on the device, skipped"
+            )
+            return
+        }
+        Thread.sleep(3_000)
+        prefs().edit()
+            .putBoolean("crossfade_enabled", false)
+            .putBoolean("loudness_normalization", false)
+            .commit()
+        io.github.rahul482694.gramophone.logic.utils.AutoEq.clear(prefs())
+        Thread.sleep(1_000)
+        recordCaptureBetween("real-autoeq-off", "Instinct Real Quiet", 20.0)
+
+        // Chosen on the settings screen, not written straight into the preferences: the proof has to
+        // cover the screen a person would use.
+        startActivity(
+            "io.github.rahul482694.gramophone.ui.fragments.settings.AudioSettingsActivity"
+        )
+        Thread.sleep(2_000)
+        val row = device.wait(Until.findObject(By.textContains("Correction profile")), 10_000)
+        record("found the correction row", row != null)
+        row?.click()
+        instr.waitForIdleSync()
+        Thread.sleep(1_500)
+        val input = device.wait(Until.findObject(By.clazz("android.widget.EditText")), 5_000)
+        record("the row asks for a headphone model", input != null)
+        input?.text = "Sennheiser HD 650"
+        instr.waitForIdleSync()
+        Thread.sleep(500)
+        shot("autoeq-dialog")
+        val apply = device.wait(Until.findObject(By.textContains("Apply")), 5_000)
+        apply?.click()
+        instr.waitForIdleSync()
+        // The profile is fetched from the collection, so it is given a moment to arrive.
+        var applied: String? = null
+        val deadline = System.currentTimeMillis() + 30_000
+        while (System.currentTimeMillis() < deadline) {
+            applied = io.github.rahul482694.gramophone.logic.utils.AutoEq.profileName
+            if (applied != null) break
+            Thread.sleep(500)
+        }
+        record(
+            "the correction is applied", applied == "Sennheiser HD 650", "profile=$applied"
+        )
+        shot("autoeq-settings")
+        recordCaptureBetween("real-autoeq-on", "Instinct Real Quiet", 20.0)
+        io.github.rahul482694.gramophone.logic.utils.AutoEq.clear(prefs())
     }
 
     /**
