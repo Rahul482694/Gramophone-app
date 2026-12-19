@@ -910,3 +910,29 @@ is PASS), and the new step ran on its own:
     the file itself carries the correction: PASS
 
 So the proof is in the pipeline now, not only in a note: a red file means a red run.
+
+## The player sheet went see-through (19 December, 2:35 PM)
+
+He saw it on release-20261219-0817: open the full player and the sheet is almost fully transparent,
+the album art a faint ghost and the controls gone. It is mine, and it came in with the lyrics header
+fix.
+
+Cause: to stop the player's own chevron and buttons showing through the lyrics header, I made the
+whole page (`lyric_framelayout`) opaque. But the sheet's state machine makes that frame VISIBLE
+whenever the sheet is expanded, and the page's *contents* are only visible while the lyrics are
+open - so the frame stayed behind as a blank opaque sheet of surface colour over the player.
+
+Measured, not guessed: `04-lyrics-player.png` from the run before the change has a luminance spread
+of 40.0 across the screen; the same screenshot from every run after it has 10.8, a near-flat field.
+
+Fixed by moving the opacity to the two parts of the page that are actually shown, and giving the
+header the same visibility as the words:
+
+- `lyric_framelayout` has no background again, so a frame left visible draws nothing.
+- `lyric_header` is opaque and starts GONE; `LyricsView.onVisibilityChanged` gives it the words'
+  visibility, so the header is there exactly while the page is.
+
+The tour now has `runPlayerOpacityCheck`: it plays a tone, opens the player sheet, screenshots it and
+asserts the luminance spread over the screen is above 20 and over the cover above 10 - a ghosted
+sheet is a flat field and fails both. That runs before any lyrics page has been opened, which is the
+case he hit.

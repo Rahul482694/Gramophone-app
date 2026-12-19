@@ -250,6 +250,21 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
         return false
     }
 
+    /**
+     * The header above the words belongs to the page, not to the player: it carries the same
+     * visibility as the words, so nothing of the page is drawn over the player sheet when the page
+     * is closed. It is opaque, which is what stops the sheet's own buttons showing through it.
+     */
+    override fun onVisibilityChanged(changedView: android.view.View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        if (changedView === this) {
+            lyricHeader?.visibility = visibility
+        }
+    }
+
+    private val lyricHeader: android.view.View?
+        get() = (parent as? android.view.ViewGroup)?.findViewById(R.id.lyric_header)
+
     /** Puts the page away and hands the player back. Called by a pull past the top and by a track change. */
     fun dismissPage() {
         if (!isVisible) return

@@ -453,6 +453,7 @@ class InstinctUiTourTest {
     fun featureDemos() {
         try {
             val toneAPath = prepareLibrary()
+            runPlayerOpacityCheck()
             runCrossfadeDemo()
             runNormalisationDemo()
             runFilterDemo(toneAPath)
@@ -462,6 +463,70 @@ class InstinctUiTourTest {
         } finally {
             result.appendText(lines.joinToString("\n") + "\n")
         }
+    }
+
+    /**
+     * The player sheet has to be the player, not a ghost of it.
+     *
+     * He reported the sheet almost fully transparent with the album art a faint ghost: the lyrics
+     * page, made opaque so the player could not show through its header, was being left drawn over
+     * the sheet whenever the lyrics were closed. This reads the picture: a ghosted sheet is a flat
+     * near-white field, a real one has the cover and the controls in it.
+     */
+    private fun runPlayerOpacityCheck() {
+        launchApp()
+        val song = device.wait(Until.findObject(By.textContains("Instinct Tone A")), 15_000)
+        if (song == null) {
+            record("a song to open the player with", false)
+            return
+        }
+        song.click()
+        instr.waitForIdleSync()
+        val sheet = device.wait(Until.findObject(By.res(ctx.packageName, "sheet_mid_button")), 15_000)
+        record("the player sheet opened", sheet != null)
+        if (sheet == null) return
+        Thread.sleep(2_000)
+        shot("player-sheet")
+        val bmp = instr.uiAutomation.takeScreenshot()
+        val pixels = IntArray(bmp.width * bmp.height)
+        bmp.getPixels(pixels, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+        fun luminance(x: Int, y: Int): Double {
+            val p = pixels[y * bmp.width + x]
+            return (((p shr 16) and 0xFF) * 299 + ((p shr 8) and 0xFF) * 587 +
+                    (p and 0xFF) * 114) / 1000.0
+        }
+        fun spread(y0: Int, y1: Int): Double {
+            var sum = 0.0
+            var sumSq = 0.0
+            var n = 0
+            var y = y0
+            while (y < minOf(y1, bmp.height)) {
+                var x = 0
+                while (x < bmp.width) {
+                    val l = luminance(x, y)
+                    sum += l
+                    sumSq += l * l
+                    n++
+                    x += 4
+                }
+                y += 4
+            }
+            if (n == 0) return 0.0
+            val mean = sum / n
+            return kotlin.math.sqrt(maxOf(0.0, sumSq / n - mean * mean))
+        }
+        val whole = spread(0, bmp.height)
+        val art = spread(250, 1200)
+        record(
+            "the player sheet is drawn, not ghosted",
+            whole > 20.0,
+            "spread over the whole screen ${"%.1f".format(whole)}"
+        )
+        record(
+            "the album art is visible in the sheet",
+            art > 10.0,
+            "spread over the cover ${"%.1f".format(art)}"
+        )
     }
 
     /**
