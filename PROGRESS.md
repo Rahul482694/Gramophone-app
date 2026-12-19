@@ -756,3 +756,26 @@ That is a read of the file on disk by a different program, which is what makes i
 
 **Resume point**: nothing of this is written yet. Next is `TagWriter` (MP3 and FLAC) with unit
 tests, then the fetch, then the screen, then the tour step and the runner-side read-back.
+
+### TagWriter, written and unit-tested (19 December, 12:10 PM)
+
+`logic/utils/TagWriter.kt` writes an ID3v2.3 tag into an MP3 (`TIT2`, `TPE1`, `TALB`, `APIC`,
+replacing the old tag, keeping padding, dropping a stale ID3v1 tag at the end) and rewrites a FLAC's
+`VORBIS_COMMENT` and `PICTURE` blocks with the stream info and every other block left alone. The
+audio after the metadata is copied through byte for byte. Anything else returns "not written yet"
+with the file untouched.
+
+`TagWriterTest` covers all three: an MP3 whose old tag said the wrong title, a FLAC with an empty
+comment block, and an m4a that must be refused without being changed. The tests read the file back
+with a reader written in the test itself, so the writer is not marking its own homework; the
+acceptance run reads the same file with `ffprobe` on the runner.
+
+The manifest now asks for `MANAGE_EXTERNAL_STORAGE`. On Android 11 and later a file the app did not
+create cannot be rewritten without it, and this is his own sideloaded build. The screen has to ask
+for it and explain it; the tour grants it with `adb shell appops set <pkg> MANAGE_EXTERNAL_STORAGE
+allow`.
+
+**Resume point**: the writer exists; nothing calls it yet. Next, in this order: the artwork fetch
+(iTunes Search, no key), the screen (a "Fix tags and artwork" row in the song menu, editable fields,
+artwork candidates, Save), the permission ask, then the tour step and the runner-side `ffprobe`
+read-back.
