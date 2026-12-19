@@ -873,3 +873,26 @@ opened every screen with no crash and played a track from his drive.
 song menu", then "songs: -1"), which is the intermittent row-menu lookup already recorded above and
 not something this batch changed. The normaliser check is printed, not asserted, and its numbers sit
 in `out/real-normalisation-analysis.txt` for whoever wants them.
+
+## Listening stats, where to start (19 December, 1:55 PM)
+
+Nothing in the app records what has been played: `LastPlayedManager` only saves the queue and the
+position so a restart can pick it up, and there is no play count anywhere in the tree. So this is a
+new store, not a new screen over an old one.
+
+The shape to build:
+
+- **Recording.** A `PlayStatsRecorder` that the player already tells about its state: it keeps the
+  current media id and a start time, and on every track change, stop or end it writes one row
+  (media id, title, artist, album, started at, seconds heard). A track heard for less than a few
+  seconds is not a play, so skipping through a list does not fill the history with noise. The store
+  is a small SQLite table in the app's own database, written off the main thread.
+- **The screen.** "Listening stats" from the settings list, the same layout language as the rest of
+  the app: hours heard and plays for today, this week, this month and all time, then the top artists
+  and the top tracks for the chosen period, with each row able to open the artist or the song.
+- **The proof.** The tour plays a real track for long enough to count, opens the screen, and reads
+  the numbers: hours for today must be above zero and the track must be in the top list. Then it
+  plays a different track and checks the second one appears too. Numbers, not screenshots.
+- **No accounts, no new permissions.** This is entirely the app's own data.
+
+The resume point for this piece is the recorder, then the store, then the screen, then the tour.
