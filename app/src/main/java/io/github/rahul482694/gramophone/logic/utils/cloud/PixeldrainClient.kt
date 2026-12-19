@@ -24,14 +24,19 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** One file on a cloud drive, as the library needs it: an id, a name, and a way to stream it. */
+/**
+ * One file or folder on a cloud drive, as the library and the drive screen need it: an id, a name,
+ * and for a file the way to stream it.
+ */
 data class CloudFile(
     val id: String,
     val name: String,
     val size: Long,
     val mimeType: String,
     /** A link the provider hands out for this file, when streaming is not a plain id lookup. */
-    val directUrl: String? = null
+    val directUrl: String? = null,
+    /** True when this is a folder: it has no bytes to play, only things inside it. */
+    val isFolder: Boolean = false
 ) {
     /** What a person reads: "2.4 GB". */
     val readableSize: String

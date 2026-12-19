@@ -80,7 +80,9 @@ class GoFileClient(
             val out = ArrayList<CloudFile>()
             for (key in children.keys()) {
                 val child = children.optJSONObject(key) ?: continue
-                if (!child.optString("type").equals("file", ignoreCase = true)) continue
+                val type = child.optString("type")
+                val isFolder = type.equals("folder", ignoreCase = true)
+                if (!isFolder && !type.equals("file", ignoreCase = true)) continue
                 val id = child.optString("id", key)
                 if (id.isEmpty()) continue
                 val link = child.optString("link")
@@ -90,16 +92,17 @@ class GoFileClient(
                         name = child.optString("name", id),
                         size = child.optLong("size", 0L),
                         mimeType = child.optString("mimeType", ""),
-                        directUrl = link.ifEmpty { null }
+                        directUrl = link.ifEmpty { null },
+                        isFolder = isFolder
                     )
                 )
             }
             return out
         }
 
-        /** Only the files the player can play, of a list of anything. */
+        /** Only the files the player can play, of a list of anything: folders are not music. */
         fun audioOnly(files: List<CloudFile>): List<CloudFile> =
-            files.filter { PixeldrainClient.isAudio(it.name, it.mimeType) }
+            files.filter { !it.isFolder && PixeldrainClient.isAudio(it.name, it.mimeType) }
     }
 
     private fun request(path: String): String {
@@ -129,8 +132,12 @@ class GoFileClient(
      * Listing is one of GoFile's premium endpoints: a free account answers error-notPremium, and the
      * app says so instead of showing an empty drive, because an empty drive looks like a bug.
      */
-    fun files(account: GoFileAccount = account() ?: throw IOException("no gofile account")): List<CloudFile> {
-        val json = request("/contents/${account.rootFolder}")
+    fun files(account: GoFileAccount = account() ?: throw IOException("no gofile account")): List<CloudFile> =
+        entries(account.rootFolder).filterNot { it.isFolder }
+
+    /** Everything inside one folder: the folders in it and the files in it. */
+    fun entries(folderId: String): List<CloudFile> {
+        val json = request("/contents/$folderId")
         if (JSONObject(json).optString("status") == "error-notPremium") {
             throw GoFilePremiumRequired()
         }

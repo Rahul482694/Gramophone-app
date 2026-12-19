@@ -47,6 +47,9 @@ class GoogleDriveClient(
         /** The query Drive answers with the music in the account. */
         const val AUDIO_QUERY = "mimeType contains 'audio/' and trashed = false"
 
+        /** The query Drive answers with the account's folders. */
+        const val FOLDER_QUERY = "mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+
         /** Parses `files.list`. Every entry carries the id the media URL is built from. */
         fun parseFiles(json: String): List<CloudFile> {
             val root = runCatching { JSONObject(json) }.getOrNull() ?: return emptyList()
@@ -100,20 +103,28 @@ class GoogleDriveClient(
      * Every audio file in the account, a page at a time. Drive answers a hundred at a time and says
      * whether there is more, so the whole library is collected rather than the first page.
      */
-    fun audioFiles(): List<CloudFile> {
+    fun audioFiles(parentId: String? = null): List<CloudFile> = audioOnly(list(AUDIO_QUERY, parentId))
+
+    /** The folders in one place: the account's root, or inside another folder. */
+    fun folders(parentId: String? = null): List<CloudFile> =
+        list(FOLDER_QUERY, parentId).map { it.copy(isFolder = true) }
+
+    /** Everything Drive answers for one query, a page at a time. */
+    private fun list(condition: String, parentId: String?): List<CloudFile> {
         val out = ArrayList<CloudFile>()
         var pageToken: String? = null
+        val scope = if (parentId.isNullOrEmpty()) condition else "$condition and '$parentId' in parents"
         do {
             val query = StringBuilder("/drive/v3/files?pageSize=200")
                 .append("&fields=").append(URLEncoder.encode("files(id,name,mimeType,size),nextPageToken", "UTF-8"))
-                .append("&q=").append(URLEncoder.encode(AUDIO_QUERY, "UTF-8"))
+                .append("&q=").append(URLEncoder.encode(scope, "UTF-8"))
             pageToken?.let { query.append("&pageToken=").append(URLEncoder.encode(it, "UTF-8")) }
             val json = get(query.toString())
             out.addAll(parseFiles(json))
             pageToken = runCatching { JSONObject(json).optString("nextPageToken") }.getOrNull()
                 ?.takeIf { it.isNotEmpty() }
         } while (pageToken != null)
-        return audioOnly(out)
+        return out
     }
 }
 

@@ -1,0 +1,203 @@
+/*
+ *     Copyright (C) 2026 Rahul Bishnoi
+ *
+ *     Gramophone is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version.
+ *
+ *     Gramophone is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU General Public License for more details.
+ *
+ *     You should have received a copy of the GNU General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.rahul482694.gramophone.logic.utils.cloud
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.util.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * One thing on a drive: a folder he can open, or a file he can play.
+ *
+ * The row carries the drive it came from, because the screen shows every drive in one list and a
+ * row has to say where it lives: Pixeldrain, GoFile, Google Drive.
+ */
+data class CloudEntry(
+    val accountId: String,
+    val accountLabel: String,
+    val provider: CloudProvider,
+    val id: String,
+    val name: String,
+    val isFolder: Boolean,
+    val url: String,
+    val size: Long
+)
+
+/** One drive's contents in one place, with what it said if it could not answer. */
+data class CloudSection(
+    val accountId: String,
+    val accountLabel: String,
+    val provider: CloudProvider,
+    val folderId: String?,
+    val folderName: String?,
+    val entries: List<CloudEntry>,
+    val error: String?
+) {
+    val isRoot: Boolean get() = folderId == null
+}
+
+/**
+ * What is inside each drive, folder by folder.
+ *
+ * The library lists the music itself; this is the browsable shape of the same drives, so the Folders
+ * tab can offer a Cloud drive entry the way a phone's file manager does. Pixeldrain has no folders at
+ * all, so its section is its files; GoFile and Drive answer with folders and files together.
+ *
+ * Every file it hands out records the credential the player needs, exactly as the library does, so a
+ * track played from this screen streams the same way one played from the Songs list does.
+ */
+object CloudBrowser {
+
+    private const val TAG = "CloudBrowser"
+
+    /** Every drive's root, in the order he added the accounts. */
+    suspend fun roots(context: Context, prefs: SharedPreferences): List<CloudSection> =
+        withContext(Dispatchers.IO) {
+            CloudAccounts(prefs).all().map { account ->
+                section(context, account, folderId = null, folderName = null)
+            }
+        }
+
+    /** One drive's folder, or its root when [folderId] is null. */
+    suspend fun folder(
+        context: Context,
+        prefs: SharedPreferences,
+        accountId: String,
+        folderId: String,
+        folderName: String
+    ): CloudSection? = withContext(Dispatchers.IO) {
+        val account = CloudAccounts(prefs).all().firstOrNull { it.id == accountId } ?: return@withContext null
+        section(context, account, folderId, folderName)
+    }
+
+    private fun section(
+        context: Context,
+        account: DriveAccount,
+        folderId: String?,
+        folderName: String?
+    ): CloudSection {
+        val entries = try {
+            when (account.provider) {
+                CloudProvider.PIXELDRAIN -> pixeldrain(account, folderId)
+                CloudProvider.GOOGLE_DRIVE -> drive(context, account, folderId)
+                CloudProvider.GOFILE -> gofile(account, folderId)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "the ${account.label} account did not answer", e)
+            return CloudSection(
+                accountId = account.id,
+                accountLabel = account.label,
+                provider = account.provider,
+                folderId = folderId,
+                folderName = folderName,
+                entries = emptyList(),
+                error = e.message ?: e.javaClass.simpleName
+            )
+        }
+        return CloudSection(
+            accountId = account.id,
+            accountLabel = account.label,
+            provider = account.provider,
+            folderId = folderId,
+            folderName = folderName,
+            entries = entries,
+            error = null
+        )
+    }
+
+    /** Pixeldrain keeps no folders: its section is the audio on the account. */
+    private fun pixeldrain(account: DriveAccount, folderId: String?): List<CloudEntry> {
+        if (folderId != null) return emptyList()
+        val key = account.apiKey.orEmpty()
+        if (key.isEmpty()) throw IllegalStateException("no key")
+        val client = PixeldrainClient(key)
+        return client.audioFiles().map { file ->
+            val url = client.streamUrl(file)
+            CloudAuth.remember(
+                CloudProvider.PIXELDRAIN,
+                file.id,
+                CloudAuth.Credential(CloudAuth.Scheme.BASIC, key, account.id)
+            )
+            entry(account, file, url)
+        }
+    }
+
+    private fun drive(context: Context, account: DriveAccount, folderId: String?): List<CloudEntry> {
+        var token = account.accessToken.orEmpty()
+        if (token.isEmpty()) token = DriveSession.refresh(context, account.id)?.secret.orEmpty()
+        if (token.isEmpty()) throw IllegalStateException("not signed in")
+        fun read(client: GoogleDriveClient): List<CloudFile> =
+            client.folders(folderId) + client.audioFiles(folderId)
+        val files = try {
+            read(GoogleDriveClient(token))
+        } catch (expired: DriveTokenExpired) {
+            val renewed = DriveSession.refresh(context, account.id) ?: throw expired
+            token = renewed.secret
+            read(GoogleDriveClient(token))
+        }
+        return files.map { file ->
+            val url = if (file.isFolder) "" else file.directUrl ?: GoogleDriveClient.mediaUrl(file.id)
+            if (!file.isFolder) {
+                CloudAuth.remember(
+                    CloudProvider.GOOGLE_DRIVE,
+                    file.id,
+                    CloudAuth.Credential(CloudAuth.Scheme.BEARER, token, account.id)
+                )
+            }
+            entry(account, file, url)
+        }
+    }
+
+    private fun gofile(account: DriveAccount, folderId: String?): List<CloudEntry> {
+        val id = account.accountId.orEmpty()
+        val token = account.token.orEmpty()
+        if (id.isEmpty() || token.isEmpty()) throw IllegalStateException("no account")
+        val client = GoFileClient(id, token)
+        val parent = folderId ?: client.account()?.rootFolder ?: id
+        return client.entries(parent).mapNotNull { file ->
+            if (file.isFolder) {
+                entry(account, file, "")
+            } else {
+                val url = file.directUrl.orEmpty()
+                if (url.isEmpty()) {
+                    Log.w(TAG, "${file.name} has no link yet, left out")
+                    null
+                } else {
+                    CloudAuth.remember(
+                        CloudProvider.GOFILE,
+                        file.id,
+                        CloudAuth.Credential(CloudAuth.Scheme.COOKIE, token, account.id)
+                    )
+                    entry(account, file, url)
+                }
+            }
+        }
+    }
+
+    private fun entry(account: DriveAccount, file: CloudFile, url: String) = CloudEntry(
+        accountId = account.id,
+        accountLabel = account.label,
+        provider = account.provider,
+        id = file.id,
+        name = file.name,
+        isFolder = file.isFolder,
+        url = url,
+        size = file.size
+    )
+}

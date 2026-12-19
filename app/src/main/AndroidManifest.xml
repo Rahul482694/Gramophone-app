@@ -339,6 +339,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.CloudDriveActivity"
+            android:exported="false"
+            android:label="@string/cloud_drive" />
+        <activity
             android:name=".ui.fragments.settings.CloudFilesActivity"
             android:exported="false" />
 

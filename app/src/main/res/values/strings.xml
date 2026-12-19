@@ -320,6 +320,14 @@
     <string name="settings_cloud_files_empty">No music on this account yet</string>
     <string name="settings_cloud_files_error">Could not read the file list</string>
     <string name="settings_cloud_files_refused">The drive would not serve that track. A free account limits how often a file can be downloaded; try another, or the same one later.</string>
+    <string name="cloud_drive">Cloud drive</string>
+    <string name="cloud_drive_summary">Music on your drives, in one list</string>
+    <string name="cloud_drive_loading">Reading your drives</string>
+    <string name="cloud_drive_empty">No cloud drive is connected yet</string>
+    <string name="cloud_drive_no_music">Nothing to play in here</string>
+    <string name="cloud_drive_failed">%1$s could not be read: %2$s</string>
+    <string name="cloud_drive_source">%1$s \u00b7 %2$s</string>
+    <string name="cloud_drive_folder">Folder</string>
     <string name="settings_cloud_files_no_key">Add your Pixeldrain key first</string>
     <string name="settings_category_gofile">GoFile</string>
     <string name="settings_gofile_account_id">Account ID</string>

@@ -22,6 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.Animation
 import android.view.animation.AnimationUtils
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
@@ -54,6 +55,7 @@ import io.github.rahul482694.gramophone.logic.ui.DefaultItemHeightHelper
 import io.github.rahul482694.gramophone.logic.ui.ItemHeightHelper
 import io.github.rahul482694.gramophone.logic.ui.MyRecyclerView
 import io.github.rahul482694.gramophone.logic.utils.flows.PauseManagingSharedFlow.Companion.sharePauseableIn
+import io.github.rahul482694.gramophone.ui.CloudDriveActivity
 import io.github.rahul482694.gramophone.ui.MainActivity
 import io.github.rahul482694.gramophone.ui.fragments.AdapterFragment
 import io.github.rahul482694.gramophone.ui.getAdapterType
@@ -179,6 +181,15 @@ class DetailedFolderAdapter(
     private var scope: CoroutineScope? = null
     private val folderPopAdapter: FolderPopAdapter = FolderPopAdapter(this)
     private val folderAdapter: FolderListAdapter = FolderListAdapter(mainActivity, this)
+    /**
+     * The Cloud drive entry, at the top of the folders like a folder of its own.
+     *
+     * He asked for it in exactly that place: a thing called Cloud drive in Folders, which opens
+     * every drive's folders in one list. It is a row of its own rather than a synthetic folder
+     * because the drives are not on this phone's filesystem and must never be walked as if they
+     * were.
+     */
+    private val cloudEntry = CloudEntryAdapter { mainActivity.startActivity(CloudDriveActivity.intent(mainActivity)) }
     private val decorAdapter =
         BaseDecorAdapter<DetailedFolderAdapter>(this, R.plurals.folders_plural)
     private val songAdapter: SongAdapter =
@@ -186,16 +197,18 @@ class DetailedFolderAdapter(
             onFullyDrawnListener = { reportFullyDrawn() }
             decorAdapter.jumpUpPos = { 0 }
             decorAdapter.offsetPos = { this@DetailedFolderAdapter.decorAdapter.itemCount +
-                    folderPopAdapter.itemCount + folderAdapter.itemCount }
+                    cloudEntry.itemCount + folderPopAdapter.itemCount + folderAdapter.itemCount }
         }
     override val concatAdapter: ConcatAdapter =
         ConcatAdapter(
             ConcatAdapter.Config.Builder().setIsolateViewTypes(false).build(),
-            decorAdapter, this, folderPopAdapter, folderAdapter, songAdapter.concatAdapter
+            decorAdapter, cloudEntry, this, folderPopAdapter, folderAdapter, songAdapter.concatAdapter
         )
     override val itemHeightHelper by lazy {
         DefaultItemHeightHelper.concatItemHeightHelper(
             decorAdapter, { decorAdapter.itemCount },
+            DefaultItemHeightHelper.concatItemHeightHelper(
+                cloudEntry, { cloudEntry.itemCount },
             DefaultItemHeightHelper.concatItemHeightHelper(
                 folderPopAdapter,
                 { folderPopAdapter.itemCount },
@@ -204,13 +217,16 @@ class DetailedFolderAdapter(
                     { folderAdapter.itemCount }, songAdapter.itemHeightHelper
                 )
             )
+            )
         )
     }
     private var recyclerView: MyRecyclerView? = null
 
     init {
-        decorAdapter.jumpDownPos =
-            { decorAdapter.itemCount + folderPopAdapter.itemCount + folderAdapter.itemCount }
+        decorAdapter.jumpDownPos = {
+            decorAdapter.itemCount + cloudEntry.itemCount + folderPopAdapter.itemCount +
+                    folderAdapter.itemCount
+        }
     }
 
     override fun onAttachedToRecyclerView(recyclerView: MyRecyclerView) {
@@ -554,4 +570,37 @@ class DetailedFolderAdapter(
             val folderSubtitle: TextView = view.findViewById(R.id.subtitle)
         }
     }
+}
+/**
+ * The one-row adapter for the Cloud drive entry at the top of Folders.
+ *
+ * It uses the library's own song row so it sits in the list like everything else, with the drive
+ * count underneath when there is one to count.
+ */
+class CloudEntryAdapter(
+    private val onClick: () -> Unit
+) : RecyclerView.Adapter<CloudEntryAdapter.Holder>() {
+
+    class Holder(view: View) : RecyclerView.ViewHolder(view) {
+        val title: TextView = view.findViewById(R.id.title)
+        val artist: TextView = view.findViewById(R.id.artist)
+        val cover: ImageView = view.findViewById(R.id.cover)
+    }
+
+    override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): Holder {
+        val view = android.view.LayoutInflater.from(parent.context)
+            .inflate(R.layout.adapter_list_card, parent, false)
+        return Holder(view)
+    }
+
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        val context = holder.itemView.context
+        holder.title.text = context.getString(R.string.cloud_drive)
+        holder.artist.text = context.getString(R.string.cloud_drive_summary)
+        holder.cover.setImageResource(R.drawable.ic_cloud)
+        holder.itemView.findViewById<View>(R.id.more)?.visibility = View.GONE
+        holder.itemView.setOnClickListener { onClick() }
+    }
+
+    override fun getItemCount(): Int = 1
 }

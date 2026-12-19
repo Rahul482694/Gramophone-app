@@ -82,8 +82,24 @@ class CloudAccounts(private val prefs: SharedPreferences) {
     /** Every account, in the order they were added. */
     fun all(): List<DriveAccount> {
         migrateLegacyOnce()
-        return decode(prefs.getString(KEY, null))
+        val accounts = decode(prefs.getString(KEY, null))
+        // The single-account version's key can be saved after the one-time migration has already
+        // run, which leaves a key sitting in the preferences that nothing ever reads again: the
+        // app looks connected and shows no files anywhere. An empty list with a key present is
+        // exactly that state, so the key is taken over.
+        if (accounts.isEmpty() && hasLegacyKeys()) {
+            prefs.edit().putBoolean(LEGACY_MIGRATED, false).apply()
+            migrateLegacyOnce()
+            return decode(prefs.getString(KEY, null))
+        }
+        return accounts
     }
+
+    /** True when a key the single-account version saved is still in the preferences. */
+    private fun hasLegacyKeys(): Boolean =
+        !prefs.getString(LEGACY_PIXELDRAIN_KEY, null).isNullOrBlank() ||
+                (!prefs.getString(LEGACY_GOFILE_ACCOUNT_ID, null).isNullOrBlank() &&
+                        !prefs.getString(LEGACY_GOFILE_TOKEN, null).isNullOrBlank())
 
     /** The accounts of one provider, which is what a provider's own code asks for. */
     fun forProvider(provider: CloudProvider): List<DriveAccount> =
