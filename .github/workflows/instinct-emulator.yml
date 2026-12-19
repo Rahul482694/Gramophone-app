@@ -261,16 +261,6 @@ jobs:
           fi
           ls -la out/*.mp4 || true
 
-      - name: Measure the beat mix
-        if: ${{ inputs.phase == 'full' || inputs.phase == 'beat' }}
-        run: |
-          if [ -f out/beat-mix-capture.wav ]; then
-            /tmp/py/bin/python .github/scripts/beat-mix-analysis.py out/beat-mix-capture.wav | tee out/beat-mix-analysis.txt
-          else
-            echo "no beat mix capture in the artifact" | tee out/beat-mix-analysis.txt
-            exit 1
-          fi
-
       - name: Measure the captured audio
         if: always()
         env:
@@ -320,6 +310,17 @@ jobs:
 
       # What the tag screen did is not evidence; this is. A different program reads the file that
       # came off the device and says what is in it.
+      - name: Measure the beat mix
+        if: ${{ inputs.phase == 'full' || inputs.phase == 'beat' }}
+        run: |
+          set -o pipefail
+          if [ -f out/beat-mix-capture.wav ]; then
+            /tmp/py/bin/python .github/scripts/beat-mix-analysis.py out/beat-mix-capture.wav | tee out/beat-mix-analysis.txt
+          else
+            echo "no beat mix capture in the artifact" | tee out/beat-mix-analysis.txt
+            exit 1
+          fi
+
       - name: Read the edited file back from disk
         if: always() && (inputs.phase == '' || inputs.phase == 'full' || inputs.phase == 'feature')
         run: |

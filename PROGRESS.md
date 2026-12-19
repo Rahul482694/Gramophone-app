@@ -335,10 +335,12 @@ record are taken inside the tour step, while the device is still up.
    The first measured mix, `phase=beat` on `181d80fa`, found the incoming track's beats **204 ms off**
    the ending track's grid, because the skip it computed ignored where the ending track sat inside
    its own beat and clamped a negative answer to zero. That is fixed and unit tested since; the
-   numbers are in "The beat mix, measured" below. Next: push, let `Instinct Debug APK` compile and
-   run the unit tests, then run `phase=beat` and read `out/beat-mix-analysis.txt`. It has to say the
-   two grids are within 30 ms of each other. After that, the batch build with the two cosmetic
-   fixes (the stats tabs and the "1 song" plural) rides out as the next release.
+   numbers are in "The beat mix, measured" below. The next run measured +100 ms, which is the new
+   song starting late, and it also showed the two fade gains were going to the wrong players; both
+   are fixed in the commit after it. Next: run `phase=beat` again and read
+   `out/beat-mix-analysis.txt`. It has to say the two grids are within 30 ms, and
+   `logcat-beat.txt` has to show a start correction. After that, the batch build with the two
+   cosmetic fixes (the stats tabs and the "1 song" plural) rides out as the next release.
 
 ## How to run
 
@@ -1123,6 +1125,30 @@ What the first run showed (`phase=beat`, `181d80fa`, run 50532940032, artifact `
 - the two grids were **+204 ms apart**, so the incoming track's beats did not land on the ending
   track's line. The log line says why: `beat mix: 120.06 into 120.06 BPM, 12 beats (5997 ms),
   incoming starts 0 ms in`.
+
+The second run, after the skip was computed properly (`ba430f71`, run 50535298663), logged
+`incoming starts 54 ms in (ending song 67 ms past its beat, incoming first beat at 486 ms)` and
+measured the two grids **+100 ms apart**: better, still not on the beat. Two things came out of it.
+
+- The gains went to the wrong players. The controller puts the song that is *starting* on the
+  primary and the one *ending* on the secondary, and the engine's `primaryGain` (the ending song's
+  fade-out) was being applied to the primary. The audible result was the new song at full volume
+  from the first tick, fading out, then jumping back to full at the end, with the ending song
+  creeping in and being cut. The capture cannot see it: the volume is applied at the audio track,
+  after the processor that records the samples. Swapped, so the ending song fades out on the
+  secondary and the starting one fades in on the primary, and the secondary starts at full so the
+  handover has no hole.
+- The new song starts late. A seek is reported done before the new song's audio reaches the
+  speaker, because the sink still holds what was queued for the old one, so the incoming beats land
+  that much after the ending song's grid. That is the 100 ms. `applyStartCorrection` measures it:
+  wall clock since the seek against the position the player has covered, 150 ms in, and moves the
+  new song that far further in once, which puts it back on the grid. It logs
+  `the new song started N ms late, moved that far in to land on the beat`.
+
+The analysis step also wrote an empty file in that run and the run still went green: it called
+`/tmp/py/bin/python`, and that environment is only built by the step after it. The step now runs
+after the one that builds it and has `set -o pipefail`, so a missing interpreter fails the run
+instead of passing with no numbers.
 
 What this cannot show, and says so in the script: the balance of the two tracks during the overlap.
 The capture mixes the two players by wall clock and on a loaded emulator their streams land a second
