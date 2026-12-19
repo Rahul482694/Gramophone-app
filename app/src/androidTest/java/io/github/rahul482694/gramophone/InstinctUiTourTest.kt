@@ -99,6 +99,26 @@ class InstinctUiTourTest {
 
     private fun record(name: String, ok: Boolean, detail: String = "") {
         lines.add("${if (ok) "PASS" else "FAIL"}  $name${if (detail.isEmpty()) "" else "  ($detail)"}")
+        flush()
+    }
+
+    /** How many of [lines] are already in the file. */
+    private var written = 0
+
+    /**
+     * Writes whatever is new in [lines] to result.txt now, rather than only at the end of the tour.
+     * A tour that takes the app down with it used to leave no result file at all, so a crashed run
+     * said nothing about how far it had got or which step was running.
+     */
+    private fun flush() {
+        try {
+            while (written < lines.size) {
+                result.appendText(lines[written] + "\n")
+                written++
+            }
+        } catch (_: Exception) {
+            // The file is a convenience for the runner; losing it must not fail the tour.
+        }
     }
 
     /**
@@ -320,7 +340,7 @@ class InstinctUiTourTest {
                 }
             }
         } finally {
-            result.appendText(lines.joinToString("\n") + "\n")
+            flush()
         }
     }
 
@@ -336,7 +356,7 @@ class InstinctUiTourTest {
             val toneAPath = prepareLibrary()
             runFilterDemo(toneAPath)
         } finally {
-            result.appendText(lines.joinToString("\n") + "\n")
+            flush()
         }
     }
 
@@ -443,7 +463,7 @@ class InstinctUiTourTest {
                 lines.add("NOTE  the pull had already closed the page, so back was not judged")
             }
         } finally {
-            result.appendText(lines.joinToString("\n") + "\n")
+            flush()
         }
     }
 
@@ -462,7 +482,7 @@ class InstinctUiTourTest {
             runTagFixDemo()
             runStatsDemo()
         } finally {
-            result.appendText(lines.joinToString("\n") + "\n")
+            flush()
         }
     }
 
@@ -474,7 +494,7 @@ class InstinctUiTourTest {
         try {
             runStatsDemo()
         } finally {
-            result.appendText(lines.joinToString("\n") + "\n")
+            flush()
         }
     }
 
@@ -982,7 +1002,7 @@ class InstinctUiTourTest {
                 }
             }
         } finally {
-            result.appendText(lines.joinToString("\n") + "\n")
+            flush()
         }
     }
 
