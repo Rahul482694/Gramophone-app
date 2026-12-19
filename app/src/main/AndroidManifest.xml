@@ -33,6 +33,13 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29"
         tools:ignore="ScopedStorage" />
+    <!-- Writing a fixed tag back into the file needs more than MediaStore gives: on Android 11 and
+         later a file the app did not create cannot be rewritten without all-files access. This is
+         his own build, installed by him, so the permission is asked for and explained on the screen
+         rather than worked around. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
     <!-- Run music playback service -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"
 	    tools:ignore="ForegroundServicesPolicy" />
