@@ -40,6 +40,14 @@ class MegaLiveTest {
     private val email: String = System.getenv("MEGA_EMAIL").orEmpty()
     private val password: String = System.getenv("MEGA_PASSWORD").orEmpty()
 
+    /**
+     * Parked, with the reason in the open: Mega's API answers HTTP 402 to the sign-in request from
+     * any client that does not send a registered application key, and they no longer hand keys out.
+     * Measured from the CI runner and from a plain shell; other actions answer normally, so it is
+     * the sign-in call Mega is refusing. The share-link path needs no key and is what ships; this
+     * test comes back the moment the account path can sign in.
+     */
+    @org.junit.Ignore("Mega refuses the sign-in with HTTP 402 without an application key")
     @Test
     fun signsInAndListsTheAccountsOwnDrive() {
         assumeTrue("no Mega account configured for this run", email.isNotEmpty() && password.isNotEmpty())

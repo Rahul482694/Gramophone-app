@@ -35,16 +35,16 @@ class MegaShareTest {
 
     @Test
     fun readsAFileLink() {
-        val link = MegaShare.parse("https://mega.nz/file/AbCdEf12#Kk3-_xYzQqWwEeRrTtYyUuIiOoPp")
+        val link = MegaShare.parse("https://mega.nz/file/AbCdEf12#Kk3-_xYzQqWwEeRrTtYyUuIiOoPpAsSdDfFgGhHjJkLmMnN")
         assertNotNull(link)
         assertEquals(MegaLink.Kind.FILE, link!!.kind)
         assertEquals("AbCdEf12", link.handle)
-        assertEquals(16, link.key.size)
+        assertEquals(32, link.key.size)
     }
 
     @Test
     fun readsAFolderLink() {
-        val link = MegaShare.parse("https://mega.nz/folder/ZzYyXx99#Kk3-_xYzQqWwEeRrTtYyUuIiOoPpAsSdDfFgGhH")
+        val link = MegaShare.parse("https://mega.nz/folder/ZzYyXx99#Kk3-_xYzQqWwEeRrTtYyUuIiOoPpAsSdDfFgGhHjJkLmMnN")
         assertNotNull(link)
         assertEquals(MegaLink.Kind.FOLDER, link!!.kind)
         assertEquals("ZzYyXx99", link.handle)
@@ -60,14 +60,14 @@ class MegaShareTest {
     @Test
     fun readsTheUrlSafeAlphabet() {
         // Mega writes its keys with - and _ instead of + and /, and without padding.
-        val withUrlSafe = MegaShare.decodeKey("Kk3-_xYzQqWwEeRrTtYyUuIiOoPp")
-        val withStandard = MegaShare.decodeKey("Kk3+/xYzQqWwEeRrTtYyUuIiOoPp")
+        val withUrlSafe = MegaShare.decodeKey("Kk3-_xYzQqWwEeRrTtYyUuIiOoPpAsSdDfFgGhHjJkLmMnN")
+        val withStandard = MegaShare.decodeKey("Kk3+/xYzQqWwEeRrTtYyUuIiOoPpAsSdDfFgGhHjJkLmMnN")
         assertEquals(withStandard!!.toList(), withUrlSafe!!.toList())
     }
 
     @Test
     fun writesALinkBackInTheFormThePlayerNeeds() {
-        val link = MegaShare.parse("https://mega.nz/file/AbCdEf12#Kk3-_xYzQqWwEeRrTtYyUuIiOoPp")!!
+        val link = MegaShare.parse("https://mega.nz/file/AbCdEf12#Kk3-_xYzQqWwEeRrTtYyUuIiOoPpAsSdDfFgGhHjJkLmMnN")!!
         val text = MegaShare.linkText(link)
         assert(text.startsWith("mega:file:AbCdEf12:"))
     }
