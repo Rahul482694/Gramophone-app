@@ -20,7 +20,8 @@ package io.github.rahul482694.gramophone.logic.utils.cloud
 enum class CloudProvider(val id: String) {
     PIXELDRAIN("pixeldrain"),
     GOFILE("gofile"),
-    GOOGLE_DRIVE("google_drive");
+    GOOGLE_DRIVE("google_drive"),
+    MEGA("mega");
 
     companion object {
         fun from(id: String?): CloudProvider? = entries.firstOrNull { it.id == id }
@@ -48,6 +49,8 @@ data class DriveAccount(
     val accountId: String? get() = credentials[KEY_ACCOUNT_ID]
     val token: String? get() = credentials[KEY_TOKEN]
     val accessToken: String? get() = credentials[KEY_ACCESS_TOKEN]
+    val email: String? get() = credentials[KEY_EMAIL]
+    val password: String? get() = credentials[KEY_PASSWORD]
     val refreshToken: String? get() = credentials[KEY_REFRESH_TOKEN]
 
     /** What the settings row shows under the label. Never the credential itself. */
@@ -59,6 +62,9 @@ data class DriveAccount(
         CloudProvider.GOOGLE_DRIVE ->
             if (accessToken.isNullOrEmpty() && refreshToken.isNullOrEmpty()) "Not signed in"
             else "Signed in"
+        CloudProvider.MEGA ->
+            if (email.isNullOrEmpty() || password.isNullOrEmpty()) "No account yet"
+            else "Account saved"
     }
 
     companion object {
@@ -67,5 +73,7 @@ data class DriveAccount(
         const val KEY_TOKEN = "token"
         const val KEY_ACCESS_TOKEN = "access_token"
         const val KEY_REFRESH_TOKEN = "refresh_token"
+        const val KEY_EMAIL = "email"
+        const val KEY_PASSWORD = "password"
     }
 }

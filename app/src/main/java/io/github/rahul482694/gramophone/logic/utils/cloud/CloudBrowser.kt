@@ -97,6 +97,7 @@ object CloudBrowser {
                 CloudProvider.PIXELDRAIN -> pixeldrain(account, folderId)
                 CloudProvider.GOOGLE_DRIVE -> drive(context, account, folderId)
                 CloudProvider.GOFILE -> gofile(account, folderId)
+                CloudProvider.MEGA -> mega(account, folderId)
             }
         } catch (e: Exception) {
             Log.w(TAG, "the ${account.label} account did not answer", e)
@@ -186,6 +187,36 @@ object CloudBrowser {
                     )
                     entry(account, file, url)
                 }
+            }
+        }
+    }
+
+    /** Mega's own tree: folders and files, by the folder they sit in. */
+    private fun mega(account: DriveAccount, folderId: String?): List<CloudEntry> {
+        val email = account.email.orEmpty()
+        val password = account.password.orEmpty()
+        if (email.isEmpty() || password.isEmpty()) throw IllegalStateException("no account")
+        val nodes = MegaClient(email, password).nodes()
+        // The root folder is the node that sits inside itself.
+        val root = nodes.firstOrNull { it.type == MegaNode.TYPE_ROOT }?.handle
+            ?: nodes.firstOrNull { it.type == MegaNode.TYPE_ROOT }?.parent
+        val parent = folderId ?: root
+        if (parent == null) return emptyList()
+        return nodes.filter { it.parent == parent && it.handle != parent }.mapNotNull { node ->
+            val file = CloudFile(
+                id = node.handle,
+                name = node.name,
+                size = node.size,
+                mimeType = "",
+                isFolder = node.isFolder
+            )
+            if (node.isFolder) {
+                entry(account, file, "")
+            } else if (!PixeldrainClient.isAudio(node.name, "")) {
+                null
+            } else {
+                MegaKeys.remember(node.handle, node.key, node.nonce)
+                entry(account, file, "mega://${node.handle}")
             }
         }
     }

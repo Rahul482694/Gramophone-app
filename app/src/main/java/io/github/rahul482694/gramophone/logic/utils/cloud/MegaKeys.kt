@@ -1,0 +1,43 @@
+/*
+ *     Copyright (C) 2026 Rahul Bishnoi
+ *
+ *     Gramophone is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version.
+ *
+ *     Gramophone is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU General Public License for more details.
+ *
+ *     You should have received a copy of the GNU General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.rahul482694.gramophone.logic.utils.cloud
+
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * The key and nonce each Mega file is encrypted with.
+ *
+ * Mega's file bytes are AES-CTR encrypted with a key that only comes out of the account's listing,
+ * and the player only has a URL by the time it asks for bytes. So the listing records them here,
+ * keyed by the file's handle, and the player's Mega source looks them up when it opens the stream.
+ */
+object MegaKeys {
+
+    class FileKey(val key: ByteArray, val nonce: ByteArray)
+
+    private val byHandle = ConcurrentHashMap<String, FileKey>()
+
+    fun remember(handle: String, key: ByteArray?, nonce: ByteArray?) {
+        if (handle.isEmpty() || key == null || nonce == null) return
+        if (key.size != 16 || nonce.size != 16) return
+        byHandle[handle] = FileKey(key, nonce)
+    }
+
+    fun forHandle(handle: String): FileKey? = byHandle[handle]
+
+    fun clear() = byHandle.clear()
+}

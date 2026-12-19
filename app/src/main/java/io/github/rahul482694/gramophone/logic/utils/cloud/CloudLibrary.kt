@@ -82,6 +82,29 @@ object CloudLibrary {
                             }
                         }
                         CloudProvider.GOOGLE_DRIVE -> driveRows(context, account)
+                        CloudProvider.MEGA -> {
+                            val email = account.email.orEmpty()
+                            val password = account.password.orEmpty()
+                            if (email.isEmpty() || password.isEmpty()) emptyList() else {
+                                MegaClient(email, password).nodes().mapNotNull { node ->
+                                    if (!node.isFile || !PixeldrainClient.isAudio(node.name, "")) {
+                                        null
+                                    } else {
+                                        MegaKeys.remember(node.handle, node.key, node.nonce)
+                                        item(
+                                            account = account,
+                                            file = CloudFile(
+                                                id = node.handle,
+                                                name = node.name,
+                                                size = node.size,
+                                                mimeType = ""
+                                            ),
+                                            url = "mega://${node.handle}"
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         CloudProvider.GOFILE -> {
                             val id = account.accountId.orEmpty()
                             val token = account.token.orEmpty()
