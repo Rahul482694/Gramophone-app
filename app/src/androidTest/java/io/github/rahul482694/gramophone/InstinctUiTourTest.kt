@@ -486,6 +486,10 @@ class InstinctUiTourTest {
      * against what was just played rather than against a screenshot.
      */
     private fun runStatsDemo() {
+        // The tone the stats walk plays is written by prepareLibrary, which only the full tour used
+        // to call: a stats-only run looked for a song nothing had created yet and reported "no song
+        // to count a play with" while the library held four unrelated files.
+        prepareLibrary()
         launchApp()
         if (device.hasObject(By.res(ctx.packageName, "album_cover"))) {
             device.pressBack()
