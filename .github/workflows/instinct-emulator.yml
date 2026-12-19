@@ -12,6 +12,12 @@ on:
       - 'PROGRESS.md'
 
   workflow_dispatch:
+    inputs:
+      phase:
+        description: "full runs the whole tour; cloud, lyrics, filter, feature or screens runs only that part, with the compile and the launch"
+        type: choice
+        default: full
+        options: [full, cloud, lyrics, filter, feature, screens]
 
 jobs:
   # The fork: the build that has the new features.
@@ -129,6 +135,10 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           PIXELDRAIN_KEY: ${{ secrets.PIXELDRAIN_KEY }}
+          # A fix that touches one feature needs that feature's part of the tour, not the whole
+          # walk: a full one is fifteen to twenty minutes and a fix takes two or three runs. The
+          # full tour is for a build that is going to him.
+          PHASE: ${{ inputs.phase || 'full' }}
         with:
           api-level: 34
           target: google_apis
@@ -157,11 +167,11 @@ jobs:
             # Writing a fixed tag into a file needs all-files access on Android 11 and later, which
             # is what the app asks him for on the tag screen.
             adb shell appops set io.github.rahul482694.gramophone.debug MANAGE_EXTERNAL_STORAGE allow || true
-            timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#screenshotTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-screens.log || true
+            { [ "$PHASE" = full ] || [ "$PHASE" = screens ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#screenshotTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-screens.log || true
             nohup adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 180 /sdcard/tour.mp4 >/dev/null 2>&1 &
             adb shell date +%s | sed 's/$/000/' > out-recording-start.txt
             sleep 2
-            timeout 1800 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#featureDemos' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.log || true
+            { [ "$PHASE" = full ] || [ "$PHASE" = feature ]; } && timeout 1800 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#featureDemos' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.log || true
             adb shell pkill -INT screenrecord || true
             sleep 5
             adb pull /sdcard/tour.mp4 out/tour.mp4 || true
@@ -175,7 +185,7 @@ jobs:
             nohup adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 120 /sdcard/filter.mp4 >/dev/null 2>&1 &
             adb shell date +%s | sed 's/$/000/' > out-filter-recording-start.txt
             sleep 2
-            timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#filterTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-filter.log || true
+            { [ "$PHASE" = full ] || [ "$PHASE" = filter ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#filterTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-filter.log || true
             adb shell pkill -INT screenrecord || true
             sleep 5
             adb pull /sdcard/filter.mp4 out/filter-recording.mp4 || true
@@ -186,7 +196,7 @@ jobs:
             adb shell rm -f /sdcard/lyrics.mp4
             (adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 180 /sdcard/lyrics.mp4 >/dev/null 2>&1 &) || true
             sleep 2
-            timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#lyricsTrackChangeTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-lyrics.log || true
+            { [ "$PHASE" = full ] || [ "$PHASE" = lyrics ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#lyricsTrackChangeTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-lyrics.log || true
             adb shell pkill -INT screenrecord || true
             sleep 5
             adb pull /sdcard/lyrics.mp4 out/lyrics-recording.mp4 || true
@@ -197,7 +207,7 @@ jobs:
             adb logcat -d | grep -iE "ANR in|Input dispatching timed out|lyrics" | tail -40 > out/lyrics-logcat.txt || true
             adb shell dumpsys activity processes | grep -iE "ANR|not responding" | head -5 > out/lyrics-anr.txt || true
             adb shell ping -c 2 -W 3 pixeldrain.com || echo "the emulator could not reach pixeldrain"
-            if [ -n "$PIXELDRAIN_KEY" ]; then nohup adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 120 /sdcard/cloud.mp4 >/dev/null 2>&1 & adb shell date +%s | sed 's/$/000/' > out-cloud-recording-start.txt; sleep 2; timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#cloudTour' -e pixeldrainKey "$PIXELDRAIN_KEY" io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-cloud.log || true; adb shell pkill -INT screenrecord || true; sleep 5; adb pull /sdcard/cloud.mp4 out/cloud-recording.mp4 || true; adb pull /data/data/io.github.rahul482694.gramophone.debug/files/result.txt out/result-cloud.txt || true; adb pull /data/data/io.github.rahul482694.gramophone.debug/cache/cloud-playback.wav out/ || true; echo "===== cloud tour ====="; cat out/result-cloud.txt || true; else echo "no Pixeldrain key secret, so the cloud tour was skipped"; fi
+            { [ "$PHASE" = full ] || [ "$PHASE" = cloud ]; } && if [ -n "$PIXELDRAIN_KEY" ]; then nohup adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 120 /sdcard/cloud.mp4 >/dev/null 2>&1 & adb shell date +%s | sed 's/$/000/' > out-cloud-recording-start.txt; sleep 2; timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#cloudTour' -e pixeldrainKey "$PIXELDRAIN_KEY" io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-cloud.log || true; adb shell pkill -INT screenrecord || true; sleep 5; adb pull /sdcard/cloud.mp4 out/cloud-recording.mp4 || true; adb pull /data/data/io.github.rahul482694.gramophone.debug/files/result.txt out/result-cloud.txt || true; adb pull /data/data/io.github.rahul482694.gramophone.debug/cache/cloud-playback.wav out/ || true; echo "===== cloud tour ====="; cat out/result-cloud.txt || true; else echo "no Pixeldrain key secret, so the cloud tour was skipped"; fi
             adb logcat -d -s Crossfade:V CloudPlay:V StrictMode:V AndroidRuntime:E > out/logcat.txt || true
             adb logcat -d -t 6000 > out/logcat-full.txt || true
             adb logcat -d | grep -i -A 30 "anr in" > out/anr.txt || echo "no anr in the log" > out/anr.txt
@@ -232,6 +242,8 @@ jobs:
 
       - name: Measure the captured audio
         if: always()
+        env:
+          PHASE: ${{ inputs.phase || 'full' }}
         run: |
           set -o pipefail
           python3 -m venv /tmp/py
@@ -241,7 +253,7 @@ jobs:
           if [ -f out/crossfade-capture.wav ]; then
             /tmp/py/bin/python .github/scripts/analyze-capture.py crossfade out/crossfade-capture.wav | tee out/crossfade-analysis.txt || failed=1
           else
-            echo "the crossfade capture was not pulled"; failed=1
+            echo "the crossfade capture was not pulled"; [ "$PHASE" = full ] && failed=1 || true
           fi
           if [ -f out/capture-normalisation-off.wav ] && [ -f out/capture-normalisation-on.wav ]; then
             # Known-bad check, kept for its numbers: it hunts for a jump between two tracks and the
@@ -250,27 +262,27 @@ jobs:
             # comes up 5.2 dB with it on, which is what PROGRESS.md records. Printed, not asserted.
             /tmp/py/bin/python .github/scripts/analyze-capture.py normalisation out/capture-normalisation-off.wav out/capture-normalisation-on.wav | tee out/normalisation-analysis.txt || echo "known-bad normalisation check, see PROGRESS.md"
           else
-            echo "the normalisation captures were not pulled"; failed=1
+            echo "the normalisation captures were not pulled"; [ "$PHASE" = full ] && failed=1 || true
           fi
           if [ -f out/cloud-playback.wav ]; then
             /tmp/py/bin/python .github/scripts/analyze-capture.py cloud out/cloud-playback.wav | tee out/cloud-analysis.txt || failed=1
           else
-            echo "the cloud playback capture was not pulled"; failed=1
+            echo "the cloud playback capture was not pulled"; { [ "$PHASE" = full ] || [ "$PHASE" = cloud ]; } && failed=1 || true
           fi
           if [ -f out/cloud-screen-playback.wav ]; then
             /tmp/py/bin/python .github/scripts/analyze-capture.py cloud-screen out/cloud-screen-playback.wav | tee out/cloud-screen-analysis.txt || failed=1
           else
-            echo "the Cloud drive screen playback capture was not pulled"; failed=1
+            echo "the Cloud drive screen playback capture was not pulled"; { [ "$PHASE" = full ] || [ "$PHASE" = cloud ]; } && failed=1 || true
           fi
           if [ -f out/real-autoeq-off.wav ] && [ -f out/real-autoeq-on.wav ]; then
             /tmp/py/bin/python .github/scripts/analyze-capture.py autoeq out/real-autoeq-off.wav out/real-autoeq-on.wav | tee out/autoeq-analysis.txt || failed=1
           else
-            echo "the correction captures were not pulled"; failed=1
+            echo "the correction captures were not pulled"; [ "$PHASE" = full ] && failed=1 || true
           fi
           if [ -f out/real-normalisation-off.wav ] && [ -f out/real-normalisation-on.wav ]; then
             /tmp/py/bin/python .github/scripts/analyze-capture.py normalisation out/real-normalisation-off.wav out/real-normalisation-on.wav | tee out/real-normalisation-analysis.txt || echo "known-bad normalisation check, see PROGRESS.md"
           else
-            echo "the real music captures were not pulled"; failed=1
+            echo "the real music captures were not pulled"; [ "$PHASE" = full ] && failed=1 || true
           fi
           echo "audio checks failed: $failed"
           exit $failed
@@ -278,6 +290,7 @@ jobs:
       # What the tag screen did is not evidence; this is. A different program reads the file that
       # came off the device and says what is in it.
       - name: Read the edited file back from disk
+        if: ${{ inputs.phase == '' || inputs.phase == 'full' || inputs.phase == 'feature' }}
         if: always()
         run: |
           set -o pipefail
