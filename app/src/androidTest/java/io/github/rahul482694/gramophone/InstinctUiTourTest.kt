@@ -590,6 +590,29 @@ class InstinctUiTourTest {
             "the scrobbling screen has a token field",
             device.hasObject(By.res(ctx.packageName, "scrobble_token"))
         )
+        device.pressBack()
+        instr.waitForIdleSync()
+        Thread.sleep(1_500)
+        record("the smart playlists row is in the settings list", tapText("Smart playlists", 5_000))
+        Thread.sleep(2_500)
+        shot("smart-playlists")
+        val smartSummary = device
+            .findObject(By.res(ctx.packageName, "smart_summary"))?.text ?: ""
+        record(
+            "the smart playlists screen works out its lists",
+            smartSummary.isNotBlank() && !smartSummary.contains("Working out"),
+            "it says $smartSummary"
+        )
+        record(
+            "a smart playlist can be saved",
+            tapText("Save as playlist", 5_000)
+        )
+        Thread.sleep(4_000)
+        shot("smart-playlists-saved")
+        val saved = device.findObjects(By.clazz("android.widget.TextView"))
+            .mapNotNull { it.text?.toString() }
+            .any { it.contains("Saved") || it.contains("Could not write") }
+        record("saving a smart playlist says what happened", saved)
     }
 
     /**

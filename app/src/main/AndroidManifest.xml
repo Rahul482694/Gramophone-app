@@ -355,6 +355,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.fragments.settings.SmartPlaylistsActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.fragments.settings.OssLicensesSettingsActivity"
             android:exported="false" />
 

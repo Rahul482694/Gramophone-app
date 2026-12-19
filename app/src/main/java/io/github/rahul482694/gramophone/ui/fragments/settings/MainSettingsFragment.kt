@@ -73,6 +73,10 @@ class MainSettingsFragment : BasePreferenceFragment() {
             "duplicates" -> {
                 startActivity(DuplicatesActivity::class.java)
             }
+
+            "smart_playlists" -> {
+                startActivity(SmartPlaylistsActivity::class.java)
+            }
         }
         return super.onPreferenceTreeClick(preference)
     }

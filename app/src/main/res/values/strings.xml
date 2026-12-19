@@ -1447,6 +1447,15 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="scrobble_bad_token">ListenBrainz did not accept that token. Copy it again from your ListenBrainz settings page.</string>
     <string name="scrobble_check_failed">Could not reach ListenBrainz: %1$s</string>
     <string name="scrobble_disconnected">Disconnected. Nothing more will be sent.</string>
+    <string name="settings_smart_playlists">Smart playlists</string>
+    <string name="settings_smart_playlists_summary">Playlists the app works out from your library and listening</string>
+    <string name="smart_reading">Working out the playlists…</string>
+    <string name="smart_explainer">Each of these is a rule over your own library and listening history. Saving one writes a real playlist beside your others, so it shows up in Playlists and can be edited or deleted like any playlist; saving the same rule again refreshes it instead of adding a copy.</string>
+    <string name="smart_found">%1$d playlists worked out from your library</string>
+    <string name="smart_count">%1$d songs</string>
+    <string name="smart_save">Save as playlist</string>
+    <string name="smart_saved">Saved "%1$s" with %2$d songs. It is in Playlists now.</string>
+    <string name="smart_save_failed">Could not write the playlist file. Nothing was changed.</string>
     <string name="settings_duplicates">Duplicates</string>
     <string name="settings_duplicates_summary">Songs that are in the library more than once</string>
     <string name="duplicates_explainer">Two files count as the same song when the title and artist match, ignoring case, punctuation and a bracketed note like "(Remastered 2011)". The biggest copy is listed first and marked with a star. Nothing is deleted from here: the full path of each file is shown so you can remove the one you do not want yourself.</string>

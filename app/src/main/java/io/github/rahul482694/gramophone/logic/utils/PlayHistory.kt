@@ -110,6 +110,18 @@ class PlayHistory(context: Context) : SQLiteOpenHelper(context, "play_history.db
             from, to, limit
         )
 
+    /** Every title played since a moment, for the smart playlists' "not played" rule. */
+    fun titlesSince(from: Long): List<String> {
+        val out = mutableListOf<String>()
+        readableDatabase.rawQuery(
+            "SELECT DISTINCT title FROM plays WHERE started_at >= ? AND title IS NOT NULL",
+            arrayOf(from.toString())
+        ).use {
+            while (it.moveToNext()) out.add(it.getString(0))
+        }
+        return out
+    }
+
     /** "Track title" to play count, most played first. */
     fun topTracks(from: Long, to: Long, limit: Int = 10): List<Pair<String, Int>> =
         queryPairs(

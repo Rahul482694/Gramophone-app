@@ -91,6 +91,13 @@
         android:title="@string/settings_duplicates" />
 
     <Preference
+        android:icon="@drawable/ic_playlist_play"
+        android:key="smart_playlists"
+        android:layout="@layout/preference_basic"
+        android:summary="@string/settings_smart_playlists_summary"
+        android:title="@string/settings_smart_playlists" />
+
+    <Preference
         android:icon="@drawable/ic_experiment"
         android:key="experimental"
         android:layout="@layout/preference_basic"
