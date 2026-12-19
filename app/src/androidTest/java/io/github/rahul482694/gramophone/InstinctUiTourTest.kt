@@ -913,7 +913,7 @@ class InstinctUiTourTest {
             .commit()
         io.github.rahul482694.gramophone.logic.utils.AutoEq.clear(prefs())
         Thread.sleep(1_000)
-        recordCaptureBetween("real-autoeq-off", "Instinct Real Quiet", 20.0)
+        recordCaptureBetween("real-autoeq-off", "Instinct Real Quiet", 12.0)
 
         // Chosen on the settings screen, not written straight into the preferences: the proof has to
         // cover the screen a person would use.
@@ -947,7 +947,7 @@ class InstinctUiTourTest {
             "the correction is applied", applied == "Sennheiser HD 650", "profile=$applied"
         )
         shot("autoeq-settings")
-        recordCaptureBetween("real-autoeq-on", "Instinct Real Quiet", 20.0)
+        recordCaptureBetween("real-autoeq-on", "Instinct Real Quiet", 12.0)
         io.github.rahul482694.gramophone.logic.utils.AutoEq.clear(prefs())
     }
 

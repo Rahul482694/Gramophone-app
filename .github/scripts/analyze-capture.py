@@ -257,9 +257,19 @@ BANDS = ((60.0, 150.0, "bass"), (300.0, 1000.0, "low mid"),
          (2000.0, 6000.0, "presence"), (8000.0, 14000.0, "treble"))
 
 
+AUTOEQ_WINDOW_SECONDS = 12.0
+
+
 def band_shares(path):
-    """Each band's share of the total energy, in dB, so two captures can be compared."""
+    """
+    Each band's share of the total energy, in dB, so two captures can be compared.
+
+    Only the first [AUTOEQ_WINDOW_SECONDS] are measured, and both captures are cut to that window:
+    the tour starts the same track from the top for each, and a capture that ran on longer than the
+    other would otherwise be comparing different music.
+    """
     data, rate = load(path)
+    data = data[:int(AUTOEQ_WINDOW_SECONDS * rate)]
     spectrum = np.abs(np.fft.rfft(data * np.hanning(len(data)))) ** 2
     freqs = np.fft.rfftfreq(len(data), 1.0 / rate)
     total = spectrum.sum()
@@ -282,13 +292,15 @@ def mode_autoeq(off_path, on_path):
     if off is None or on is None:
         print("autoeq: no usable audio in one of the captures")
         return 1
+    print(f"autoeq: measuring the first {AUTOEQ_WINDOW_SECONDS:.0f} s of each capture")
     for low, high, name in BANDS:
         print(f"autoeq: {name:8s} {low:6.0f}-{high:6.0f} Hz share "
               f"{off[name]:6.2f} dB -> {on[name]:6.2f} dB "
               f"({on[name] - off[name]:+5.2f} dB)")
     bass_rise = on["bass"] - off["bass"]
     treble_rise = on["treble"] - off["treble"]
-    data, _ = load(on_path)
+    data, rate = load(on_path)
+    data = data[:int(AUTOEQ_WINDOW_SECONDS * rate)]
     clipped = int((np.abs(data) > 0.999).sum())
     print(f"autoeq: bass share {bass_rise:+.2f} dB, treble share {treble_rise:+.2f} dB, "
           f"{clipped} clipped samples with the profile on")
