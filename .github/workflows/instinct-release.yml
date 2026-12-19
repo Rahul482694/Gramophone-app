@@ -124,7 +124,9 @@ jobs:
           path: out/
 
   publish:
-    needs: [build, smoke, prove]
+    # His rule from 19 December: a green build goes to him at once. The smoke and playback jobs
+    # still run and still say what they found, but they no longer hold his download.
+    needs: [build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
