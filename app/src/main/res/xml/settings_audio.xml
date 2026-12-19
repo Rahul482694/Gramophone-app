@@ -40,6 +40,24 @@
 
     <PreferenceCategory
         android:layout="@layout/preference_category_md"
+        android:title="@string/settings_autoeq_category">
+
+        <Preference
+            android:key="autoeq_profile"
+            android:layout="@layout/preference_basic"
+            android:summary="@string/settings_autoeq_summary"
+            android:title="@string/settings_autoeq"
+            app:iconSpaceReserved="false" />
+
+        <Preference
+            android:icon="@drawable/ic_info"
+            android:layout="@layout/preference_basic"
+            android:summary="@string/settings_autoeq_desc" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/preference_category_md"
         android:title="@string/settings_crossfade">
 
         <SwitchPreferenceCompat

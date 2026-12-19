@@ -346,6 +346,20 @@
     <string name="settings_loudness_summary">Even out the level between quiet and loud songs</string>
     <!-- Explanation shown under the sound normalisation switch -->
     <string name="settings_loudness_desc">Measures the level while playing and adjusts it slowly, so a quiet song is not followed by one that is far louder. It works on files without ReplayGain tags too. It never boosts more than 6 dB or cuts more than 12 dB.</string>
+
+    <!-- Headphone correction: the settings category, the row and what it says while empty. -->
+    <string name="settings_autoeq_category">Headphone correction</string>
+    <string name="settings_autoeq">Correction profile</string>
+    <string name="settings_autoeq_summary">None chosen</string>
+    <string name="settings_autoeq_desc">Corrects the sound of a pair of headphones to a neutral target, using the profile AutoEQ publishes for that model. Type the model exactly as the collection names it, for example Sennheiser HD 650. The profile is kept on the phone and works offline afterwards. Clear it to hear the file as it is.</string>
+    <string name="settings_autoeq_hint">Headphone model</string>
+    <string name="settings_autoeq_apply">Apply</string>
+    <string name="settings_autoeq_clear">Clear</string>
+    <string name="settings_autoeq_cancel">Cancel</string>
+    <string name="settings_autoeq_applied">Correction applied: %1$s</string>
+    <string name="settings_autoeq_missing">No profile found for %1$s. Check the model name.</string>
+    <string name="settings_autoeq_cleared">Correction cleared</string>
+    <string name="settings_autoeq_working">Looking up %1$s</string>
     <!-- Settings category and switch for crossfade playback -->
     <string name="settings_crossfade">Crossfade</string>
     <!-- Subtext of the crossfade switch -->
