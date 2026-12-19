@@ -323,6 +323,7 @@
     <string name="settings_mega_email">Mega email address</string>
     <string name="settings_mega_password">Mega password</string>
     <string name="settings_mega_link">Mega share link (folder or file)</string>
+    <string name="settings_mega_link_bad">That does not look like a Mega folder or file link</string>
     <string name="cloud_drive">Cloud drive</string>
     <string name="cloud_drive_summary">Music on your drives, in one list</string>
     <string name="cloud_drive_loading">Reading your drives</string>

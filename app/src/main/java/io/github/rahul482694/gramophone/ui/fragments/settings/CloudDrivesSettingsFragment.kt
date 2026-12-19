@@ -47,6 +47,8 @@ import io.github.rahul482694.gramophone.BuildConfig
 import io.github.rahul482694.gramophone.logic.utils.cloud.DriveSignIn
 import io.github.rahul482694.gramophone.logic.utils.cloud.DriveSession
 import io.github.rahul482694.gramophone.logic.utils.cloud.MegaClient
+import io.github.rahul482694.gramophone.logic.utils.cloud.MegaShare
+import io.github.rahul482694.gramophone.logic.utils.cloud.MegaLink
 import io.github.rahul482694.gramophone.logic.utils.cloud.DriveTokenExpired
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoFileClient
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoogleDriveClient
@@ -437,6 +439,25 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
                                     getString(R.string.settings_cloud_drive_token_expired)
                                 } else {
                                     getString(R.string.settings_cloud_drive_summary, count)
+                                }
+                            }
+                        }
+                        CloudProvider.MEGA_LINK -> {
+                            val parsed = MegaShare.parse(account.link.orEmpty())
+                            if (parsed == null) {
+                                getString(R.string.settings_mega_link_bad)
+                            } else {
+                                try {
+                                    val files = when (parsed.kind) {
+                                        MegaLink.Kind.FILE -> listOf(MegaShare.fileEntry(parsed))
+                                        MegaLink.Kind.FOLDER -> MegaShare.folderEntries(parsed)
+                                    }
+                                    getString(
+                                        R.string.settings_cloud_drive_summary,
+                                        files.count { !it.isFolder && PixeldrainClient.isAudio(it.name, "") }
+                                    )
+                                } catch (e: Exception) {
+                                    e.message ?: e.javaClass.simpleName
                                 }
                             }
                         }
