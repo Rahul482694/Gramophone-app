@@ -290,8 +290,7 @@ jobs:
       # What the tag screen did is not evidence; this is. A different program reads the file that
       # came off the device and says what is in it.
       - name: Read the edited file back from disk
-        if: ${{ inputs.phase == '' || inputs.phase == 'full' || inputs.phase == 'feature' }}
-        if: always()
+        if: always() && (inputs.phase == '' || inputs.phase == 'full' || inputs.phase == 'feature')
         run: |
           set -o pipefail
           f=out/instinct-fixable.mp3
