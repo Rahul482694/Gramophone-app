@@ -114,7 +114,9 @@ class ParametricEqProcessor : BaseAudioProcessor() {
     override fun queueInput(inputBuffer: ByteBuffer) {
         val frameCount = inputBuffer.remaining() / inputAudioFormat.bytesPerFrame
         if (frameCount <= 0) return
-        if (profile == null || coefficients.isEmpty()) {
+        // A profile with no filters still carries a preamp, so only no profile at all is a
+        // pass-through.
+        if (profile == null) {
             replaceOutputBuffer(inputBuffer.remaining()).put(inputBuffer).flip()
             return
         }
