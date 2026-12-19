@@ -820,3 +820,8 @@ the run when they are not, and it is the only thing that counts as proof - not w
 
 Two faults on the way, both fixed: the apostrophe in a new string had to be escaped the way the
 resource compiler wants (`\'`, not `&#39;`), which broke resource merging in debug run 50456348726.
+
+A self-inflicted one, for the record: `res/values/ids.xml` already existed upstream, and creating
+"a new file" for the tour's candidate id overwrote it, which took `songs`, `albums`, `playlists`,
+`fade_in_animation` and five more ids out of `R` and failed the Kotlin compile with 88 unresolved
+references. Restored from git with the new id appended (b986f75c). Look before writing a file.
