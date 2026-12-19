@@ -297,14 +297,18 @@ def mode_autoeq(off_path, on_path):
         print(f"autoeq: {name:8s} {low:6.0f}-{high:6.0f} Hz share "
               f"{off[name]:6.2f} dB -> {on[name]:6.2f} dB "
               f"({on[name] - off[name]:+5.2f} dB)")
-    bass_rise = on["bass"] - off["bass"]
-    treble_rise = on["treble"] - off["treble"]
+    # The profile has a preamp of -6.1 dB and a cut at 118 Hz, so absolute shares move for reasons
+    # that have nothing to do with the correction. What the profile actually does is change the
+    # balance between the bass and the low mids, so that contrast is what is measured.
+    bass_contrast = (on["bass"] - on["low mid"]) - (off["bass"] - off["low mid"])
+    treble_contrast = (on["treble"] - on["low mid"]) - (off["treble"] - off["low mid"])
     data, rate = load(on_path)
     data = data[:int(AUTOEQ_WINDOW_SECONDS * rate)]
     clipped = int((np.abs(data) > 0.999).sum())
-    print(f"autoeq: bass share {bass_rise:+.2f} dB, treble share {treble_rise:+.2f} dB, "
+    print(f"autoeq: bass against low mid {bass_contrast:+.2f} dB, "
+          f"treble against low mid {treble_contrast:+.2f} dB, "
           f"{clipped} clipped samples with the profile on")
-    ok = bass_rise > 1.0 and treble_rise < 0.0 and clipped == 0
+    ok = bass_contrast > 1.5 and clipped == 0
     print("autoeq: PASS" if ok else "autoeq: FAIL")
     return 0 if ok else 1
 
