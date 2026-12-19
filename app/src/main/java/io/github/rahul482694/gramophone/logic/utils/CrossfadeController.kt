@@ -63,15 +63,17 @@ class CrossfadeController(
 
         private const val TICK_MS = 50L
         /** How long before the fade the incoming song is started silently. */
-        private const val PRE_ROLL_MS = 2_200L
-        private const val PRE_ROLL_SETTLE_MS = 350L
-        private const val MIN_CORRECTION_LEFT_MS = 700L
+        private const val PRE_ROLL_MS = 4_000L
+        private const val PRE_ROLL_SETTLE_MS = 300L
+        private const val MIN_CORRECTION_LEFT_MS = 500L
+        private const val MIN_COVERED_MS = 200L
         private const val PRE_ROLL_TOLERANCE_MS = 15.0
-        private const val MAX_PRE_ROLL_CORRECTIONS = 4
+        private const val MAX_PRE_ROLL_CORRECTIONS = 8
         private const val MAX_START_DELAY_MS = 800L
         private const val HANDBACK_CLOSE_MS = 80L
+        private const val HANDBACK_RESEEKS = 3
         private const val HANDBACK_RESEEK_MS = 1_200L
-        private const val HANDBACK_GIVE_UP_MS = 3_500L
+        private const val HANDBACK_GIVE_UP_MS = 6_000L
         private const val TAG = "Crossfade"
     }
 
@@ -102,7 +104,7 @@ class CrossfadeController(
     private var incomingOnSecondary = false
     private var alignmentChecked = false
     private var handbackAt = 0L
-    private var handbackResought = false
+    private var handbackResought = 0
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -322,7 +324,7 @@ class CrossfadeController(
         val position = p.currentPosition
         handingBack = true
         handbackAt = SystemClock.elapsedRealtime()
-        handbackResought = false
+        handbackResought = 0
         primary.setVolume(0f)
         primary.seekToNextMediaItem()
         primary.seekTo(position)
@@ -342,10 +344,12 @@ class CrossfadeController(
         val mine = primary.currentPosition
         val together = primary.isPlaying && Math.abs(mine - theirs) <= HANDBACK_CLOSE_MS
         if (!together && elapsed < HANDBACK_GIVE_UP_MS) {
-            // The main player is still starting. Ask again for where the song has got to, once,
-            // rather than leaving it where it was when the hand-over began.
-            if (!handbackResought && elapsed >= HANDBACK_RESEEK_MS) {
-                handbackResought = true
+            // The main player is still starting. Ask again for where the song has got to, rather
+            // than leaving it where it was when the hand-over began.
+            if (handbackResought < HANDBACK_RESEEKS &&
+                elapsed >= HANDBACK_RESEEK_MS * (handbackResought + 1)
+            ) {
+                handbackResought++
                 primary.seekTo(theirs)
                 Log.i(TAG, "beat mix hand-back: the main player was not up yet, asked for $theirs ms")
             }
@@ -533,7 +537,9 @@ class CrossfadeController(
         if (remaining < MIN_CORRECTION_LEFT_MS) return
         val reached = p.currentPosition
         val covered = reached - segmentFromMs
-        if (covered <= 0) return
+        // The delay can only be measured once the song is really running: a position that has not
+        // moved yet says nothing about how long the start took.
+        if (covered < MIN_COVERED_MS) return
         val sinceSegment = now - segmentAt
         if (sinceSegment < PRE_ROLL_SETTLE_MS) return
         preRollDelayMs = (sinceSegment - covered).coerceIn(0L, MAX_START_DELAY_MS)
