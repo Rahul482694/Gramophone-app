@@ -825,3 +825,35 @@ A self-inflicted one, for the record: `res/values/ids.xml` already existed upstr
 "a new file" for the tour's candidate id overwrote it, which took `songs`, `albums`, `playlists`,
 `fade_in_animation` and five more ids out of `R` and failed the Kotlin compile with 88 unresolved
 references. Restored from git with the new id appended (b986f75c). Look before writing a file.
+
+### The tag fix, proven by reading the file (19 December, 1:35 PM)
+
+Run 50458476254 on b986f75c, the tour records:
+
+    PASS  the file to fix is in the library
+    PASS  opened the tag editor
+    PASS  the editor shows the file's own tags  (the title field says Instinct Fixable)
+    PASS  typed the new tags  (title After Edit, artist Test Artist, album Test Album)
+    PASS  found a cover to write
+    PASS  pressed save
+    PASS  the editor closed after saving
+
+And the part that counts, from the file the runner pulled off the device, read by `ffprobe` - a
+different program that has never heard of this app:
+
+    TAG:title=After Edit
+    TAG:artist=Test Artist
+    TAG:album=Test Album
+    mjpeg,600,600
+
+So the tags he types and the cover he picks are in the file itself, and a player that reads tags
+will show them. The screen itself is in `lyrics-screens/13-tag-editor-artwork.png`.
+
+Two fixes to the workflow from this run: the read-back step now runs even when an earlier step fails
+(`if: always()`), and it accepts ffprobe's `TAG:` prefix, which the first version would have
+mistaken for a missing tag.
+
+The normaliser check is now printed rather than asserted, on main's word: it hunts for a jump between
+two tracks and the queue does not reliably play a louder second track, so its verdict says nothing
+either way. The feature is measured directly instead (the quiet recording comes up 5.2 dB with it
+on). The numbers still land in `out/real-normalisation-analysis.txt` for the record.
