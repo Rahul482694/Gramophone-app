@@ -51,6 +51,7 @@ import io.github.rahul482694.gramophone.ui.fragments.ArtistSubFragment
 import io.github.rahul482694.gramophone.ui.fragments.DetailDialogFragment
 import io.github.rahul482694.gramophone.ui.fragments.GeneralSubFragment
 import io.github.rahul482694.gramophone.ui.fragments.SearchFragment
+import io.github.rahul482694.gramophone.ui.fragments.TagEditorDialogFragment
 import uk.akane.libphonograph.items.addDate
 import uk.akane.libphonograph.items.albumId
 import uk.akane.libphonograph.items.artistId
@@ -238,8 +239,10 @@ class SongAdapter(
 
     override fun onMenu(item: MediaItem, popupMenu: PopupMenu) {
         popupMenu.inflate(R.menu.more_menu)
-        // Only songs can be excluded, so the entry stays hidden in the menus of other adapters.
+        // Only songs can be excluded or edited, so the entries stay hidden in the menus of other
+        // adapters.
         popupMenu.menu.findItem(R.id.exclude)?.isVisible = true
+        popupMenu.menu.findItem(R.id.fix_tags)?.isVisible = true
 
         popupMenu.setOnMenuItemClickListener { it1 ->
             when (it1.itemId) {
@@ -306,6 +309,22 @@ class SongAdapter(
                                     .show()
                             }
                         }
+                    }
+                    true
+                }
+
+                R.id.fix_tags -> {
+                    val path = item.getFile()?.absolutePath
+                    if (path == null) {
+                        Toast.makeText(
+                            context,
+                            R.string.tag_no_file,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        TagEditorDialogFragment.newInstance(
+                            path, item.mediaMetadata.title?.toString()
+                        ).show(mainActivity.supportFragmentManager, TagEditorDialogFragment.TAG)
                     }
                     true
                 }

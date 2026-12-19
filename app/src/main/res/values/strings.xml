@@ -1396,4 +1396,21 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="loading_playlists">Loading playlists...</string>
     <!-- Option to enable reordering mode for items in a list -->
     <string name="edit_mode">Enter edit mode</string>
+
+    <string name="fix_tags">Fix tags and artwork</string>
+    <string name="tag_editor_title">Fix tags and artwork</string>
+    <string name="tag_title">Title</string>
+    <string name="tag_artist">Artist</string>
+    <string name="tag_album">Album</string>
+    <string name="tag_find_artwork">Find artwork</string>
+    <string name="tag_save">Save</string>
+    <string name="tag_searching">Looking for covers…</string>
+    <string name="tag_no_artwork_found">No cover found for that artist and title.</string>
+    <string name="tag_pick_artwork">%1$d covers found. Pick one.</string>
+    <string name="tag_artwork_chosen">Cover from %1$s</string>
+    <string name="tag_needs_a_title">Put the title in first, so the search knows what to look for.</string>
+    <string name="tag_needs_permission">Android needs all-files access to write into the file. Turn it on for this app, then save again.</string>
+    <string name="tag_saving">Writing into the file…</string>
+    <string name="tag_not_written">%1$s not written: %2$s</string>
+    <string name="tag_no_file">This song&#39;s file could not be found.</string>
 </resources>
