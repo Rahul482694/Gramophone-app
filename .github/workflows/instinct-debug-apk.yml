@@ -70,6 +70,15 @@ jobs:
         run: |
           ./gradlew :app:testDebugUnitTest --tests 'io.github.rahul482694.gramophone.logic.utils.*' --no-daemon \
             || ./gradlew :app:testDebugUnitTest --tests 'io.github.rahul482694.gramophone.logic.utils.*' --no-daemon
+      # A failed test in this job used to say only its class and line. The report XML carries what
+      # the assertion or the exception actually said, which is the part worth reading.
+      - name: Show what the failing test said
+        if: failure()
+        run: |
+          for f in app/build/test-results/testDebugUnitTest/*.xml; do
+            echo "== $f"
+            grep -o '<failure message="[^"]*"' "$f" | head -5
+          done
       # The emulator job compiles the tour too, and a broken tour used to cost a seventeen minute
       # emulator run to find out. Compile it here, where it takes a minute.
       - name: Compile the test APK
