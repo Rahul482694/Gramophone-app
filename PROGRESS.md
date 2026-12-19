@@ -779,3 +779,27 @@ allow`.
 (iTunes Search, no key), the screen (a "Fix tags and artwork" row in the song menu, editable fields,
 artwork candidates, Save), the permission ask, then the tour step and the runner-side `ffprobe`
 read-back.
+
+### The screen and the search (19 December, 12:20 PM)
+
+- `logic/utils/artwork/ArtworkFetcher.kt`: iTunes Search, no key and no account, one candidate per
+  result that carries a cover, with the cover raised from the 100 px thumbnail to 600 px. Results
+  without a cover are dropped so the screen never shows a blank. `ArtworkFetcherTest` pins the four
+  cases against a recorded answer shape (the titles in it are invented).
+- `ui/fragments/TagEditorDialogFragment.kt` and `res/layout/dialog_tag_editor.xml`: "Fix tags and
+  artwork" in the song menu (hidden for anything that is not a song) opens the file's own title,
+  artist and album - read from the file with `MediaMetadataRetriever`, not from the database, since
+  the database is what he is correcting. "Find artwork" shows the candidates as thumbnails, picking
+  one highlights it, Save downloads the 600 px cover, writes everything through `TagWriter`, then
+  asks `MediaScannerConnection` to look at the file again so the library shows the change.
+- The screen asks for all-files access when Android has not granted it and explains why, because on
+  Android 11 and later the file cannot be rewritten without it.
+
+Debug run 50455433411 on 8f1a0efe passed: `TagWriter` compiles and `TagWriterTest` is green. A
+debug run on 57a97203 is compiling the screen and the fetcher now.
+
+**Resume point**: the screen is written but nothing has proven it on an emulator yet. Next: the tour
+step (open the song menu, Fix tags and artwork, type a title and artist, find artwork, pick one,
+save), the `adb shell appops set <pkg> MANAGE_EXTERNAL_STORAGE allow` in the workflow before the
+tour, and the runner-side read-back with `ffprobe` on the pulled file (the tags typed, and an
+attached picture stream). Then one release for the batch.
