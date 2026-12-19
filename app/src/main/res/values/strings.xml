@@ -1452,7 +1452,10 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="smart_reading">Working out the playlists…</string>
     <string name="smart_explainer">Each of these is a rule over your own library and listening history. Saving one writes a real playlist beside your others, so it shows up in Playlists and can be edited or deleted like any playlist; saving the same rule again refreshes it instead of adding a copy.</string>
     <string name="smart_found">%1$d playlists worked out from your library</string>
-    <string name="smart_count">%1$d songs</string>
+    <plurals name="smart_song_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
     <string name="smart_save">Save as playlist</string>
     <string name="smart_saved">Saved "%1$s" with %2$d songs. It is in Playlists now.</string>
     <string name="smart_save_failed">Could not write the playlist file. Nothing was changed.</string>

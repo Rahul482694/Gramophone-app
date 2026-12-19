@@ -93,7 +93,9 @@ class SmartPlaylistsFragment : Fragment() {
             }
         )
         val count = TextView(requireContext()).apply {
-            text = getString(R.string.smart_count, playlist.tracks.size)
+            text = resources.getQuantityString(
+                R.plurals.smart_song_count, playlist.tracks.size, playlist.tracks.size
+            )
             textSize = 13f
         }
         block.addView(count)
