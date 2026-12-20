@@ -288,7 +288,7 @@
     <string name="settings_category_basic_info">Basic info</string>
     <!-- Settings entry and screen for the cloud drives -->
     <string name="settings_cloud_drives">Cloud drives</string>
-    <string name="settings_cloud_drives_summary">Pixeldrain and GoFile, through their own APIs</string>
+    <string name="settings_cloud_drives_summary">Pixeldrain, GoFile, Google Drive and Mega, through their own APIs</string>
     <string name="settings_category_pixeldrain">Pixeldrain</string>
     <string name="settings_pixeldrain_key">API key</string>
     <string name="settings_pixeldrain_key_summary">Your Pixeldrain account, under Account then API keys</string>
