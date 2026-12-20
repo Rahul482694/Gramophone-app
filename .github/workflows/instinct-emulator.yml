@@ -147,10 +147,12 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
+          # His phone's exact metrics: a layout that fits a Pixel 6 can still clip on a 1080x2220
+          # screen at 480 dpi, and the tour exists to see what he sees.
           # The default RAM on this image ran out while the tour was opening the settings screen:
           # system_server restarted mid-run and took the app with it, which the instrumentation
           # reported as a crashed process. The extra memory keeps the device up for the whole tour.
-          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot -camera-back none -memory 4096
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot -camera-back none -memory 4096 -skin 1080x2220 -prop qemu.sf.lcd_density=480
           script: |
             mkdir -p out
             # The launcher on this image goes unresponsive and its "isn't responding" dialog sits on
@@ -466,7 +468,7 @@ jobs:
           # The default RAM on this image ran out while the tour was opening the settings screen:
           # system_server restarted mid-run and took the app with it, which the instrumentation
           # reported as a crashed process. The extra memory keeps the device up for the whole tour.
-          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot -camera-back none -memory 4096
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot -camera-back none -memory 4096 -skin 1080x2220 -prop qemu.sf.lcd_density=480
           script: |
             mkdir -p out
             adb install -r "$(ls upstream/app/build/outputs/apk/debug/*.apk | head -1)"

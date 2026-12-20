@@ -973,6 +973,15 @@ class InstinctUiTourTest {
                 )
                 shot("cloud-songs")
                 if (driveRow != null) {
+                    // The menu on a song that lives on a drive, next to the one on a local song the
+                    // filter phase takes: the two have to look like the same menu.
+                    driveRow.longClick()
+                    Thread.sleep(800)
+                    shot("cloud-song-menu")
+                    device.pressBack()
+                    Thread.sleep(300)
+                }
+                if (driveRow != null) {
                     mark("cloud-play")
                     // The capture starts before the tap, so whatever the drive sends lands in the
                     // WAV: the point is that the audio came from the drive and reached the player.
@@ -1673,7 +1682,13 @@ class InstinctUiTourTest {
             "io.github.rahul482694.gramophone.ui.fragments.settings.LyricSettingsActivity" to "settings-lyrics",
             "io.github.rahul482694.gramophone.ui.fragments.settings.ReplayGainSettingsActivity" to "settings-replaygain",
             "io.github.rahul482694.gramophone.ui.fragments.settings.ExperimentalSettingsActivity" to "settings-experimental",
-            "io.github.rahul482694.gramophone.ui.fragments.settings.AboutSettingsActivity" to "settings-about"
+            "io.github.rahul482694.gramophone.ui.fragments.settings.AboutSettingsActivity" to "settings-about",
+            // The screens this build added or changed, so every one of them is seen at his metrics.
+            "io.github.rahul482694.gramophone.ui.fragments.settings.CloudDrivesSettingsActivity" to "settings-cloud-drives",
+            "io.github.rahul482694.gramophone.ui.fragments.settings.ScrobblingActivity" to "settings-scrobbling",
+            "io.github.rahul482694.gramophone.ui.fragments.settings.DuplicatesActivity" to "settings-duplicates",
+            "io.github.rahul482694.gramophone.ui.fragments.settings.SmartPlaylistsActivity" to "settings-smart-playlists",
+            "io.github.rahul482694.gramophone.ui.fragments.settings.ListeningStatsActivity" to "settings-listening-stats"
         )
     }
 }
