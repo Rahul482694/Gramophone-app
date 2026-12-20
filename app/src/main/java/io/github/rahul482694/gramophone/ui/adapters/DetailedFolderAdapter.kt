@@ -588,22 +588,23 @@ class CloudEntryAdapter(
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
         val title: TextView = view.findViewById(R.id.title)
-        val artist: TextView = view.findViewById(R.id.artist)
+        val subtitle: TextView = view.findViewById(R.id.subtitle)
         val cover: ImageView = view.findViewById(R.id.cover)
     }
 
     override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): Holder {
+        // The folder row's own layout, so the cloud row is the same height, has the same icon box
+        // and the same gaps as the folders under it instead of looking like a song.
         val view = android.view.LayoutInflater.from(parent.context)
-            .inflate(R.layout.adapter_list_card, parent, false)
+            .inflate(R.layout.adapter_folder_card, parent, false)
         return Holder(view)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val context = holder.itemView.context
         holder.title.text = context.getString(R.string.cloud_drive)
-        holder.artist.text = context.getString(R.string.cloud_drive_summary)
+        holder.subtitle.text = context.getString(R.string.cloud_drive_summary)
         holder.cover.setImageResource(R.drawable.ic_cloud)
-        holder.itemView.findViewById<View>(R.id.more)?.visibility = View.GONE
         holder.itemView.setOnClickListener { onClick() }
     }
 
