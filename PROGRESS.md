@@ -1105,6 +1105,23 @@ description from the system's media session, taps a line just below the middle o
 records three things - the lyrics page is still on screen, the track did not change, and the
 position moved to the line - then screenshots the page after the tap.
 
+## Tour fixes that came out of the polish pass
+
+- The smart playlist checks were tapping the first "Save as playlist" button, which belongs to the
+  list with nothing in it and is disabled, so three checks failed on a working screen. The tour waits
+  for the summary to fill in and taps the first enabled button: all three now pass ("3 playlists
+  worked out from your library", "a smart playlist can be saved", "saving a smart playlist says what
+  happened").
+- The cloud tour's screenshots were written to the app's files and never pulled off the device, so
+  the cloud screens were missing from every artifact even when they had been taken. The cloud phase
+  pulls that folder now.
+- The cloud tour opens Folders and the Cloud drive screen straight after adding the account, before
+  any playback, because its playback step runs past the instrumentation timeout on an emulator and
+  the screenshots after it never happened.
+- A dispatched phase is not always honoured: two dispatches asking for `phase=cloud` ran the whole
+  tour instead, which is why the cloud screenshots are still missing. Worth knowing before trusting
+  a phase name to mean what it says.
+
 ## The polish pass, and what it found
 
 At 1080x2220 and 480 dpi (his SM-A750F) the screens were read one by one from the tour's own
