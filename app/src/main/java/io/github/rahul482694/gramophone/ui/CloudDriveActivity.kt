@@ -19,6 +19,7 @@ package io.github.rahul482694.gramophone.ui
 
 import android.content.ComponentName
 import android.content.Context
+import io.github.rahul482694.gramophone.logic.enableEdgeToEdgeProperly
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -81,12 +82,27 @@ class CloudDriveActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Every other screen in the app draws edge to edge with the light bars; this one was left
+        // with the platform's dark bars, which made it look like another app's window.
+        enableEdgeToEdgeProperly()
         setContentView(R.layout.activity_cloud_files)
         val toolbar = findViewById<MaterialToolbar>(R.id.topAppBar)
         toolbar.setNavigationOnClickListener { goBack() }
         val list = findViewById<RecyclerView>(R.id.cloudfiles)
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
+        // The list runs to the bottom of the window now, so it keeps the navigation bar's height as
+        // padding and the last row can be scrolled clear of it.
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(list) { v, insets ->
+            val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            v.setPadding(
+                v.paddingLeft,
+                v.paddingTop,
+                v.paddingRight,
+                bars.bottom + (24 * resources.displayMetrics.density).toInt()
+            )
+            insets
+        }
         accountId = savedInstanceState?.getString(KEY_ACCOUNT)
         folderId = savedInstanceState?.getString(KEY_FOLDER)
         folderName = savedInstanceState?.getString(KEY_FOLDER_NAME)
