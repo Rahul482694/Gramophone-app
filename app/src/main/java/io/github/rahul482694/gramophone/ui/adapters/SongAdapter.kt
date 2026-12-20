@@ -40,6 +40,7 @@ import kotlinx.coroutines.withContext
 import io.github.rahul482694.gramophone.R
 import io.github.rahul482694.gramophone.logic.getBooleanStrict
 import io.github.rahul482694.gramophone.logic.getFile
+import io.github.rahul482694.gramophone.logic.isCloudItem
 import io.github.rahul482694.gramophone.logic.gramophoneApplication
 import io.github.rahul482694.gramophone.logic.requireMediaStoreId
 import io.github.rahul482694.gramophone.logic.setMediaItemsSeamlessly
@@ -240,9 +241,12 @@ class SongAdapter(
     override fun onMenu(item: MediaItem, popupMenu: PopupMenu) {
         popupMenu.inflate(R.menu.more_menu)
         // Only songs can be excluded or edited, so the entries stay hidden in the menus of other
-        // adapters.
-        popupMenu.menu.findItem(R.id.exclude)?.isVisible = true
-        popupMenu.menu.findItem(R.id.fix_tags)?.isVisible = true
+        // adapters. A song on a cloud drive has no file on this phone, so the actions that work on
+        // the file - delete, tags, exclude - are hidden for it rather than left to fail.
+        val onDrive = item.isCloudItem()
+        popupMenu.menu.findItem(R.id.exclude)?.isVisible = !onDrive
+        popupMenu.menu.findItem(R.id.fix_tags)?.isVisible = !onDrive
+        popupMenu.menu.findItem(R.id.delete)?.isVisible = !onDrive
 
         popupMenu.setOnMenuItemClickListener { it1 ->
             when (it1.itemId) {
@@ -287,6 +291,16 @@ class SongAdapter(
                 }
 
                 R.id.delete -> {
+                    if (item.isCloudItem()) {
+                        // Belt and braces: the entry is hidden for these songs, but a delete must
+                        // never be sent to the local file path for something that is on a drive.
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.cloud_file_not_on_phone),
+                            Toast.LENGTH_LONG
+                        ).show()
+                        return@setOnMenuItemClickListener true
+                    }
                     CoroutineScope(Dispatchers.Default).launch {
                         val res = ItemManipulator.deleteSongs(
                             mainActivity,

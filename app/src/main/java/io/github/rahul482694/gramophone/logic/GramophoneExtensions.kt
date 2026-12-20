@@ -119,6 +119,15 @@ fun Player.playOrPause() {
     }
 }
 
+/**
+ * A song that lives on a cloud drive rather than on this phone.
+ *
+ * Everything that touches the file - delete, rename, tag writing, artwork writing - goes through
+ * the local MediaStore, and a cloud song has no row there and no file here. Cloud songs are made
+ * with a media id of "cloud:<account>:<file>" (see CloudLibrary), which is what this reads.
+ */
+fun MediaItem.isCloudItem(): Boolean = mediaId.startsWith("cloud:")
+
 fun MediaItem.getFile(): File? {
     return mediaMetadata.extras?.getString(EXTRA_FILE)?.let { File(it) }
 }

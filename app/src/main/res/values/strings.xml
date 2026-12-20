@@ -399,6 +399,8 @@
     <!-- Accessibility tooltip for lyrics button in full player -->
     <string name="dialog_lyrics">Lyrics</string>
     <!-- Error message when deleting song upon user request failed unexpectedly -->
+    <string name="cloud_file_not_on_phone">This song is on your cloud drive, not on this phone, so it cannot be deleted, renamed or re-tagged here.</string>
+    <string name="cloud_files_skipped">Skipped %d songs that are on your cloud drive</string>
     <string name="delete_failed">Deleting song failed: %s</string>
     <!-- Error message when deleting playlist upon user request failed unexpectedly -->
     <string name="delete_failed_playlist">Deleting playlist failed: %s</string>

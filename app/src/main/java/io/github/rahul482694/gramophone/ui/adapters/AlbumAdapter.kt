@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.rahul482694.gramophone.R
 import io.github.rahul482694.gramophone.logic.getFile
+import io.github.rahul482694.gramophone.logic.isCloudItem
 import io.github.rahul482694.gramophone.logic.requireMediaStoreId
 import io.github.rahul482694.gramophone.ui.MainActivity
 import io.github.rahul482694.gramophone.ui.fragments.GeneralSubFragment
@@ -96,10 +97,29 @@ class AlbumAdapter(
                 }
 
                 R.id.delete -> {
+                    // A song on a cloud drive has no file here, so it is left out of a delete
+                    // rather than failing the whole thing; the toast says how many were skipped.
+                    val onPhone = item.songList.filterNot { it.isCloudItem() }
+                    val skipped = item.songList.size - onPhone.size
+                    if (onPhone.isEmpty()) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.cloud_file_not_on_phone),
+                            Toast.LENGTH_LONG
+                        ).show()
+                        return@setOnMenuItemClickListener true
+                    }
+                    if (skipped > 0) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.cloud_files_skipped, skipped),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                     CoroutineScope(Dispatchers.Default).launch {
                         val res = ItemManipulator.deleteSongs(
                             mainActivity,
-                            item.songList.map { it.getFile()!! to it.requireMediaStoreId() }
+                            onPhone.map { it.getFile()!! to it.requireMediaStoreId() }
                         )
                         if (res != null) {
                             withContext(Dispatchers.Main) {

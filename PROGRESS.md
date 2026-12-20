@@ -1105,6 +1105,26 @@ description from the system's media session, taps a line just below the middle o
 records three things - the lyrics page is still on screen, the track did not change, and the
 position moved to the line - then screenshots the page after the tap.
 
+## A cloud song is not a file on the phone
+
+He deleted a track that lives on Pixeldrain from inside the app and the app threw
+(`ItemManipulator$delete$4$1`, a null on the local delete path). A cloud song is made with a media
+id of `cloud:<account>:<file>` and a URL, so it has no `EXTRA_FILE`, no MediaStore row and no
+MediaStore URI; anything that goes to the local file path for it fails.
+
+What the code does now:
+
+- `MediaItem.isCloudItem()` reads that media id, and it is the one test used everywhere.
+- The song menu hides delete, tags and exclude for a cloud song, and the delete handler refuses one
+  even if it is reached, saying the song is on the drive.
+- Deleting an album or an artist leaves the cloud songs out, and says how many were left out.
+- `ItemManipulator.delete` only sends MediaStore URIs to the system: anything else is logged, not
+  sent, and the screen says the file is on the drive. A system delete request that comes back null
+  now says so instead of failing on it.
+
+Remote delete is deliberately not implemented: that would delete his files at Pixeldrain, GoFile,
+Drive or Mega, permanently, and it waits on his answer about whether he wants it and how it confirms.
+
 ## The Android 10 crash, and what else was checked against the API level
 
 He reported this from his phone (SM-A750F, Android 10, API 29) on v1.13:

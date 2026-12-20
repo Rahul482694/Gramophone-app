@@ -131,8 +131,35 @@ object ItemManipulator {
     }
 
     private suspend fun delete(context: MainActivity, uris: Collection<Uri>): (() -> Unit)? {
-        if (uris.find { MediaStoreCompat.needRequestDelete(context, it) != null } != null) {
-            val pendingIntent = MediaStoreCompat.createDeleteRequest(context, uris.toList())
+        // Only files that the MediaStore knows about can be deleted here. A song on a cloud drive
+        // has a URL, not a MediaStore row, and asking the system to delete one threw on Android 10
+        // instead of failing quietly. Nothing is sent for it, and the screen says why.
+        val local = uris.filter { it.authority == MediaStore.AUTHORITY }
+        if (local.size != uris.size) {
+            Log.e(TAG, "refusing to delete ${uris.size - local.size} item(s) that are not on this phone")
+            withContext(Dispatchers.Main) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.cloud_file_not_on_phone),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            if (local.isEmpty()) return null
+        }
+        if (local.find { MediaStoreCompat.needRequestDelete(context, it) != null } != null) {
+            val pendingIntent = MediaStoreCompat.createDeleteRequest(context, local.toList())
+                ?: run {
+                    // The system refused to build a request for these files; say so rather than
+                    // failing on it.
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.delete_failed, local.first().toString()),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    return null
+                }
             val req = Bundle().apply {
                 putString("UiError", context.getString(
                     androidx.media3.session.R.string.error_message_info_cancelled))
@@ -144,11 +171,11 @@ object ItemManipulator {
         } else {
             return {
                 CoroutineScope(Dispatchers.IO).launch {
-                    val urisWithStatus = uris.map {
+                    val urisWithStatus = local.map {
                         try {
                             MediaStoreCompat.delete(context, it)
                             it to (null)
-                        } catch (e: SecurityException) {
+                        } catch (e: Exception) {
                             Log.e("ItemManipulator", "failed to delete $it", e)
                             it to e
                         }
