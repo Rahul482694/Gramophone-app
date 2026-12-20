@@ -374,8 +374,12 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
 
     private val btReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            // BluetoothCodecStatus and BluetoothCodecConfig only exist from Android 13 (API 33).
+            // The broadcast action is older than that, so an Android 8-12 phone would take this
+            // branch and fail on a class that is not there; the codec line is simply not shown
+            // there.
             if (intent.action.equals("android.bluetooth.a2dp.profile.action.CODEC_CONFIG_CHANGED") &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O /* before 8, only sbc was supported */
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
             ) {
                 btInfo = BtCodecInfo.fromCodecConfig(
                     @SuppressLint("NewApi") IntentCompat.getParcelableExtra(

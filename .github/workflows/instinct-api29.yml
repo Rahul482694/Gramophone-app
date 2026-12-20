@@ -1,0 +1,32 @@
+name: Instinct Android 10 Tour
+
+# The app installs from Android 6 and is used on an Android 10 phone, but the tour ran only on
+# Android 14 until a MediaStore column that exists from Android 11 took that phone down on the
+# duplicates screen. This runs the same tour on Android 10, where the library, the dialogs and the
+# player are opened for real, so a column, flag or call that is not there on that version fails
+# here instead of on his phone.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the tour on Android 10
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run instinct-emulator.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref main \
+            -f phase=feature \
+            -f api_level=29

@@ -18,6 +18,7 @@
 package io.github.rahul482694.gramophone.logic.utils
 
 import android.content.Context
+import android.os.Build
 import android.provider.MediaStore
 import java.text.Normalizer
 import java.util.Locale
@@ -62,16 +63,22 @@ object Duplicates {
         val buckets = LinkedHashMap<String, MutableList<DuplicateFile>>()
         val labels = HashMap<String, Triple<String, String, String?>>()
 
-        val projection = arrayOf(
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.TITLE,
-            MediaStore.Audio.Media.ARTIST,
-            MediaStore.Audio.Media.ALBUM,
-            MediaStore.Audio.Media.DURATION,
-            MediaStore.Audio.Media.SIZE,
-            MediaStore.Audio.Media.BITRATE,
-            MediaStore.Audio.Media.DATA
-        )
+        // The projection is built for the Android version it runs on. BITRATE only exists in
+        // MediaStore from Android 11 (API 30); asking an older phone for it is not a missing value
+        // but an invalid column, and the whole query throws - which is how this screen took the app
+        // down on an Android 10 phone. Anything below 30 simply has no bitrate to show.
+        val projection = buildList {
+            add(MediaStore.Audio.Media._ID)
+            add(MediaStore.Audio.Media.TITLE)
+            add(MediaStore.Audio.Media.ARTIST)
+            add(MediaStore.Audio.Media.ALBUM)
+            add(MediaStore.Audio.Media.DURATION)
+            add(MediaStore.Audio.Media.SIZE)
+            add(MediaStore.Audio.Media.DATA)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                add(MediaStore.Audio.Media.BITRATE)
+            }
+        }.toTypedArray()
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             projection,
@@ -85,7 +92,9 @@ object Duplicates {
             val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
             val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
-            val bitrateCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.BITRATE)
+            // -1 below Android 11, where the column was not asked for; the file simply has no
+            // bitrate there.
+            val bitrateCol = cursor.getColumnIndex(MediaStore.Audio.Media.BITRATE)
             val dataCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
             while (cursor.moveToNext()) {
                 val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() } ?: continue

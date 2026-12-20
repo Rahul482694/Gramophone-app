@@ -11,6 +11,11 @@ on:
         type: choice
         default: full
         options: [full, cloud, lyrics, filter, feature, screens, stats, beat]
+      api_level:
+        description: "Android version of the emulator; 29 is the oldest phone the app is used on, 34 the newest tested"
+        type: choice
+        default: "34"
+        options: ["34", "29", "26"]
 
 jobs:
   # The fork: the build that has the new features.
@@ -135,8 +140,9 @@ jobs:
           # walk: a full one is fifteen to twenty minutes and a fix takes two or three runs. The
           # full tour is for a build that is going to him.
           PHASE: ${{ inputs.phase || 'full' }}
+          API_LEVEL: ${{ inputs.api_level || '34' }}
         with:
-          api-level: 34
+          api-level: ${{ inputs.api_level || 34 }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -265,6 +271,7 @@ jobs:
         if: always()
         env:
           PHASE: ${{ inputs.phase || 'full' }}
+          API_LEVEL: ${{ inputs.api_level || '34' }}
         run: |
           set -o pipefail
           python3 -m venv /tmp/py
@@ -451,7 +458,7 @@ jobs:
       - name: Run the same tour on upstream
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ inputs.api_level || 34 }}
           target: google_apis
           arch: x86_64
           profile: pixel_6

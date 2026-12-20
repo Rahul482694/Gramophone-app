@@ -1105,6 +1105,45 @@ description from the system's media session, taps a line just below the middle o
 records three things - the lyrics page is still on screen, the track did not change, and the
 position moved to the line - then screenshots the page after the tap.
 
+## The Android 10 crash, and what else was checked against the API level
+
+He reported this from his phone (SM-A750F, Android 10, API 29) on v1.13:
+
+```
+java.lang.IllegalArgumentException: Invalid column bitrate
+  at android.content.ContentResolver.query
+```
+
+`Duplicates.find` asked MediaStore for `MediaStore.Audio.Media.BITRATE`, which only exists from
+Android 11 (API 30). On an older phone that is not a missing value but an invalid column, and the
+query throws, so the screen took the app down. The projection is now built per API level and the
+bitrate is read only where it was asked for; the screen already hides the bitrate line when it is 0.
+
+Audited against the API level each thing runs at, with minSdk 23 as the floor:
+
+- **BITRATE** (API 30) in `Duplicates.find`: fixed.
+- **java.time** (API 26) in `Reader` and `PlaylistSerializer`: the app installs from API 23, so on
+  Android 6 and 7 those classes are not on the device. Core library desugaring is now on, which
+  builds them into the app.
+- **BluetoothCodecStatus / BluetoothCodecConfig** (API 33) read in the A2DP codec-config receiver,
+  guarded at API 26: an Android 8-12 phone could take that branch and fail on a class that is not
+  there. The guard is now API 33, so the codec line is simply not shown below it.
+- **ALBUM_ARTIST** (constant added in API 30) read unguarded in `Reader`: the column itself is in the
+  audio table on Android 10 - his library loads on that phone - so it is left alone, and noted here
+  rather than changed blind.
+- **MediaStore columns behind `hasImprovedMediaStore()`** (GENRE, GENRE_ID, CD_TRACK_NUMBER,
+  COMPILATION, COMPOSER, DATE_TAKEN, WRITER, DISC_NUMBER, AUTHOR): already guarded at API 30, and
+  read through `getColumnIndexOrNull`, so they are correct as they are.
+- **MediaStore write/delete requests**: through the `org.nift4.mediastorecompat` library, which does
+  its own API-level handling; **QUERY_ARG_*** in `Reader` guarded at API 26; **notification
+  channels** through `NotificationChannelCompat`; **`setForegroundServiceTimeoutMs`** is media3's,
+  not the framework's, so it is safe on every level.
+
+The tour now runs on Android 10 as well: `instinct-api29.yml` dispatches the emulator tour with
+`phase=feature` and `api_level=29` on every push to `main` and nightly, and the emulator workflow
+takes the API level as an input (34 by default, 29 and 26 available). The feature phase opens the
+library, its dialogs and the player, which is the path that crashed.
+
 ## The beat mix, measured
 
 Beat mixing is proven by the audio, not by a screen. The tour writes two 30 second tones at the same

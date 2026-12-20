@@ -94,6 +94,10 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
+        // java.time is used by the library reader and the playlist writer, and it only exists on
+        // the device from Android 8 (API 26). The app installs from API 23, so the classes are
+        // built into it instead of being taken from the phone.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     lint {
@@ -315,6 +319,7 @@ aboutLibraries {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation(project(":hificore"))
     implementation(project(":misc:alacdecoder"))
     val composeBom = platform("androidx.compose:compose-bom:2025.05.00")
