@@ -364,11 +364,18 @@ class InstinctUiTourTest {
             // The crossfade and beat mixing rows sit below the fold of the Audio screen, and a
             // screenshot of the top of it says nothing about them.
             if (startActivity("io.github.rahul482694.gramophone.ui.fragments.settings.AudioSettingsActivity")) {
-                repeat(3) {
+                // The crossfade and beat mixing rows are one screen down; the Boost explainer is at
+                // the very bottom. Both are worth seeing, so both are taken.
+                repeat(2) {
                     device.swipe(540, 1700, 540, 600, 40)
                     Thread.sleep(400)
                 }
                 shot("settings-audio-crossfade")
+                repeat(3) {
+                    device.swipe(540, 1700, 540, 600, 40)
+                    Thread.sleep(400)
+                }
+                shot("settings-audio-bottom")
                 device.pressBack()
                 instr.waitForIdleSync()
                 Thread.sleep(200)
@@ -710,16 +717,28 @@ class InstinctUiTourTest {
         record("the smart playlists row is in the settings list", tapRow("Smart playlists"))
         Thread.sleep(2_500)
         shot("smart-playlists")
-        val smartSummary = device
-            .findObject(By.res(ctx.packageName, "smart_summary"))?.text ?: ""
+        // The lists are worked out off the main thread, so the summary fills in a moment after the
+        // screen opens. Waiting for the text beats reading an empty label.
+        var smartSummary = ""
+        val summaryDeadline = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < summaryDeadline) {
+            smartSummary = device
+                .findObject(By.res(ctx.packageName, "smart_summary"))?.text ?: ""
+            if (smartSummary.isNotBlank() && !smartSummary.contains("Working out")) break
+            Thread.sleep(500)
+        }
         record(
             "the smart playlists screen works out its lists",
             smartSummary.isNotBlank() && !smartSummary.contains("Working out"),
             "it says $smartSummary"
         )
+        // The first button belongs to the list with nothing in it and is disabled; tapping it does
+        // nothing. Save the first list that has songs in it.
+        val saveButton = device.findObjects(By.text("Save as playlist"))
+            .firstOrNull { it.isEnabled }
         record(
             "a smart playlist can be saved",
-            tapText("Save as playlist", 5_000)
+            saveButton != null && runCatching { saveButton.click() }.isSuccess
         )
         Thread.sleep(4_000)
         shot("smart-playlists-saved")
