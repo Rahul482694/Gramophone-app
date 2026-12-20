@@ -971,6 +971,27 @@ class InstinctUiTourTest {
 
                 // The part he actually asked for: the drive's music inside the ordinary library,
                 // not behind a browser of its own.
+                // The cloud screens come first, before any playback: the playback steps below can
+                // run past the instrumentation timeout on an emulator, and a screenshot of the
+                // Cloud drive screen must not depend on them finishing.
+                launchApp()
+                record("opened the Folders tab for the cloud screen", tapText("Folders", 15_000))
+                shot("cloud-folders")
+                val cloudEntryFirst = device.wait(Until.findObject(By.text("Cloud drive")), 10_000)
+                if (cloudEntryFirst != null) {
+                    cloudEntryFirst.click()
+                    instr.waitForIdleSync()
+                    Thread.sleep(3_000)
+                    shot("cloud-drive-screen")
+                    repeat(2) {
+                        device.swipe(540, 1600, 540, 500, 40)
+                        Thread.sleep(400)
+                    }
+                    shot("cloud-drive-tracks")
+                    device.pressBack()
+                    instr.waitForIdleSync()
+                    Thread.sleep(500)
+                }
                 mark("cloud-library")
                 device.pressBack()
                 instr.waitForIdleSync()
