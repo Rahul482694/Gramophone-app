@@ -304,7 +304,7 @@
     <string name="settings_cloud_drive_summary">Signed in. %1$d audio file(s) in the drive.</string>
     <string name="settings_cloud_drive_token_expired">Signed in, but Google wants a fresh sign-in</string>
     <string name="settings_cloud_add_account">Add account</string>
-    <string name="settings_cloud_add_account_summary">Pixeldrain or GoFile, as many as you like. They all feed the same song list.</string>
+    <string name="settings_cloud_add_account_summary">Pixeldrain, GoFile, Google Drive or a Mega link, as many as you like. They all feed the same song list.</string>
     <string name="settings_cloud_no_accounts">No drive accounts yet. Add one and its music joins your library.</string>
     <string name="settings_cloud_choose_provider">Which drive?</string>
     <string name="settings_cloud_account_name">Name this account</string>
