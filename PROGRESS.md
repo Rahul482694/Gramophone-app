@@ -1144,7 +1144,17 @@ Read and passing without changes: main settings, Player UI, Behavior, Appearance
 Duplicates, Cloud drives, and the Audio screen top and bottom, including the crossfade and beat
 mixing rows (even gaps, sliders starting on the title's left edge, toggles on one right-hand line).
 
-Not seen at his metrics: the cloud drive screens and the two song menus. The cloud tour adds a
+The cloud screens were then captured (after the cloud phase's one-line if/else was fixed) and the Cloud
+drive screen showed one real defect: it drew with the platform's dark status and navigation bars while
+every other screen uses the app's light ones, because `CloudDriveActivity` never asked for edge to edge.
+It calls `enableEdgeToEdgeProperly()` now and its list keeps the navigation bar's height as padding.
+Everything else on the cloud screens passed: the Folders cloud row, the drive header, the track rows
+with their source labels, and the cloud songs list.
+
+Two things left open with him: long file names are ellipsised in every list (two-line titles would fix
+it but change every list), and the cloud popup menu was not captured by the harness.
+
+ The cloud tour adds a
 Pixeldrain account and then plays a track before it opens the cloud drive screen, and that playback
 step runs past the instrumentation timeout on the emulator, so the later screenshots never happen.
 The tour's own screenshots are now pulled off the device (they were not before), so the next run that
