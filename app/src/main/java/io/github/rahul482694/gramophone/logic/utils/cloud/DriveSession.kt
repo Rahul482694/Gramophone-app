@@ -37,34 +37,51 @@ object DriveSession {
     private const val TAG = "DriveSession"
     private const val TIMEOUT_SECONDS = 30L
 
-    /** A fresh credential for the account, saved for the next start, or null if Google refused. */
-    fun refresh(context: Context, accountId: String): CloudAuth.Credential? {
+    /**
+     * What renewing came to.
+     *
+     * The three cases are different things to a screen: a fresh credential, a token Google will only
+     * give once he has looked at its page, and a refusal. Reporting the middle one as "signed out" is
+     * what made a reconnect look like a broken account.
+     */
+    sealed class Renewal {
+        data class Ok(val credential: CloudAuth.Credential) : Renewal()
+        object NeedsReconnect : Renewal()
+        object Failed : Renewal()
+    }
+
+    /** A fresh credential, or null: the short form for callers that only need the token. */
+    fun refresh(context: Context, accountId: String): CloudAuth.Credential? =
+        (renew(context, accountId) as? Renewal.Ok)?.credential
+
+    /** Renews the credential, saying which of the three things happened. */
+    fun renew(context: Context, accountId: String): Renewal {
         val prefs: SharedPreferences =
             PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
         val accounts = CloudAccounts(prefs)
         val account = accounts.all().firstOrNull { it.id == accountId }
             ?: accounts.forProvider(CloudProvider.GOOGLE_DRIVE).firstOrNull()
-            ?: return null
-        if (account.provider != CloudProvider.GOOGLE_DRIVE) return null
+            ?: return Renewal.Failed
+        if (account.provider != CloudProvider.GOOGLE_DRIVE) return Renewal.Failed
         val result = try {
             Tasks.await(DriveSignIn.authorize(context.applicationContext), TIMEOUT_SECONDS, TimeUnit.SECONDS)
         } catch (e: Exception) {
             Log.w(TAG, "Google did not answer for ${account.label}", e)
-            return null
+            return Renewal.Failed
         }
         if (result.hasResolution()) {
             Log.i(TAG, "Google wants him to look at a page before ${account.label} can read the drive")
-            return null
+            return Renewal.NeedsReconnect
         }
         val token = result.accessToken
         if (token.isNullOrEmpty() || !DriveSignIn.grantedDriveScope(result)) {
             Log.w(TAG, "Google gave no token for ${account.label}")
-            return null
+            return Renewal.Failed
         }
         val credentials = LinkedHashMap(account.credentials)
         credentials[DriveAccount.KEY_ACCESS_TOKEN] = token
         accounts.update(account.id, credentials = credentials)
         Log.i(TAG, "renewed the token for ${account.label}")
-        return CloudAuth.Credential(CloudAuth.Scheme.BEARER, token, account.id)
+        return Renewal.Ok(CloudAuth.Credential(CloudAuth.Scheme.BEARER, token, account.id))
     }
 }

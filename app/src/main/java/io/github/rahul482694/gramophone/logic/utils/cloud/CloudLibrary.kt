@@ -82,6 +82,7 @@ object CloudLibrary {
                             }
                         }
                         CloudProvider.GOOGLE_DRIVE -> driveRows(context, account)
+                        CloudProvider.DRIVE_FOLDER -> safRows(context, account)
                         CloudProvider.MEGA -> {
                             val email = account.email.orEmpty()
                             val password = account.password.orEmpty()
@@ -201,6 +202,38 @@ object CloudLibrary {
                 CloudAuth.Credential(CloudAuth.Scheme.BEARER, token, account.id)
             )
             item(account = account, file = file, url = url)
+        }
+    }
+
+    /**
+     * A folder he picked, read through Android's own document provider.
+     *
+     * A track here plays from its content:// URI, which the Drive app answers. It is the one path in
+     * the app whose seeking is not the app's to promise: whether the provider hands back a seekable
+     * descriptor is up to it.
+     */
+    private fun safRows(context: Context, account: DriveAccount): List<MediaItem> {
+        val tree = account.treeUri
+        if (tree.isNullOrEmpty()) {
+            failures[account.id] = "no folder picked"
+            return emptyList()
+        }
+        val uri = android.net.Uri.parse(tree)
+        if (!SafDrive.hasPermission(context, uri)) {
+            failures[account.id] = "the folder grant is gone; pick the folder again"
+            return emptyList()
+        }
+        return SafDrive.audioFiles(context, uri).mapNotNull { file ->
+            item(
+                account = account,
+                file = CloudFile(
+                    id = file.documentUri,
+                    name = file.name,
+                    size = file.size,
+                    mimeType = file.mimeType
+                ),
+                url = file.documentUri
+            )
         }
     }
 

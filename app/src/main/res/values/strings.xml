@@ -320,6 +320,13 @@
     <string name="settings_cloud_files_empty">No music on this account yet</string>
     <string name="settings_cloud_files_error">Could not read the file list</string>
     <string name="settings_cloud_files_refused">The drive would not serve that track. A free account limits how often a file can be downloaded; try another, or the same one later.</string>
+    <string name="settings_cloud_drive_reconnect">Drive needs reconnecting - tap here to sign in again</string>
+    <string name="settings_cloud_folder_limits_title">What this folder can and cannot do</string>
+    <string name="settings_cloud_folder_limits">Songs play through the Drive app on this phone, so a seek on a long track can be slow. There is no search and no storage figure for a picked folder; the signed-in Google account gives both.</string>
+    <string name="settings_cloud_folder_not_picked">No folder picked</string>
+    <string name="settings_cloud_folder_gone">That folder is no longer available. Pick it again.</string>
+    <string name="settings_cloud_folder_summary">%1$d songs in the picked folder</string>
+    <string name="settings_cloud_folder_no_permission">Android did not let the app keep that folder</string>
     <string name="settings_mega_email">Mega email address</string>
     <string name="settings_mega_password">Mega password</string>
     <string name="settings_mega_link">Mega share link (folder or file)</string>
