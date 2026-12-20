@@ -1105,6 +1105,18 @@ description from the system's media session, taps a line just below the middle o
 records three things - the lyrics page is still on screen, the track did not change, and the
 position moved to the line - then screenshots the page after the tap.
 
+## Looking at the screens at his metrics
+
+The emulator now boots at 1080x2220 and 480 dpi, which is his SM-A750F, on the fork job and on the
+upstream baseline job alike so the screen comparison stays fair. The screenshot tour also opens the
+cloud drives screen, Scrobbling, Duplicates, smart playlists and listening stats, and the cloud phase
+takes the song menu on a drive track next to the one on a local track.
+
+The pass itself: read every PNG from the `fork-screens` artifact, check even gaps, nothing crossing
+the screen edge, no clipped or ellipsised text, equal icon sizes and control heights, fix what fails,
+re-run, and report before and after for each fix. The hierarchy dumps are supporting evidence, not
+the check.
+
 ## The folder picker cannot reach a cloud drive
 
 Tried and removed: a "Google Drive folder" row that opened Android's own folder picker
