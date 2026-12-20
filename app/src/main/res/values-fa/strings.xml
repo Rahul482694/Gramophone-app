@@ -453,13 +453,13 @@
     <string name="track_gain">بلندی برابر همۀ قطعه‌ها</string>
     <string name="tempo">تمپو</string>
     <string name="pitch">پیچ</string>
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <string name="lock_tempo_pitch">قفل تمپو و پیچ</string>
     <string name="settings_replaygain_boost">تقویت</string>
     <string name="album_gain">نگهداری پویایی آلبوم</string>
     <string name="smart">هوشمند</string>
     <string name="scroll_to_playing">رفتن به آواز در حال پخش</string>
-    <string name="duration_queue">%s باقی مانده، %s کل</string>
+    <string name="duration_queue">%1$s باقی مانده، %2$s کل</string>
     <string name="d_db">%d دسیبل</string>
     <string name="settings_replaygain_boost_desc" formatted="false">"«تقویت» موسیقی‌هایی که ReplayGain روی آن‌ها اعمال شده و موسیقی‌های دیگر را با صدای بالاتری نسبت به چیزی که در دستگاه شما تنظیم شده پخش می‌کند. (اگر صدای دستگاه شما نزدیک به ۱۰۰٪ تنظیم شده باشد، تقویت دیگر صدایی را افزایش نخواهد داد). با استفاده از تقویت، می‌توانید موسیقی‌هایی با بلندی مشابه سایر اپلیکیشن‌ها مانند بازی‌ها داشته باشید. توجه داشته باشید که این قابلیت آزمایشی است و ممکن است با اپلیکیشن‌های اکولایزر خارجی تداخل ایجاد کند. تقویت با هدفون‌های بلوتوثی کار نمی‌کند. در صورت بروز هرگونه مشکل مربوط به صدا، لطفاً تقویت را با تنظیم آن روی ۰ دبسیبل غیرفعال کنید. "</string>
     <string name="settings_replaygain_no_rg_amp_desc">کاهش صدا برای آهنگ‌های بلندی که برچسب ReplayGain ندارند</string>

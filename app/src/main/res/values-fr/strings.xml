@@ -312,7 +312,7 @@
     <string name="playback_speed">Vitesse de lecture</string>
     <string name="tempo">Tempo</string>
     <string name="pitch">Hauteur</string>
-    <string name="tempo_pitch_value">%s : %.2fx</string>
+    <string name="tempo_pitch_value">%1$s : %2$.2fx</string>
     <string name="lock_tempo_pitch">Lier le tempo et la hauteur</string>
     <string name="reset">Réinitialiser</string>
     <string name="timer_expiry_eos">Le minuteur de mise en veille mettra la musique en pause à la fin du morceau en cours à %s</string>
@@ -467,7 +467,7 @@
     <string name="album_gain">Préserver la dynamique de l’album</string>
     <string name="smart">Intelligent</string>
     <string name="scroll_to_playing">Aller au morceau en cours de lecture</string>
-    <string name="duration_queue">%s restant, %s au total</string>
+    <string name="duration_queue">%1$s restant, %2$s au total</string>
     <string name="d_db">%d dB</string>
     <string name="settings_replaygain_boost_desc" formatted="false">"« Boost » produit le son de la musique avec ou sans ReplayGain à un volume supérieur à celui réglé sur votre appareil. (Si le volume de votre appareil est proche de 100 %, Boost ne l’augmentera pas.) Avec Boost, vous pouvez profiter d’un niveau sonore similaire à celui d’autres applications, comme les jeux. Cette fonctionnalité est expérimentale et peut interférer avec des applications d’égaliseur externes. Boost ne fonctionne pas avec les casques Bluetooth. En cas de problème lié au volume, désactivez Boost en le réglant sur 0 dB. "</string>
     <string name="settings_replaygain_no_rg_amp_desc">Réduire le volume des morceaux forts qui ne possèdent pas de balises ReplayGain</string>

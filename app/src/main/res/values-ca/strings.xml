@@ -455,12 +455,12 @@
     <string name="album_gain">Mantén la dinàmica de l\'àlbum</string>
     <string name="smart">Intel·ligent</string>
     <string name="scroll_to_playing">Desplaceu per reproduir la cançó</string>
-    <string name="duration_queue">%s restants, %s totals</string>
+    <string name="duration_queue">%1$s restants, %2$s totals</string>
     <string name="reset">Reinicialitza</string>
     <string name="playback_speed">Velocitat de reproducció</string>
     <string name="tempo">Tempo</string>
     <string name="pitch">To</string>
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <string name="lock_tempo_pitch">Bloqueja el tempo i el to</string>
     <string name="settings_replaygain_boost">Accentuació</string>
     <string name="d_db">%d dB</string>

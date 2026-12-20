@@ -419,7 +419,7 @@
     <string name="playback_speed">பின்னணி விரைவு</string>
     <string name="tempo">டெம்போ</string>
     <string name="pitch">குனிவு</string>
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <string name="lock_tempo_pitch">லாக் டெம்போ மற்றும் பிட்ச்</string>
     <string name="reset">மீட்டமை</string>
     <string name="timer_expiry_eos">%s இல் பாடல் ஒலிக்கும் போது ச்லீப் நேரங்குறிகருவி இசையை இடைநிறுத்தும்</string>
@@ -455,7 +455,7 @@
     <string name="album_gain">ஆல்பத்தின் இயக்கவியலைப் பாதுகாக்கவும்</string>
     <string name="smart">அறிவாளி</string>
     <string name="scroll_to_playing">விளையாடும் பாடலுக்கு உருட்டவும்</string>
-    <string name="duration_queue">%s மீதமுள்ளது, மொத்தம் %s</string>
+    <string name="duration_queue">%1$s மீதமுள்ளது, மொத்தம் %2$s</string>
     <string name="d_db">%d dB</string>
     <string name="settings_replaygain_boost_desc">"\"பூச்ட்\" ஆனது உங்கள் சாதனத்தில் அமைக்கப்பட்டுள்ளதை விட அதிக ஒலியளவில் ReplayGain மற்றும் பிற இசை இரண்டையும் வெளியிடும். (உங்கள் சாதனத்தின் அளவு 100%க்கு அருகில் அமைக்கப்பட்டால், பூச்ட் ஒலியளவை அதிகரிக்காது). பூச்ட் மூலம், கேம்கள் போன்ற பிற ஆப்சைப் போலவே ஒலி எழுப்பும் இசையை நீங்கள் ரசிக்கலாம். இந்த நற்பொருத்தம் சோதனையானது மற்றும் வெளிப்புற சமநிலைப்படுத்தும் பயன்பாடுகளில் குறுக்கிடலாம் என்பதை நினைவில் கொள்ளவும். ஊடலை எட்ஃபோன்களுடன் பூச்ட் வேலை செய்யாது. வால்யூம் தொடர்பான ஏதேனும் சிக்கல்கள் ஏற்பட்டால், 0 dB என அமைப்பதன் மூலம் பூச்டை முடக்கவும். "</string>
     <string name="settings_replaygain_no_rg_amp_desc">ReplayGain குறிச்சொற்கள் இல்லாத உரத்த பாடல்களுக்கு ஒலியளவைக் குறைக்கவும்</string>

@@ -310,7 +310,7 @@
         <item quantity="other">%d Pastas</item>
     </plurals>
     <string name="delete_failed_playlist">Falha ao apagar playlist: %s</string>
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <string name="reset">Reiniciar</string>
     <string name="timer_expiry_eos">Temporizador de sono irá pausar quando a música a reproduzir em %s acabar</string>
     <string name="timer_expiry_end_of_this_song">Temporizador de sono irá pausar a música no final desta canção</string>

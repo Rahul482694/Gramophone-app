@@ -288,7 +288,7 @@
     <string name="playback_speed">Kecepatan pemutaran</string>
     <string name="tempo">Tempo</string>
     <string name="pitch">Nada</string>
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <string name="lock_tempo_pitch">Kunci tempo dan nada</string>
     <string name="reset">Atur ulang</string>
     <string name="audio_signal_chain">Rantai sinyal audio</string>
@@ -453,7 +453,7 @@
     <string name="album_gain">Pertahankan dinamika album</string>
     <string name="smart">Cerdas</string>
     <string name="scroll_to_playing">Gulir ke lagu yang sedang diputar</string>
-    <string name="duration_queue">%s tersisa, %s total</string>
+    <string name="duration_queue">%1$s tersisa, %2$s total</string>
     <string name="d_db">%d dB</string>
     <string name="settings_replaygain_boost_desc" formatted="false">"\"Perkuat\" akan mengeluarkan audio ReplayGain maupun musik lainnya pada volume yang lebih tinggi dari yang diatur di perangkat Anda. (Jika volume perangkat Anda sudah mendekati 100%, Perkuat tidak akan meningkatkan volume). Dengan Perkuat, Anda dapat menikmati musik dengan kenyaringan yang serupa dengan aplikasi lain, seperti game. Harap diperhatikan bahwa fitur ini bersifat eksperimental dan dapat mengganggu aplikasi ekualizer eksternal. Perkuat tidak berfungsi dengan headphone Bluetooth. Jika terjadi masalah terkait volume, harap nonaktifkan Perkuat dengan mengaturnya ke 0 dB. "</string>
     <string name="settings_replaygain_no_rg_amp_desc">Kurangi volume untuk lagu keras yang tidak memiliki tag ReplayGain</string>

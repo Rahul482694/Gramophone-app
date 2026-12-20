@@ -461,12 +461,12 @@
     <string name="track_gain">Одинаковая громкость всех треков</string>
     <string name="album_gain">Сохранять динамику альбома</string>
     <string name="smart">Умный</string>
-    <string name="duration_queue">Осталось: %s, всего: %s</string>
+    <string name="duration_queue">Осталось: %1$s, всего: %2$s</string>
     <string name="scroll_to_playing">Перейти к текущему треку</string>
     <string name="playback_speed">Скорость воспроизведения</string>
     <string name="tempo">Темп</string>
     <string name="pitch">Высота тона</string>
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <string name="lock_tempo_pitch">Зафиксировать темп и высоту тона</string>
     <string name="reset">Сброс</string>
     <string name="contributors_saladnoober">Контроль качества</string>

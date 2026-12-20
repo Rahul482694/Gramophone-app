@@ -348,7 +348,7 @@
     <string name="settings_replaygain_mode">الوضع</string>
     <string name="settings_replaygain_no_rg_amp_desc">خفض مستوى الصوت للأغاني الصاخبة التي لا تحتوي على علامات ReplayGain</string>
     <string name="settings_replaygain_mode_desc">يحافظ \"الذكي\" تلقائيًا على ديناميكيات الألبوم فقط عند تشغيل أغاني من ألبوم على التوالي.</string>
-    <string name="duration_queue">%s متبقي، %s إجمالي</string>
+    <string name="duration_queue">%1$s متبقي، %2$s إجمالي</string>
     <string name="settings_audio_offload">إلغاء تحميل الصوت (يُحفظ البطّارية)</string>
     <string name="device_type_bluetooth_a2dp">بلوتوث A2DP</string>
     <string name="device_type_builtin_speaker">مكبّر صوت مُدمَج</string>

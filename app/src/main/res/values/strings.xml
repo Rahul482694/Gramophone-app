@@ -438,7 +438,7 @@
     <!-- Used in playback speed dialog to control pitch, next to slider -->
     <string name="pitch">Pitch</string>
     <!-- Ex: "Tempo: 2.00" for double speed -->
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <!-- Used in playback speed dialog to ensure tempo and pitch stay the same, check box label -->
     <string name="lock_tempo_pitch">Lock tempo and pitch</string>
     <!-- Used in playback speed to restore default tempo and pitch -->
@@ -1277,7 +1277,7 @@
     <string name="scroll_to_playing">Scroll to playing song</string>
     <!-- Text in queue which shows how much time is remaning. Ex "01:20:00 remaining, 02:00:00 total"
     for a two-hour-long queue after 40 minutes already passed. -->
-    <string name="duration_queue">%s remaining, %s total</string>
+    <string name="duration_queue">%1$s remaining, %2$s total</string>
     <!-- Unit decibels for loudness, used in audio and ReplayGain settings -->
     <string name="d_db">%d dB</string>
     <!-- Detailed explanation for Boost feature in Audio settings -->

@@ -332,7 +332,7 @@
     <string name="album_gain">Giữ dải động album</string>
     <string name="smart">Thông minh</string>
     <string name="scroll_to_playing">Cuộn xuống bài đang phát</string>
-    <string name="duration_queue">Còn lại %s, tổng cộng %s</string>
+    <string name="duration_queue">Còn lại %1$s, tổng cộng %2$s</string>
     <string name="settings_replaygain_boost_desc" formatted="false">"Chức năng \"Boost\" sẽ phát cả nhạc từ ReplayGain và các bản nhạc khác ở mức âm lượng cao hơn mức đã cài đặt trên thiết bị của bạn. (Nếu âm lượng thiết bị của bạn được đặt gần 100%, Boost sẽ không tăng âm lượng). Với Boost, bạn có thể thưởng thức âm nhạc với độ lớn tương tự như các ứng dụng khác, chẳng hạn như trò chơi. Xin lưu ý rằng tính năng này đang trong giai đoạn thử nghiệm và có thể gây xung đột với các ứng dụng cân bằng âm thanh bên ngoài. Boost không hoạt động với tai nghe Bluetooth. Trong trường hợp gặp bất kỳ sự cố nào liên quan đến âm lượng, vui lòng tắt Boost bằng cách đặt nó về 0 dB. "</string>
     <string name="settings_replaygain_no_rg_amp_desc">Giảm âm lượng bài hát có âm lượng lớn mà không có tag ReplayGain</string>
     <string name="settings_replaygain_preamp_desc">Tăng hoặc giảm âm lượng bài hát có tag ReplayGain. Giá trị cao hơn có thể gây mất độ động do ngăn ngừa hiện tượng méo tiếng.</string>
@@ -384,7 +384,7 @@
         <item quantity="other">%d phút</item>
     </plurals>
     <string name="settings_mq_enabled">Nhiều hàng đợi</string>
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <string name="app_name">Gramophone</string>
     <string name="spk_channel_out_5point1">5.1</string>
     <string name="spk_channel_out_6point1">6.1</string>

@@ -457,11 +457,11 @@
     <string name="album_gain">Збереження динаміки альбому</string>
     <string name="smart">Смарт</string>
     <string name="scroll_to_playing">Прокрутіть до відтворення пісні</string>
-    <string name="duration_queue">Залишилося %s, всього %s</string>
+    <string name="duration_queue">Залишилося %1$s, всього %2$s</string>
     <string name="playback_speed">Швидкість відтворення</string>
     <string name="tempo">Темп</string>
     <string name="pitch">Крок</string>
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <string name="lock_tempo_pitch">Фіксуйте темп і висоту звуку</string>
     <string name="reset">Скинути</string>
     <string name="settings_replaygain_boost">Підвищення</string>

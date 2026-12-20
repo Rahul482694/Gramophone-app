@@ -450,11 +450,11 @@
     <string name="album_gain">Manter a dinámica do álbum</string>
     <string name="smart">Intelixente</string>
     <string name="scroll_to_playing">Desprazarse á canción en reprodución</string>
-    <string name="duration_queue">quedan %s, de %s en total</string>
+    <string name="duration_queue">quedan %1$s, de %2$s en total</string>
     <string name="playback_speed">Velocidade de reprodución</string>
     <string name="tempo">Tempo</string>
     <string name="pitch">Tono</string>
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <string name="lock_tempo_pitch">Fixar tempo e tono</string>
     <string name="reset">Restablecer</string>
     <string name="settings_replaygain_boost">Aumentar</string>

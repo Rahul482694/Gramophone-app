@@ -1105,6 +1105,32 @@ description from the system's media session, taps a line just below the middle o
 records three things - the lyrics page is still on screen, the track did not change, and the
 position moved to the line - then screenshots the page after the tap.
 
+## A picked Drive folder, next to the signed-in account
+
+Google sign-in stays exactly as it is. The Drive provider has a second way in, "Google Drive folder":
+Android's own folder picker (`ACTION_OPEN_DOCUMENT_TREE`), with the grant kept by
+`takePersistableUriPermission`, so it survives restarts and app updates and has no token to expire.
+`SafDrive` walks the tree with `DocumentsContract` (5000 files, 12 folders deep), and the rows it
+returns play from their `content://` URI through the player's existing `DefaultDataSource`.
+
+The row says what it cannot do, on the row itself: no search, no storage figure, and playback goes
+through the Drive app's own file provider, so a seek on a long track can be slow. That last part is
+not measured yet: the emulator has no Drive account signed in, so a seek through a real Drive folder
+has not been timed here.
+
+## A reconnect he can see
+
+`DriveSession` now reports three outcomes instead of a nullable token: a renewed credential, "Google
+wants him to look at a page", and a refusal. The status row turns the middle one into "Drive needs
+reconnecting - tap here to sign in again", and that tap runs the same sign-in the account was added
+with. Silent renewal still happens first, so an ordinary hour-old token still renews without him.
+
+## Two strings that stopped every build
+
+`duration_queue` and `tempo_pitch_value` had two `%s` substitutions without positions, which AAPT2
+refuses in every locale. They are `%1$s`/`%2$s` now, in the default locale and in all 20 translated
+ones.
+
 ## Mega: share link only, and what was wrong with the sign-in
 
 Mega is offered as a share link and nothing else. The email-and-password form is gone from the

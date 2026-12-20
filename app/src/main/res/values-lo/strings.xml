@@ -153,7 +153,7 @@
     <string name="playback_speed">ຄວາມໄວການຫຼິ້ນ</string>
     <string name="tempo">ຈັງຫວະ</string>
     <string name="pitch">ລະດັບສຽງ</string>
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <string name="lock_tempo_pitch">ລັອກຈັງຫວະ ແລະ ລະດັບສຽງ</string>
     <string name="reset">ຣີເຊັດ</string>
     <string name="current_playlist">ລາຍການຫຼິ້ນປັດຈຸບັນ</string>
@@ -462,7 +462,7 @@
     <string name="album_gain">ຮັກສາໄດນາມິກຂອງອະລະບ້ຳ</string>
     <string name="smart">ສະຫຼາດ</string>
     <string name="scroll_to_playing">ເລື່ອນໄປຫາເພງທີ່ກຳລັງຫຼິ້ນ</string>
-    <string name="duration_queue">ເຫຼືອອີກ %s, ທັງໝົດ %s</string>
+    <string name="duration_queue">ເຫຼືອອີກ %1$s, ທັງໝົດ %2$s</string>
     <string name="d_db">%d dB</string>
     <string name="settings_replaygain_boost_desc" formatted="false">"\"Boost\" ຈະຂະຫຍາຍສຽງທັງ ReplayGain ແລະ ເພງອື່ນໆ ໃຫ້ມີລະດັບສຽງທີ່ສູງກວ່າທີ່ຕັ້ງໄວ້ໃນອຸປະກອນຂອງທ່ານ. (ຖ້າລະດັບສຽງໃນອຸປະກອນຂອງທ່ານຕັ້ງໄວ້ໃກ້ຄຽງ 100%, Boost ຈະບໍ່ເພີ່ມລະດັບສຽງຂຶ້ນອີກ). ດ້ວຍ Boost, ທ່ານສາມາດເພີດເພີນກັບເພງທີ່ມີຄວາມດັງໃກ້ຄຽງກັບແອັບອື່ນໆ ເຊັ່ນ: ເກມຕ່າງໆ. ກະລຸນາຮັບຊາບວ່າ ຄຸນສົມບັດນີ້ແມ່ນຢູ່ໃນຊ່ວງທົດລອງ ແລະ ອາດຈະລົບກວນແອັບປັບແຕ່ງສຽງ (Equalizer) ພາຍນອກໄດ້. Boost ບໍ່ສາມາດໃຊ້ງານກັບຫູຟັງ Bluetooth ໄດ້. ໃນກໍລະນີທີ່ມີບັນຫາກ່ຽວກັບລະດັບສຽງ, ກະລຸນາປິດການໃຊ້ງານ Boost ໂດຍຕັ້ງຄ່າໃຫ້ເປັນ 0 dB. "</string>
     <string name="settings_replaygain_no_rg_amp_desc">ຫຼຸດລະດັບສຽງລົງສຳລັບເພງທີ່ດັງແຮງແຕ່ບໍ່ມີແທັກ ReplayGain</string>

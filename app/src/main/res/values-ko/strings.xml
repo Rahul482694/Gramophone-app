@@ -422,7 +422,7 @@
     <string name="playback_speed">재생 속도</string>
     <string name="tempo">템포</string>
     <string name="pitch">피치</string>
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <string name="lock_tempo_pitch">템포와 피치 고정</string>
     <string name="reset">초기화</string>
     <string name="settings_notification_lyrics_title">알림 가사</string>
@@ -466,7 +466,7 @@
     <string name="album_gain">앨범의 다이내믹 유지</string>
     <string name="smart">스마트</string>
     <string name="scroll_to_playing">재생 중인 곡으로 이동</string>
-    <string name="duration_queue">%s 남음, 총 %s</string>
+    <string name="duration_queue">%1$s 남음, 총 %2$s</string>
     <string name="d_db">%d dB</string>
     <string name="sort_by_artist_year"><![CDATA[아티스트 -&gt; 연도]]></string>
     <string name="clear_queue">대기열 비우기</string>

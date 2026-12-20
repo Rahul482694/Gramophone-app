@@ -160,7 +160,7 @@
     <string name="playback_speed">Brzina reprodukcije</string>
     <string name="tempo">Tempo</string>
     <string name="pitch">Visina tona</string>
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <string name="lock_tempo_pitch">Zaključaj tempo i visinu tona</string>
     <string name="reset">Resetiraj</string>
     <string name="current_playlist">Trenutačna playlista</string>
@@ -455,7 +455,7 @@
     <string name="album_gain">Očuvanje dinamike albuma</string>
     <string name="smart">Pametno</string>
     <string name="scroll_to_playing">Pomakni se do pjesme koja se izvodi</string>
-    <string name="duration_queue">Preostalo: %s. Ukupno: %s</string>
+    <string name="duration_queue">Preostalo: %1$s. Ukupno: %2$s</string>
     <string name="settings_crash_application">Preki rada aplikacije</string>
     <string name="mix_port_flag_raw">Raw</string>
     <string name="what_were_you_doing">Što su bile tvoje zadnje radnje kada je aplikacije Gramophone prekinula raditi? Dodaj što više detalja kako bi se problem mogao riješiti.\n\nNapomena: Po mogućnosti koristi engleski za prijavu grešaka, inače ću pokušati koristiti strojni prijevod ako pošalješ prijavu greške na jednom drugom jeziku.</string>

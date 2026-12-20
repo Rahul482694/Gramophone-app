@@ -436,13 +436,13 @@
     <string name="d_db">%d dB</string>
     <string name="playback_speed">Wiedergabegeschwindigkeit</string>
     <string name="tempo">Tempo</string>
-    <string name="tempo_pitch_value">%s: %.2fx</string>
+    <string name="tempo_pitch_value">%1$s: %2$.2fx</string>
     <string name="reset">Zurücksetzen</string>
     <string name="forbidden_symbol_error">Ungültiges Zeichen im Namen</string>
     <string name="translators">Übersetzer</string>
     <string name="settings_replaygain">ReplayGain</string>
     <string name="settings_replaygain_mode">Modus</string>
-    <string name="duration_queue">Noch %s, %s insgesamt</string>
+    <string name="duration_queue">Noch %1$s, %2$s insgesamt</string>
     <string name="clear_queue">Warteschlange leeren</string>
     <string name="contributors_saladnoober">Qualitätssicherung</string>
     <string name="discard">Verwerfen</string>
