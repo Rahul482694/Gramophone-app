@@ -1118,9 +1118,11 @@ position moved to the line - then screenshots the page after the tap.
 - The cloud tour opens Folders and the Cloud drive screen straight after adding the account, before
   any playback, because its playback step runs past the instrumentation timeout on an emulator and
   the screenshots after it never happened.
-- A dispatched phase is not always honoured: two dispatches asking for `phase=cloud` ran the whole
-  tour instead, which is why the cloud screenshots are still missing. Worth knowing before trusting
-  a phase name to mean what it says.
+- The cloud phase had been failing since the screenshots pull was added to it: the whole block was
+  one `if ... then ... else ... fi` on a single line, and inserting the pull split it, so every cloud
+  run died with `Syntax error: end of file unexpected (expecting "fi")` before the tour started. It
+  is a real if/else now. The phase name was never the problem: the dispatch was honoured, and the
+  run that looked like a whole tour was the separate `api29` workflow dispatching `phase=feature`.
 
 ## The polish pass, and what it found
 
