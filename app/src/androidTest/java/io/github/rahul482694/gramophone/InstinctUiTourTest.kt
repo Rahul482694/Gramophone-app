@@ -361,6 +361,18 @@ class InstinctUiTourTest {
                     Thread.sleep(200)
                 }
             }
+            // The crossfade and beat mixing rows sit below the fold of the Audio screen, and a
+            // screenshot of the top of it says nothing about them.
+            if (startActivity("io.github.rahul482694.gramophone.ui.fragments.settings.AudioSettingsActivity")) {
+                repeat(3) {
+                    device.swipe(540, 1700, 540, 600, 40)
+                    Thread.sleep(400)
+                }
+                shot("settings-audio-crossfade")
+                device.pressBack()
+                instr.waitForIdleSync()
+                Thread.sleep(200)
+            }
         } finally {
             flush()
         }
