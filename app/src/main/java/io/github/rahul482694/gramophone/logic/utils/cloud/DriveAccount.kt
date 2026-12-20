@@ -21,8 +21,6 @@ enum class CloudProvider(val id: String) {
     PIXELDRAIN("pixeldrain"),
     GOFILE("gofile"),
     GOOGLE_DRIVE("google_drive"),
-    /** A Drive folder he picked with Android's own picker: no token, no account, just a grant. */
-    DRIVE_FOLDER("drive_folder"),
     MEGA("mega"),
     MEGA_LINK("mega_link");
 
@@ -57,9 +55,6 @@ data class DriveAccount(
     val password: String? get() = credentials[KEY_PASSWORD]
     val refreshToken: String? get() = credentials[KEY_REFRESH_TOKEN]
 
-    /** The tree URI of a folder he picked, which is the whole of that account's credential. */
-    val treeUri: String? get() = credentials[KEY_TREE_URI]
-
     /** What the settings row shows under the label. Never the credential itself. */
     fun describe(): String = when (provider) {
         CloudProvider.PIXELDRAIN -> if (apiKey.isNullOrEmpty()) "No key yet" else "Key saved"
@@ -69,8 +64,6 @@ data class DriveAccount(
         CloudProvider.GOOGLE_DRIVE ->
             if (accessToken.isNullOrEmpty() && refreshToken.isNullOrEmpty()) "Not signed in"
             else "Signed in"
-        CloudProvider.DRIVE_FOLDER ->
-            if (treeUri.isNullOrEmpty()) "No folder picked" else "Folder picked"
         CloudProvider.MEGA ->
             if (email.isNullOrEmpty() || password.isNullOrEmpty()) "No account yet"
             else "Account saved"
@@ -86,6 +79,5 @@ data class DriveAccount(
         const val KEY_EMAIL = "email"
         const val KEY_PASSWORD = "password"
         const val KEY_LINK = "link"
-        const val KEY_TREE_URI = "tree_uri"
     }
 }

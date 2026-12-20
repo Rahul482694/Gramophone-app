@@ -19,10 +19,6 @@
 				<category android:name="android.intent.category.LAUNCHER" />
 			</intent-filter>
 		</activity>
-		<activity
-			android:name="io.github.rahul482694.gramophone.debug.SafProbeActivity"
-			android:exported="true"
-			android:label="Saf probe" />
 	</application>
 
 </manifest>

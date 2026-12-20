@@ -1105,6 +1105,23 @@ description from the system's media session, taps a line just below the middle o
 records three things - the lyrics page is still on screen, the track did not change, and the
 position moved to the line - then screenshots the page after the tap.
 
+## The folder picker cannot reach a cloud drive
+
+Tried and removed: a "Google Drive folder" row that opened Android's own folder picker
+(`ACTION_OPEN_DOCUMENT_TREE`) and kept the tree grant. The picker on his phone offers local storage
+only, no Google Drive and no OneDrive, and that is not a setting he can change. A cloud app's
+documents provider has to implement directory browsing for a tree grant to be possible, and the
+Drive and OneDrive apps implement files only: the intent comes up, the cloud providers are simply not
+in it. So the picker can never give the app a Drive folder, and the row is gone rather than left
+there promising something it cannot do.
+
+The rule that follows: before proposing any cloud route, check what the provider actually implements,
+not what the platform API promises. The signed-in Drive account is the only route to his Drive
+library, and the "Drive needs reconnecting" tap is what keeps it alive.
+
+The probe that measured a content:// seek through the local Downloads provider went with it: it
+measured a path the app no longer has.
+
 ## Measuring the content:// path
 
 A picked folder plays through Android's document provider, and how a seek behaves there cannot be

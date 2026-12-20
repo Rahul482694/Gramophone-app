@@ -55,7 +55,6 @@ import io.github.rahul482694.gramophone.logic.utils.cloud.GoFileClient
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoogleDriveClient
 import io.github.rahul482694.gramophone.logic.utils.cloud.GoFilePremiumRequired
 import io.github.rahul482694.gramophone.logic.utils.cloud.PixeldrainClient
-import io.github.rahul482694.gramophone.logic.utils.cloud.SafDrive
 import io.github.rahul482694.gramophone.ui.fragments.BasePreferenceFragment
 import io.github.rahul482694.gramophone.ui.fragments.BaseSettingsActivity
 
@@ -91,13 +90,6 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
             .getAuthorizationResultFromIntent(data)
         finishDriveSignIn(authorization.accessToken, DriveSignIn.grantedDriveScope(authorization))
     }
-    /** Android's own folder picker: the grant that comes back is the account. */
-    private val folderPicker = registerForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        if (uri != null) finishFolderPick(uri)
-    }
-
     /** Set when Google answered that the token can only be renewed by him looking at its page. */
     @Volatile
     private var needsReconnect = false
@@ -148,9 +140,6 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
             for ((field, titleRes) in credentialFields(account.provider)) {
                 category.addPreference(credentialPreference(account, field, getString(titleRes)))
             }
-            if (account.provider == CloudProvider.DRIVE_FOLDER) {
-                category.addPreference(limitsPreference(account))
-            }
             category.addPreference(statusPreference(account))
             category.addPreference(removePreference(account))
         }
@@ -169,8 +158,6 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
         // A Drive account has no key to type: it is a Google account, signed in with Google's own
         // sign-in, and the tokens that produces are what the account keeps.
         CloudProvider.GOOGLE_DRIVE -> emptyList()
-        // A picked folder has nothing to type either: the grant is the credential.
-        CloudProvider.DRIVE_FOLDER -> emptyList()
         CloudProvider.MEGA -> listOf(
             DriveAccount.KEY_EMAIL to R.string.settings_mega_email,
             DriveAccount.KEY_PASSWORD to R.string.settings_mega_password
@@ -185,7 +172,6 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
         CloudProvider.PIXELDRAIN -> "Pixeldrain"
         CloudProvider.GOFILE -> "GoFile"
         CloudProvider.GOOGLE_DRIVE -> "Google Drive"
-        CloudProvider.DRIVE_FOLDER -> "Google Drive folder"
         CloudProvider.MEGA -> "Mega"
         CloudProvider.MEGA_LINK -> "Mega link"
     }
@@ -205,11 +191,6 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
         // he says yes. The tokens that come back are what the account keeps.
         if (provider == CloudProvider.GOOGLE_DRIVE) {
             signInToDrive()
-            return
-        }
-        // A picked folder is added by picking it, not by typing anything into a form.
-        if (provider == CloudProvider.DRIVE_FOLDER) {
-            folderPicker.launch(null)
             return
         }
         val context = requireContext()
@@ -334,36 +315,6 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
         refreshLibrary()
     }
 
-    /**
-     * A folder came back from Android's picker: keep the grant, and make the folder an account.
-     *
-     * The grant is what makes this durable: taken here, it survives restarts and app updates until
-     * he revokes it, so this account needs no token and cannot expire.
-     */
-    private fun finishFolderPick(uri: android.net.Uri) {
-        val context = requireContext()
-        if (!SafDrive.takePermission(context, uri)) {
-            android.widget.Toast.makeText(
-                context,
-                getString(R.string.settings_cloud_folder_no_permission),
-                android.widget.Toast.LENGTH_LONG
-            ).show()
-            return
-        }
-        val name = SafDrive.folderName(context, uri)
-            .ifEmpty { providerName(CloudProvider.DRIVE_FOLDER) }
-        val credentials = LinkedHashMap<String, String>()
-        credentials[DriveAccount.KEY_TREE_URI] = uri.toString()
-        val account = accounts.add(
-            provider = CloudProvider.DRIVE_FOLDER,
-            label = name,
-            credentials = credentials
-        )
-        buildScreen()
-        check(account.id)
-        refreshLibrary()
-    }
-
     private fun showDriveSignInFailed() {
         android.widget.Toast.makeText(
             requireContext(),
@@ -425,21 +376,6 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
                 check(account.id)
                 true
             }
-        }
-
-    /**
-     * What a picked folder cannot do, said on the row itself.
-     *
-     * It is a different way in from the signed-in account, and the difference is not a detail: the
-     * songs play through the Drive app's own file provider, so a seek on a long track is at the
-     * provider's mercy, and there is no search or quota figure at all.
-     */
-    private fun limitsPreference(account: DriveAccount): Preference =
-        Preference(requireContext()).apply {
-            key = "cloud_limits_${account.id}"
-            title = getString(R.string.settings_cloud_folder_limits_title)
-            summary = getString(R.string.settings_cloud_folder_limits)
-            isSelectable = false
         }
 
     private fun removePreference(account: DriveAccount): Preference =
@@ -558,20 +494,6 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
                                     getString(R.string.settings_cloud_drive_summary, count)
                                 } catch (e: Exception) {
                                     e.message ?: e.javaClass.simpleName
-                                }
-                            }
-                        }
-                        CloudProvider.DRIVE_FOLDER -> {
-                            val tree = account.treeUri.orEmpty()
-                            if (tree.isEmpty()) {
-                                getString(R.string.settings_cloud_folder_not_picked)
-                            } else {
-                                val uri = android.net.Uri.parse(tree)
-                                if (!SafDrive.hasPermission(context, uri)) {
-                                    getString(R.string.settings_cloud_folder_gone)
-                                } else {
-                                    val count = SafDrive.audioFiles(context, uri).size
-                                    getString(R.string.settings_cloud_folder_summary, count)
                                 }
                             }
                         }

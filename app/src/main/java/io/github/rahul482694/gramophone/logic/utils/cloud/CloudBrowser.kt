@@ -96,7 +96,6 @@ object CloudBrowser {
             when (account.provider) {
                 CloudProvider.PIXELDRAIN -> pixeldrain(account, folderId)
                 CloudProvider.GOOGLE_DRIVE -> drive(context, account, folderId)
-                CloudProvider.DRIVE_FOLDER -> saf(context, account)
                 CloudProvider.GOFILE -> gofile(account, folderId)
                 CloudProvider.MEGA -> mega(account, folderId)
                 CloudProvider.MEGA_LINK -> megaLink(account)
@@ -241,24 +240,6 @@ object CloudBrowser {
             } else {
                 entry(account, file, MegaDataSource.uri(file.id))
             }
-        }
-    }
-
-    private fun saf(context: Context, account: DriveAccount): List<CloudEntry> {
-        val tree = account.treeUri ?: return emptyList()
-        val uri = android.net.Uri.parse(tree)
-        if (!SafDrive.hasPermission(context, uri)) return emptyList()
-        return SafDrive.audioFiles(context, uri).map { file ->
-            entry(
-                account = account,
-                file = CloudFile(
-                    id = file.documentUri,
-                    name = file.name,
-                    size = file.size,
-                    mimeType = file.mimeType
-                ),
-                url = file.documentUri
-            )
         }
     }
 
