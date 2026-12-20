@@ -60,6 +60,22 @@ object MegaCrypto {
     /** What the login request sends in `uh`: the key itself, base64. */
     fun userHash(password: String): String = base64(passwordKey(password))
 
+    /**
+     * The user handle a Mega sign-in carries, which is not the password in any form.
+     *
+     * Mega identifies the account in the sign-in request by the SHA-256 of the address it was
+     * registered with, lowercased, written in base64url without padding. Sending the password key
+     * there instead is why Mega answered the sign-in with -2, its "invalid arguments": the field
+     * held a value that cannot be a user handle.
+     */
+    fun userHandle(email: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(email.trim().lowercase().toByteArray(Charsets.UTF_8))
+        return android.util.Base64.encodeToString(
+            digest, android.util.Base64.NO_WRAP or android.util.Base64.URL_SAFE
+        ).trimEnd('=')
+    }
+
     /** The account's session key, read out of the two blobs the login answer carries. */
     fun sessionKey(k: String, privk: String, passwordKey: ByteArray): ByteArray {
         val privateKey = privateKeyOf(privk, passwordKey)

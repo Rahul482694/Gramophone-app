@@ -147,10 +147,12 @@ class MegaClient(
     fun login(): MegaSession {
         session?.let { return it }
         val passwordKey = MegaCrypto.passwordKey(password)
+        // `uh` is the account's user handle: the SHA-256 of the address, not the password key. The
+        // password key is only what decrypts the answer's `k` into the master key.
         val payload = JSONArray().put(
             JSONObject()
                 .put("a", "us")
-                .put("uh", MegaCrypto.base64(passwordKey))
+                .put("uh", MegaCrypto.userHandle(email))
         ).toString()
         // Mega wants the account's address as the `n` parameter of the sign-in request, not in the
         // body: without it the API refuses the call outright instead of answering it.

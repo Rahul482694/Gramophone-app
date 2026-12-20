@@ -116,7 +116,10 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
         }
         screen.addPreference(add)
 
-        val all = accounts.all()
+        // A Mega account (email and password) cannot sign in yet: Mega refuses the sign-in request.
+        // The screen does not offer a form that cannot work, so a Mega account that was saved before
+        // is not shown either. Mega appears as its share-link option only.
+        val all = accounts.all().filter { it.provider != CloudProvider.MEGA }
         if (all.isEmpty()) {
             val empty = Preference(requireContext()).apply {
                 key = "cloud_no_accounts"
@@ -169,7 +172,7 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
     }
 
     private fun chooseProvider() {
-        val providers = CloudProvider.entries
+        val providers = CloudProvider.entries.filter { it != CloudProvider.MEGA }
         val names = providers.map { providerName(it) }.toTypedArray()
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.settings_cloud_choose_provider)
@@ -445,7 +448,11 @@ class CloudDrivesSettingsFragment : BasePreferenceFragment() {
                         CloudProvider.MEGA_LINK -> {
                             val parsed = MegaShare.parse(account.link.orEmpty())
                             if (parsed == null) {
-                                getString(R.string.settings_mega_link_bad)
+                                when (MegaShare.problem(account.link.orEmpty())) {
+                                    MegaProblem.NO_KEY -> getString(R.string.settings_mega_link_no_key)
+                                    MegaProblem.BAD_KEY -> getString(R.string.settings_mega_link_bad_key)
+                                    else -> getString(R.string.settings_mega_link_bad)
+                                }
                             } else {
                                 try {
                                     val files = when (parsed.kind) {

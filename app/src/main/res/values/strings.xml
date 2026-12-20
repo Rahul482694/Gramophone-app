@@ -323,7 +323,10 @@
     <string name="settings_mega_email">Mega email address</string>
     <string name="settings_mega_password">Mega password</string>
     <string name="settings_mega_link">Mega share link (folder or file)</string>
-    <string name="settings_mega_link_bad">That does not look like a Mega folder or file link</string>
+    <string name="settings_mega_link_bad">That is not a Mega folder or file link. Copy the link from Mega's Share button.</string>
+    <string name="settings_mega_link_no_key">That Mega link is missing the part after the #, which is the key. Copy the whole link.</string>
+    <string name="settings_mega_link_bad_key">The key in that Mega link is not the right length, so the link was cut short. Copy the whole link.</string>
+    <string name="settings_mega_link_only">Mega works here as a share link only. Paste a Mega folder or file link.</string>
     <string name="cloud_drive">Cloud drive</string>
     <string name="cloud_drive_summary">Music on your drives, in one list</string>
     <string name="cloud_drive_loading">Reading your drives</string>

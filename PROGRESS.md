@@ -1105,6 +1105,49 @@ description from the system's media session, taps a line just below the middle o
 records three things - the lyrics page is still on screen, the track did not change, and the
 position moved to the line - then screenshots the page after the tap.
 
+## Mega: share link only, and what was wrong with the sign-in
+
+Mega is offered as a share link and nothing else. The email-and-password form is gone from the
+cloud-drives screen, and a Mega account saved before this is not shown either, so there is no form
+that can only fail. The sign-in is written down here so the account path is not restarted from the
+same mistake.
+
+What the app sent:
+
+    POST https://g.api.mega.co.nz/cs?id=<n>&n=<email>
+    [{"a":"us","uh":"<base64 of the password key>"}]
+
+What is wrong with it:
+
+1. `uh` is the account's **user handle**: base64url, unpadded, of the SHA-256 of the address it was
+   registered with, lowercased. The app put the password key there, which cannot be a handle, so
+   Mega answered `-2`, its API_EARGS, invalid arguments. `MegaCrypto.userHandle(email)` now derives
+   it the way Mega does; `MegaCrypto.userHash` (the password key) is only what decrypts the answer's
+   `k` into the master key.
+2. The request carries no application key. A third-party client is expected to send `apk` (its app
+   key) and `v` (its version) on the query string; `-2` and the earlier `402` are both Mega refusing
+   the call as it stands. Neither is verified from this address.
+3. `us` answers with `tsid`, `k` and `privk`; the master key comes from decrypting `k` with the
+   password key, which the app does in `MegaCrypto.sessionKey`. That part has never run against a
+   real answer, because no sign-in has been accepted yet.
+
+The derivation fix is unverified: Mega answers this address with a refusal or a rate limit, so the
+account path stays hidden until a real sign-in succeeds.
+
+## Mega links: every form, and a plain message when one cannot be read
+
+Mega issues share links in more than one shape, and an unread link used to become a request Mega
+answers with `-2`. `MegaShare.read` now reads all of them and says what is missing otherwise:
+
+- `mega.nz/file/<handle>#<key>` and `mega.nz/folder/<handle>#<key>`, the current forms;
+- `mega.nz/#!<handle>!<key>` (file) and `mega.nz/#F!<handle>!<key>` (folder), the old forms;
+- a subfolder path after the key, a trailing slash before the `#`, the key as `?key=<key>`,
+  `mega.io` or `mega.co.nz`, `www.`, and a link with no scheme at all.
+
+A handle is eight characters of base64url and a key decodes to 16 or 32 bytes; a link that fails
+either is not sent, and the screen says which part is missing (not a Mega link, no key, or a key cut
+short). Every form has a unit test in `MegaShareTest`.
+
 ## A cloud song is not a file on the phone
 
 He deleted a track that lives on Pixeldrain from inside the app and the app threw

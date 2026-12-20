@@ -71,4 +71,70 @@ class MegaShareTest {
         val text = MegaShare.linkText(link)
         assert(text.startsWith("mega:file:AbCdEf12:"))
     }
+
+    // ---- every form a Mega share link comes in ----
+
+    private val fileKey = "Kk3-_xYzQqWwEeRrTtYyUuIiOoPpAsSdDfFgGhHjJkL"
+    private val folderKey = "Kk3-_xYzQqWwEeRrTtYyUu"
+
+    @Test
+    fun readsALegacyFolderLink() {
+        val link = MegaShare.parse("https://mega.nz/#F!AbCdEf12!$fileKey")
+        assertNotNull(link)
+        assertEquals(MegaLink.Kind.FOLDER, link!!.kind)
+        assertEquals("AbCdEf12", link.handle)
+        assertEquals(32, link.key.size)
+    }
+
+    @Test
+    fun readsALegacyFileLink() {
+        val link = MegaShare.parse("https://mega.nz/#!AbCdEf12!$fileKey")
+        assertNotNull(link)
+        assertEquals(MegaLink.Kind.FILE, link!!.kind)
+        assertEquals("AbCdEf12", link.handle)
+    }
+
+    @Test
+    fun readsAFolderLinkWithASubfolderPathAfterTheKey() {
+        val link = MegaShare.parse("https://mega.nz/folder/AbCdEf12#$folderKey/folder/ZzYyXx99")
+        assertNotNull(link)
+        assertEquals(MegaLink.Kind.FOLDER, link!!.kind)
+        assertEquals("AbCdEf12", link.handle)
+        assertEquals(16, link.key.size)
+    }
+
+    @Test
+    fun readsAFolderLinkWithATrailingSlashBeforeTheKey() {
+        val link = MegaShare.parse("https://mega.nz/folder/AbCdEf12/#$folderKey")
+        assertNotNull(link)
+        assertEquals("AbCdEf12", link!!.handle)
+    }
+
+    @Test
+    fun readsAKeyGivenInTheQuery() {
+        val link = MegaShare.parse("https://mega.nz/folder/AbCdEf12?key=$folderKey")
+        assertNotNull(link)
+        assertEquals("AbCdEf12", link!!.handle)
+        assertEquals(16, link.key.size)
+    }
+
+    @Test
+    fun readsALinkWithNoSchemeOrWithMegaIo() {
+        assertEquals("AbCdEf12", MegaShare.parse("mega.nz/folder/AbCdEf12#$folderKey")!!.handle)
+        assertEquals("AbCdEf12", MegaShare.parse("https://mega.io/file/AbCdEf12#$fileKey")!!.handle)
+        assertEquals("AbCdEf12", MegaShare.parse("www.mega.nz/file/AbCdEf12#$fileKey")!!.handle)
+    }
+
+    @Test
+    fun saysWhichPartOfTheLinkIsMissing() {
+        // Something on another site is not a Mega link at all.
+        assertEquals(MegaProblem.NOT_A_LINK, MegaShare.problem("https://example.com/folder/AbCdEf12#$folderKey"))
+        // A handle is eight characters; anything else cannot be one.
+        assertEquals(MegaProblem.NOT_A_LINK, MegaShare.problem("https://mega.nz/folder/abc#$folderKey"))
+        // A link copied without its key.
+        assertEquals(MegaProblem.NO_KEY, MegaShare.problem("https://mega.nz/folder/AbCdEf12"))
+        // A key cut short is not a key Mega can open the share with.
+        assertEquals(MegaProblem.BAD_KEY, MegaShare.problem("https://mega.nz/folder/AbCdEf12#Kk3"))
+        assertNull(MegaShare.problem("https://mega.nz/folder/AbCdEf12#$folderKey"))
+    }
 }

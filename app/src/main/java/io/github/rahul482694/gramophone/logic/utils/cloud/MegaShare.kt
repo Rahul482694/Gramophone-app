@@ -33,6 +33,15 @@ data class MegaLink(
     enum class Kind { FILE, FOLDER }
 }
 
+/** Why a Mega link cannot be used, in terms a person can be shown. */
+enum class MegaProblem { NOT_A_LINK, NO_KEY, BAD_KEY }
+
+/** What reading a Mega link came to: the link, or the part of it that is missing. */
+sealed class MegaRead {
+    data class Ok(val link: MegaLink) : MegaRead()
+    data class Bad(val problem: MegaProblem) : MegaRead()
+}
+
 /**
  * A Mega link, read without signing in.
  *
@@ -50,23 +59,75 @@ object MegaShare {
     private const val BASE = "https://g.api.mega.co.nz"
     private val sequence = AtomicInteger(0)
 
-    /** Reads `https://mega.nz/file/<handle>#<key>` or `https://mega.nz/folder/<handle>#<key>`. */
-    fun parse(link: String): MegaLink? {
-        val text = link.trim()
-        if (text.isEmpty()) return null
-        val kind = when {
-            text.contains("/file/") -> MegaLink.Kind.FILE
-            text.contains("/folder/") -> MegaLink.Kind.FOLDER
-            else -> return null
+    private val HANDLE = Regex("[A-Za-z0-9_-]{8}")
+    private val MODERN = Regex("^/?(file|folder)/([A-Za-z0-9_-]+)")
+    private val LEGACY = Regex("^/?#(F?)!([A-Za-z0-9_-]+)!([A-Za-z0-9_+/=-]+)")
+    private val KEY_IN_QUERY = Regex("[?&]key=([A-Za-z0-9_+/=-]+)")
+
+    /**
+     * A Mega link in any of the forms Mega hands out, read without asking Mega anything.
+     *
+     * Mega has changed the shape of a share link more than once, and a link that is not read here
+     * is a request Mega answers with -2 (its "invalid arguments"), which says nothing to the person
+     * holding the link. So every form is read, and a link that cannot be read says which part is
+     * missing instead of being sent.
+     *
+     * The forms:
+     *  - `mega.nz/file/<handle>#<key>` and `mega.nz/folder/<handle>#<key>`, the current ones;
+     *  - `mega.nz/#!<handle>!<key>` (file) and `mega.nz/#F!<handle>!<key>` (folder), the old ones;
+     *  - any of those with a subfolder path after the key, a trailing slash before the `#`, the
+     *    key given as `?key=<key>`, `www.` or no scheme at all, and `mega.io` or `mega.co.nz`.
+     */
+    fun read(text: String): MegaRead {
+        val raw = text.trim()
+        if (raw.isEmpty()) return MegaRead.Bad(MegaProblem.NOT_A_LINK)
+        val tail = tail(raw) ?: return MegaRead.Bad(MegaProblem.NOT_A_LINK)
+
+        LEGACY.find(tail)?.let { match ->
+            val kind = if (match.groupValues[1] == "F") MegaLink.Kind.FOLDER else MegaLink.Kind.FILE
+            return keyed(kind, match.groupValues[2], match.groupValues[3])
         }
-        val afterMarker = text.substringAfter(if (kind == MegaLink.Kind.FILE) "/file/" else "/folder/")
-        val handle = afterMarker.substringBefore('#').substringBefore('?').substringBefore('/')
-        if (handle.length < 6) return null
-        val keyText = afterMarker.substringAfter('#', "").substringBefore('/').substringBefore('?')
-        if (keyText.length < 16) return null
-        val key = decodeKey(keyText) ?: return null
-        return MegaLink(kind, handle, key)
+        val modern = MODERN.find(tail) ?: return MegaRead.Bad(MegaProblem.NOT_A_LINK)
+        val kind = if (modern.groupValues[1] == "folder") MegaLink.Kind.FOLDER else MegaLink.Kind.FILE
+        val afterHash = if (tail.contains('#')) tail.substringAfter('#') else ""
+        val keyText = if (afterHash.isNotEmpty()) {
+            afterHash.substringBefore('/').substringBefore('?')
+        } else {
+            KEY_IN_QUERY.find(tail)?.groupValues?.get(1).orEmpty()
+        }
+        return keyed(kind, modern.groupValues[2], keyText)
     }
+
+    /** Everything after the site name, so a link reads the same with or without its scheme. */
+    private fun tail(raw: String): String? {
+        for (host in listOf("mega.nz/", "mega.io/", "mega.co.nz/")) {
+            if (raw.contains(host)) return raw.substringAfter(host)
+        }
+        // Something on another site is not a Mega link, whatever its path looks like.
+        if (raw.contains("://") || raw.startsWith("www.")) return null
+        // A link copied without its site: the path on its own is still the same link.
+        return raw.removePrefix("/")
+    }
+
+    private fun keyed(kind: MegaLink.Kind, handleText: String, keyText: String): MegaRead {
+        val handle = handleText.trim()
+        // A Mega handle is always eight characters of base64url. Anything else is not a handle, and
+        // sending it is what earns a -2.
+        if (!HANDLE.matches(handle)) return MegaRead.Bad(MegaProblem.NOT_A_LINK)
+        val keyBody = keyText.trim().substringBefore('?').substringBefore('/')
+        if (keyBody.isEmpty()) return MegaRead.Bad(MegaProblem.NO_KEY)
+        val key = decodeKey(keyBody) ?: return MegaRead.Bad(MegaProblem.BAD_KEY)
+        // A folder key is 16 bytes and a file key 32. A key of another size is a link with a piece
+        // cut off, which is also a -2 if it is sent.
+        if (key.size != 16 && key.size != 32) return MegaRead.Bad(MegaProblem.BAD_KEY)
+        return MegaRead.Ok(MegaLink(kind, handle, key))
+    }
+
+    /** The link, or null when it cannot be read; [problem] says why. */
+    fun parse(link: String): MegaLink? = (read(link) as? MegaRead.Ok)?.link
+
+    /** Why a link cannot be read, or null when it can. */
+    fun problem(link: String): MegaProblem? = (read(link) as? MegaRead.Bad)?.problem
 
     /** base64url, unpadded, which is what a Mega link carries. */
     fun decodeKey(text: String): ByteArray? {
