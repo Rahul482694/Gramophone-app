@@ -155,9 +155,11 @@ jobs:
           500 ms. That is within a tenth of a beat, not exact: on some transitions the two tracks can
           be up to about 40 ms apart when the new one comes in.
 
-          **Fixed in this build:** the duplicates screen took the app down on Android 10 and older -
-          it asked MediaStore for the bitrate column, which only exists from Android 11, and the
-          query throws. The app now asks each Android version only for the columns it has.
+          **Fixed in this build:** on Android 10 and older the duplicates screen could not list
+          anything - it asked MediaStore for the bitrate column, which only exists from Android 11,
+          and that query fails there. The screen now asks each Android version only for the columns
+          it has, lists every duplicate with its size, length and path, and simply leaves the bitrate
+          out where the phone does not have it.
 
           Also in this build: scrobbling to ListenBrainz (Last.fm now needs its paid Pro tier before
           it will issue an API key, so the Last.fm client stays in the code unused), the duplicate
