@@ -1105,6 +1105,32 @@ description from the system's media session, taps a line just below the middle o
 records three things - the lyrics page is still on screen, the track did not change, and the
 position moved to the line - then screenshots the page after the tap.
 
+## The polish pass, and what it found
+
+At 1080x2220 and 480 dpi (his SM-A750F) the screens were read one by one from the tour's own
+screenshots. Fixed:
+
+- Folders: the Cloud drive row was inflated from the song row, so its icon sat in a filled 50dp box
+  with no inset while the folder rows under it used a transparent box with a 10dp inset. It uses the
+  folder row's layout now, so the height, icon box and gaps match the folders.
+- Listening stats: the four period buttons were ellipsised ("Tod...", "We...", "Mo..."). They now use
+  4dp side padding and shrink the text to fit.
+- The screens built by hand (listening stats, Scrobbling, Duplicates, smart playlists) had no bottom
+  inset, so the end of their content ran under the navigation bar. `View.keepClearOfSystemBars` in
+  `ui/fragments/settings/ScreenEdges.kt` gives each of them the bar's height as bottom padding.
+- The Add account row and the Cloud drives settings row named only Pixeldrain and GoFile; they name
+  every drive the screen offers, in the order the dialog lists them.
+
+Read and passing without changes: main settings, Player UI, Behavior, Appearance, Scrobbling,
+Duplicates, Cloud drives, and the Audio screen top and bottom, including the crossfade and beat
+mixing rows (even gaps, sliders starting on the title's left edge, toggles on one right-hand line).
+
+Not seen at his metrics: the cloud drive screens and the two song menus. The cloud tour adds a
+Pixeldrain account and then plays a track before it opens the cloud drive screen, and that playback
+step runs past the instrumentation timeout on the emulator, so the later screenshots never happen.
+The tour's own screenshots are now pulled off the device (they were not before), so the next run that
+gets past playback will have them.
+
 ## Looking at the screens at his metrics
 
 The emulator now boots at 1080x2220 and 480 dpi, which is his SM-A750F, on the fork job and on the
