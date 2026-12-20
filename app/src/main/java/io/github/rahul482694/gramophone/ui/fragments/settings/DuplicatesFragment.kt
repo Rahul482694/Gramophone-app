@@ -60,6 +60,7 @@ class DuplicatesFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_duplicates, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        view.keepClearOfSystemBars()
         val summary = view.findViewById<TextView>(R.id.duplicates_summary)
         val list = view.findViewById<LinearLayout>(R.id.duplicates_list)
         scope.launch {

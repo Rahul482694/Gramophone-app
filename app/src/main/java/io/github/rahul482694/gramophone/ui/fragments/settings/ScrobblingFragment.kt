@@ -65,6 +65,7 @@ class ScrobblingFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_scrobbling, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        view.keepClearOfSystemBars()
         store = ListenBrainzStore(requireContext())
         val status = view.findViewById<TextView>(R.id.scrobble_status)
         val field = view.findViewById<TextInputEditText>(R.id.scrobble_token)

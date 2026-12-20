@@ -60,15 +60,9 @@ class SmartPlaylistsFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_smart_playlists, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        // The app draws edge to edge, and this screen's last button sat under the navigation bar.
-        // The scroll view keeps room for the bar, so the last row can be scrolled clear of it.
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-            val bars = insets.getInsets(
-                androidx.core.view.WindowInsetsCompat.Type.systemBars()
-            )
-            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, bars.bottom + dp(16))
-            insets
-        }
+        // This screen's last button sat under the navigation bar; a plain scroll view has to keep
+        // room for the bar itself.
+        view.keepClearOfSystemBars()
         val summary = view.findViewById<TextView>(R.id.smart_summary)
         val list = view.findViewById<LinearLayout>(R.id.smart_list)
         val history = PlayHistory(requireContext())

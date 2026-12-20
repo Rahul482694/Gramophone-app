@@ -62,6 +62,7 @@ class ListeningStatsFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_listening_stats, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        view.keepClearOfSystemBars()
         history = PlayHistory(requireContext())
         view.findViewById<MaterialButtonToggleGroup>(R.id.stats_period)
             .addOnButtonCheckedListener { _, checkedId, isChecked ->
