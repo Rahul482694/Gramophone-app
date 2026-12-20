@@ -245,6 +245,33 @@ jobs:
             echo "===== crossfade log ====="
             cat out/logcat.txt || true
 
+      - name: Prove the folder picker opens and time a content:// seek
+        if: always()
+        run: |
+          set -e
+          ADB="adb -s emulator-5554"
+          $ADB logcat -c || true
+          # Android's folder picker is what the add-folder row opens. It has to come up on its own.
+          $ADB shell am start -a android.intent.action.OPEN_DOCUMENT_TREE >/dev/null
+          sleep 6
+          $ADB shell dumpsys window | grep -i "mCurrentFocus" | tee picker-focus.txt
+          grep -qi "documentsui" picker-focus.txt
+          echo "PASS the folder picker opened"
+          $ADB shell input keyevent KEYCODE_BACK || true
+          sleep 2
+          # The real player on a content:// track, through the Downloads provider: the same path a
+          # picked folder's track takes, with a transient grant instead of a persisted one.
+          $ADB push real-music/proof.mp3 /sdcard/Download/proof.mp3
+          $ADB shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
+            -d file:///sdcard/Download/proof.mp3 >/dev/null || true
+          DOC="content://com.android.providers.downloads.documents/document/raw%3A%2Fstorage%2Femulated%2F0%2FDownload%2Fproof.mp3"
+          $ADB shell am start -n io.github.rahul482694.gramophone/.debug.SafProbeActivity \
+            -d "$DOC" --grant-read-uri-permission
+          sleep 45
+          $ADB logcat -d -s SafProbe:I | tee saf-probe.txt
+          grep -q "saf probe: seek to" saf-probe.txt
+          echo "PASS the content:// track seeked and carried on"
+
       - name: Cut short clips out of the recording
         if: always()
         run: |

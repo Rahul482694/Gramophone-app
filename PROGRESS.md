@@ -1105,6 +1105,16 @@ description from the system's media session, taps a line just below the middle o
 records three things - the lyrics page is still on screen, the track did not change, and the
 position moved to the line - then screenshots the page after the tap.
 
+## Measuring the content:// path
+
+A picked folder plays through Android's document provider, and how a seek behaves there cannot be
+assumed, so the emulator tour measures it: `SafProbeActivity` (debug builds only) is started with a
+content:// URI and a transient read grant, sets it on the real player through the real session, and
+logs how long the track takes to become ready and how long a seek to 20 s takes before playback
+carries on. The same step opens Android's folder picker and fails the run if the picker activity does
+not come up, because a picker that will not open is a build he cannot use. The number is the local
+Downloads provider's, not Drive's, and is reported as such.
+
 ## A picked Drive folder, next to the signed-in account
 
 Google sign-in stays exactly as it is. The Drive provider has a second way in, "Google Drive folder":
