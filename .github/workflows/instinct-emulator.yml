@@ -261,10 +261,11 @@ jobs:
           sleep 2
           # The real player on a content:// track, through the Downloads provider: the same path a
           # picked folder's track takes, with a transient grant instead of a persisted one.
-          $ADB push real-music/proof.mp3 /sdcard/Download/proof.mp3
+          # The run's own recording, the minute-long clip, in a folder the Downloads provider owns.
+          $ADB push real-music/Tenderly.mp3 /sdcard/Download/Tenderly.mp3
           $ADB shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
-            -d file:///sdcard/Download/proof.mp3 >/dev/null || true
-          DOC="content://com.android.providers.downloads.documents/document/raw%3A%2Fstorage%2Femulated%2F0%2FDownload%2Fproof.mp3"
+            -d file:///sdcard/Download/Tenderly.mp3 >/dev/null || true
+          DOC="content://com.android.providers.downloads.documents/document/raw%3A%2Fstorage%2Femulated%2F0%2FDownload%2FTenderly.mp3"
           $ADB shell am start -n io.github.rahul482694.gramophone/.debug.SafProbeActivity \
             -d "$DOC" --grant-read-uri-permission
           sleep 45
