@@ -1441,3 +1441,11 @@ appear and the run then died on a stale row at the playback tap. `openRowMenu` a
 `InstinctUiTourTest` now open the menu from the row's own button and look an object up again if the
 list redrew under the tap, and the "row is gone" check matches the row's whole title rather than the
 prefix every run's upload shares. Next: a cloud phase run on the new tip.
+
+The second cloud run (run 51232852977) proved the delete end to end on the file it uploaded: the
+row was found, the menu offered Delete, the dialog named the file and the drive, and the row was
+gone after the drive confirmed - the account's file count went from 80 to 79 in the same run. Its
+two playback checks failed with 403 from Pixeldrain, and the reason was the order: the tour deleted
+the fresh upload before it played anything, so the player only had the older uploads left, and
+Pixeldrain refuses a file after a handful of downloads. The delete block now runs last on the drive,
+after both playback checks, and says why in its own comment.

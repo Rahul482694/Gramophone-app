@@ -1037,64 +1037,6 @@ class InstinctUiTourTest {
                     instr.waitForIdleSync()
                     Thread.sleep(500)
                 }
-                // Deleting from the drive, on a file this run created: the dialog is taken before
-                // anything is deleted, so the proof shows what he would be agreeing to.
-                // The runs' own uploads are all named "Gramophone test - ...", and every one of
-                // them is a file a run created, never his own music.
-                val deleteName = "Gramophone test"
-                if (true) {
-                    launchApp()
-                    record("opened the Songs tab for the delete", tapText("Songs", 15_000))
-                    var row = device.findObject(By.textContains(deleteName))
-                    var scrollsForDelete = 0
-                    while (row == null && scrollsForDelete < 25) {
-                        device.swipe(540, 1700, 540, 400, 40)
-                        Thread.sleep(400)
-                        scrollsForDelete++
-                        row = device.findObject(By.textContains(deleteName))
-                    }
-                    record(
-                        "the track to delete is in the list",
-                        row != null,
-                        row?.text ?: "no row named $deleteName"
-                    )
-                    // Every run's own upload is named "Gramophone test - ...", so the row that has
-                    // to disappear is this one by its whole title, not by the shared prefix.
-                    val deleteTitle = row?.text?.toString().orEmpty()
-                    if (row != null) {
-                        openRowMenu(row)
-                        val deleteEntry = device.wait(Until.findObject(By.text("Delete")), 8_000)
-                        record("the menu offers Delete on a drive track", deleteEntry != null)
-                        if (deleteEntry != null) {
-                            tapFresh(By.text("Delete"))
-                            Thread.sleep(1_200)
-                            shot("cloud-delete-dialog")
-                            val question = device.findObjects(By.clazz("android.widget.TextView"))
-                                .mapNotNull { it.text?.toString() }
-                                .firstOrNull { it.contains("will be deleted from") }
-                            record(
-                                "the dialog names the file and the drive",
-                                question != null && question.contains(deleteName),
-                                question ?: "no question on screen"
-                            )
-                            val confirm = device.findObjects(By.text("Delete"))
-                                .lastOrNull { it.isEnabled }
-                            record("the dialog can be confirmed", confirm != null)
-                            if (confirm != null) {
-                                tapFresh(By.text("Delete"))
-                                Thread.sleep(6_000)
-                                shot("cloud-delete-result")
-                                val gone = deleteTitle.isNotEmpty() &&
-                                        device.findObject(By.textContains(deleteTitle)) == null
-                                record(
-                                    "the row is gone after the drive confirms",
-                                    gone,
-                                    if (gone) deleteTitle else "still listed: $deleteTitle"
-                                )
-                            }
-                        }
-                    }
-                }
                 mark("cloud-library")
                 device.pressBack()
                 instr.waitForIdleSync()
@@ -1178,6 +1120,7 @@ class InstinctUiTourTest {
                     shot("cloud-playing")
                 }
 
+
                 // ------------------------------------------------ the Cloud drive screen in Folders
                 // What he asked for on 19 December: a Cloud drive entry in Folders that opens
                 // every drive's folders in one list, each row saying which drive it came from, and
@@ -1236,6 +1179,68 @@ class InstinctUiTourTest {
                                     if (played) "" else " (the session dump did not say playing)"
                         )
                         shot("cloud-drive-playing")
+                    }
+                }
+
+                // Deleting from the drive, on a file this run created: the dialog is taken before
+                // anything is deleted, so the proof shows what he would be agreeing to.
+                // The runs' own uploads are all named "Gramophone test - ...", and every one of
+                // them is a file a run created, never his own music.
+                // This runs last on the drive, after both playback checks: Pixeldrain refuses a file
+                // after a handful of downloads, so the file this run uploaded is the only one that
+                // plays, and deleting it first left the player answering 403 on every older upload.
+                val deleteName = "Gramophone test"
+                if (true) {
+                    launchApp()
+                    record("opened the Songs tab for the delete", tapText("Songs", 15_000))
+                    var row = device.findObject(By.textContains(deleteName))
+                    var scrollsForDelete = 0
+                    while (row == null && scrollsForDelete < 25) {
+                        device.swipe(540, 1700, 540, 400, 40)
+                        Thread.sleep(400)
+                        scrollsForDelete++
+                        row = device.findObject(By.textContains(deleteName))
+                    }
+                    record(
+                        "the track to delete is in the list",
+                        row != null,
+                        row?.text ?: "no row named $deleteName"
+                    )
+                    // Every run's own upload is named "Gramophone test - ...", so the row that has
+                    // to disappear is this one by its whole title, not by the shared prefix.
+                    val deleteTitle = row?.text?.toString().orEmpty()
+                    if (row != null) {
+                        openRowMenu(row)
+                        val deleteEntry = device.wait(Until.findObject(By.text("Delete")), 8_000)
+                        record("the menu offers Delete on a drive track", deleteEntry != null)
+                        if (deleteEntry != null) {
+                            tapFresh(By.text("Delete"))
+                            Thread.sleep(1_200)
+                            shot("cloud-delete-dialog")
+                            val question = device.findObjects(By.clazz("android.widget.TextView"))
+                                .mapNotNull { it.text?.toString() }
+                                .firstOrNull { it.contains("will be deleted from") }
+                            record(
+                                "the dialog names the file and the drive",
+                                question != null && question.contains(deleteName),
+                                question ?: "no question on screen"
+                            )
+                            val confirm = device.findObjects(By.text("Delete"))
+                                .lastOrNull { it.isEnabled }
+                            record("the dialog can be confirmed", confirm != null)
+                            if (confirm != null) {
+                                tapFresh(By.text("Delete"))
+                                Thread.sleep(6_000)
+                                shot("cloud-delete-result")
+                                val gone = deleteTitle.isNotEmpty() &&
+                                        device.findObject(By.textContains(deleteTitle)) == null
+                                record(
+                                    "the row is gone after the drive confirms",
+                                    gone,
+                                    if (gone) deleteTitle else "still listed: $deleteTitle"
+                                )
+                            }
+                        }
                     }
                 }
             }

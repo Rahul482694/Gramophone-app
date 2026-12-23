@@ -172,11 +172,19 @@ jobs:
           the old `#F!` links - and a link that cannot be read now says which part is missing
           instead of failing at Mega.
 
+          **New in this build: delete a cloud file from the app.** The row menu on a track that
+          lives on a drive now offers Delete. It asks first, in a dialog that names the file and the
+          drive it is about to be deleted from, and says that nothing on this phone is touched and
+          that it cannot be undone; nothing is sent until Delete in that dialog is tapped. One file
+          at a time - there is no bulk delete and no "delete all" anywhere. It works on Pixeldrain
+          and on Google Drive. If the drive refuses - a key without write access, an expired token,
+          a file that is already gone - the app says so in plain words and leaves the row where it
+          is, instead of failing silently or pretending it worked.
+
           **Fixed in this build:** deleting, renaming or re-tagging a song that lives on a cloud
           drive used to go into the local file path and fail - a song on a drive has no file on the
           phone. Those actions are now hidden for a song on a drive, and a delete that reaches the
-          file path anyway says the song is on the drive instead of failing. Nothing is deleted on
-          the drive itself; that is not in this build.
+          file path anyway says the song is on the drive instead of failing.
 
           **Fixed in this build:** on Android 10 and older the duplicates screen could not list
           anything - it asked MediaStore for the bitrate column, which only exists from Android 11,
