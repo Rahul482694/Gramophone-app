@@ -994,8 +994,10 @@ class InstinctUiTourTest {
                 }
                 // Deleting from the drive, on a file this run created: the dialog is taken before
                 // anything is deleted, so the proof shows what he would be agreeing to.
-                val deleteName = InstrumentationRegistry.getArguments().getString("cloudDeleteName").orEmpty()
-                if (deleteName.isNotEmpty()) {
+                // The runs' own uploads are all named "Gramophone test - ...", and every one of
+                // them is a file a run created, never his own music.
+                val deleteName = "Gramophone test"
+                if (true) {
                     launchApp()
                     record("opened the Songs tab for the delete", tapText("Songs", 15_000))
                     var row = device.findObject(By.textContains(deleteName))
@@ -1006,7 +1008,11 @@ class InstinctUiTourTest {
                         scrollsForDelete++
                         row = device.findObject(By.textContains(deleteName))
                     }
-                    record("the track to delete is in the list", row != null, deleteName)
+                    record(
+                        "the track to delete is in the list",
+                        row != null,
+                        row?.text ?: "no row named $deleteName"
+                    )
                     if (row != null) {
                         row.longClick()
                         Thread.sleep(800)
