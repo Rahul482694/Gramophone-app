@@ -992,6 +992,53 @@ class InstinctUiTourTest {
                     instr.waitForIdleSync()
                     Thread.sleep(500)
                 }
+                // Deleting from the drive, on a file this run created: the dialog is taken before
+                // anything is deleted, so the proof shows what he would be agreeing to.
+                val deleteName = InstrumentationRegistry.getArguments().getString("cloudDeleteName").orEmpty()
+                if (deleteName.isNotEmpty()) {
+                    launchApp()
+                    record("opened the Songs tab for the delete", tapText("Songs", 15_000))
+                    var row = device.findObject(By.textContains(deleteName))
+                    var scrollsForDelete = 0
+                    while (row == null && scrollsForDelete < 25) {
+                        device.swipe(540, 1700, 540, 400, 40)
+                        Thread.sleep(400)
+                        scrollsForDelete++
+                        row = device.findObject(By.textContains(deleteName))
+                    }
+                    record("the track to delete is in the list", row != null, deleteName)
+                    if (row != null) {
+                        row.longClick()
+                        Thread.sleep(800)
+                        val deleteEntry = device.wait(Until.findObject(By.text("Delete")), 8_000)
+                        record("the menu offers Delete on a drive track", deleteEntry != null)
+                        if (deleteEntry != null) {
+                            deleteEntry.click()
+                            instr.waitForIdleSync()
+                            Thread.sleep(1_200)
+                            shot("cloud-delete-dialog")
+                            val question = device.findObjects(By.clazz("android.widget.TextView"))
+                                .mapNotNull { it.text?.toString() }
+                                .firstOrNull { it.contains("will be deleted from") }
+                            record(
+                                "the dialog names the file and the drive",
+                                question != null && question.contains(deleteName),
+                                question ?: "no question on screen"
+                            )
+                            val confirm = device.findObjects(By.text("Delete"))
+                                .lastOrNull { it.isEnabled }
+                            record("the dialog can be confirmed", confirm != null)
+                            if (confirm != null) {
+                                confirm.click()
+                                instr.waitForIdleSync()
+                                Thread.sleep(6_000)
+                                shot("cloud-delete-result")
+                                val gone = device.findObject(By.textContains(deleteName)) == null
+                                record("the row is gone after the drive confirms", gone)
+                            }
+                        }
+                    }
+                }
                 mark("cloud-library")
                 device.pressBack()
                 instr.waitForIdleSync()

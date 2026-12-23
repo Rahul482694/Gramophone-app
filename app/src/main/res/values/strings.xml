@@ -403,6 +403,14 @@
     <!-- Accessibility tooltip for lyrics button in full player -->
     <string name="dialog_lyrics">Lyrics</string>
     <!-- Error message when deleting song upon user request failed unexpectedly -->
+    <string name="cloud_delete_title">Delete from %1$s?</string>
+    <string name="cloud_delete_question">"%1$s" will be deleted from %2$s. Nothing on this phone is touched, and it cannot be undone.</string>
+    <string name="cloud_delete_done">Deleted from %1$s</string>
+    <string name="cloud_delete_failed">Not deleted</string>
+    <string name="cloud_delete_refused">%1$s did not delete it: %2$s</string>
+    <string name="cloud_delete_unsupported">This drive cannot delete from the app yet</string>
+    <string name="cloud_delete_no_account">That drive account is not set up any more</string>
+    <string name="cloud_delete_no_file">That song does not say which file on the drive it is</string>
     <string name="cloud_file_not_on_phone">This song is on your cloud drive, not on this phone, so it cannot be deleted, renamed or re-tagged here.</string>
     <string name="cloud_files_skipped">Skipped %d songs that are on your cloud drive</string>
     <string name="delete_failed">Deleting song failed: %s</string>

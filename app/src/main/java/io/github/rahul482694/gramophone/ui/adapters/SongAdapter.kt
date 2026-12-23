@@ -18,6 +18,7 @@
 package io.github.rahul482694.gramophone.ui.adapters
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import android.view.View
@@ -37,6 +38,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import io.github.rahul482694.gramophone.logic.utils.cloud.CloudDelete
+import io.github.rahul482694.gramophone.logic.utils.cloud.CloudAccounts
+import io.github.rahul482694.gramophone.logic.utils.cloud.CloudProvider
+import io.github.rahul482694.gramophone.logic.GramophoneApplication
 import io.github.rahul482694.gramophone.R
 import io.github.rahul482694.gramophone.logic.getBooleanStrict
 import io.github.rahul482694.gramophone.logic.getFile
@@ -246,7 +251,9 @@ class SongAdapter(
         val onDrive = item.isCloudItem()
         popupMenu.menu.findItem(R.id.exclude)?.isVisible = !onDrive
         popupMenu.menu.findItem(R.id.fix_tags)?.isVisible = !onDrive
-        popupMenu.menu.findItem(R.id.delete)?.isVisible = !onDrive
+        // Delete stays: on a drive it deletes the file on the drive, after asking, and never touches
+        // the phone.
+        popupMenu.menu.findItem(R.id.delete)?.isVisible = true
 
         popupMenu.setOnMenuItemClickListener { it1 ->
             when (it1.itemId) {
@@ -292,13 +299,9 @@ class SongAdapter(
 
                 R.id.delete -> {
                     if (item.isCloudItem()) {
-                        // Belt and braces: the entry is hidden for these songs, but a delete must
-                        // never be sent to the local file path for something that is on a drive.
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.cloud_file_not_on_phone),
-                            Toast.LENGTH_LONG
-                        ).show()
+                        // A song on a drive is deleted on the drive, after a dialog that names it.
+                        // Nothing on the phone is touched, and the local delete path is not used.
+                        deleteFromDrive(context, item)
                         return@setOnMenuItemClickListener true
                     }
                     CoroutineScope(Dispatchers.Default).launch {
@@ -326,6 +329,68 @@ class SongAdapter(
                     }
                     true
                 }
+
+
+    /**
+     * Asks first, naming the file and the drive, then deletes on the drive and says what happened.
+     *
+     * There is no way to reach this without the dialog: the menu entry only opens the question, and
+     * the delete itself is the positive button of that question.
+     */
+    private fun deleteFromDrive(context: Context, item: MediaItem) {
+        val target = CloudDelete.targetOf(item.mediaId)
+        if (target == null) {
+            Toast.makeText(context, R.string.cloud_delete_no_file, Toast.LENGTH_LONG).show()
+            return
+        }
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val account = CloudAccounts(prefs).all().firstOrNull { it.id == target.accountId }
+        if (account == null) {
+            Toast.makeText(context, R.string.cloud_delete_no_account, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (account.provider != CloudProvider.PIXELDRAIN &&
+            account.provider != CloudProvider.GOOGLE_DRIVE
+        ) {
+            Toast.makeText(context, R.string.cloud_delete_unsupported, Toast.LENGTH_LONG).show()
+            return
+        }
+        val title = item.mediaMetadata.title?.toString().orEmpty()
+        MaterialAlertDialogBuilder(context)
+            .setTitle(context.getString(R.string.cloud_delete_title, account.label))
+            .setMessage(context.getString(R.string.cloud_delete_question, title, account.label))
+            .setPositiveButton(R.string.delete) { _, _ ->
+                CoroutineScope(Dispatchers.IO).launch {
+                    val result = CloudDelete.delete(context, account, target.fileId)
+                    withContext(Dispatchers.Main) {
+                        when (result) {
+                            is CloudDelete.Result.Deleted -> {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.cloud_delete_done, account.label),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                (context.applicationContext as? GramophoneApplication)
+                                    ?.refreshCloudSongs()
+                            }
+                            is CloudDelete.Result.Refused -> MaterialAlertDialogBuilder(context)
+                                .setTitle(R.string.cloud_delete_failed)
+                                .setMessage(
+                                    context.getString(
+                                        R.string.cloud_delete_refused,
+                                        account.label,
+                                        result.reason
+                                    )
+                                )
+                                .setPositiveButton(android.R.string.ok, null)
+                                .show()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
 
                 R.id.fix_tags -> {
                     val path = item.getFile()?.absolutePath
