@@ -1407,3 +1407,37 @@ player switches from the ending track to the incoming one without a gap in that 
 Also fixed here: a phase that a run does not cover (the cloud line when `PHASE` is not `full` or
 `cloud`) used to fail the whole tour step with exit 1, which is what made the last two emulator runs
 red while every assertion in them passed.
+
+## Deleting a cloud file from the app
+
+His answer on 23 December: Gramophone should let him delete a cloud file from the app, and it must
+give him the click before anything goes. What that means in the build:
+
+- The row menu on a track that lives on a drive keeps one action that touches the file: **Delete**.
+  Tags, exclude and the rest stay hidden for a drive row, because there is no file on this phone to
+  work on. There is no bulk delete and no "delete all" anywhere.
+- The menu entry only opens a question. `cloud_delete_title` names the drive ("Delete from
+  Pixeldrain?") and `cloud_delete_question` names the file and the drive and says the file goes from
+  the drive only and that nothing on this phone is touched. Cancel is the negative button; nothing
+  is sent before the positive one is tapped.
+- The delete itself is `CloudDelete.delete` in `logic/utils/cloud/CloudDelete.kt`: `DELETE
+  /api/file/<id>` on Pixeldrain with the account's key, `DELETE /drive/v3/files/<id>` on Google
+  Drive with the account's token, renewed once through `DriveSession.refresh` if it answers 401.
+- A refusal is said plainly, in the dialog that follows: `cloud_delete_refused` names the drive and
+  the reason (401 not accepted, 403 read-only, 404 already gone, or whatever the provider said).
+  Nothing pretends to have worked, and the row stays where it is.
+- The media id keeps the file id whole (`cloud:<account>:<file>`, colons and all), so a Drive
+  document id survives the round trip; `CloudDeleteTest` covers the parsing.
+
+The tour proves it on the file the run itself uploaded - a fresh copy of a real recording, named
+`Gramophone test - ...`, deleted from the drive at the end of the run either way. It shoots the
+question before the confirm, so the proof shows what he would be agreeing to, then checks the row is
+gone.
+
+**Resume point**: the first cloud run on `bbdd9526` (run 51228026678) reached the delete block and
+found the row, but the menu never opened: in the list layout the menu is the row's three dots, and a
+long press only opens it in the grid layouts, so the block waited for a Delete entry that could not
+appear and the run then died on a stale row at the playback tap. `openRowMenu` and `tapFresh` in
+`InstinctUiTourTest` now open the menu from the row's own button and look an object up again if the
+list redrew under the tap, and the "row is gone" check matches the row's whole title rather than the
+prefix every run's upload shares. Next: a cloud phase run on the new tip.

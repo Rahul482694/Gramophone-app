@@ -29,6 +29,7 @@ import android.view.KeyEvent
 import androidx.preference.PreferenceManager
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -194,6 +195,50 @@ class InstinctUiTourTest {
             Thread.sleep(400)
             true
         } else false
+    }
+
+    /**
+     * Taps the first object matching [selector], looking again when the list or the dialog redrew
+     * between the find and the tap. A row re-bound under the finger comes back as a stale object,
+     * and that exception used to take a whole run down at the tap.
+     */
+    private fun tapFresh(selector: BySelector, timeoutMs: Long = 8_000): Boolean {
+        repeat(3) {
+            val target = device.wait(Until.findObject(selector), timeoutMs) ?: return false
+            try {
+                target.click()
+                instr.waitForIdleSync()
+                Thread.sleep(400)
+                return true
+            } catch (stale: androidx.test.uiautomator.StaleObjectException) {
+                Thread.sleep(400)
+            }
+        }
+        return false
+    }
+
+    /**
+     * Opens a row's menu. The list layout has no long-press menu - only the grid does - so the menu
+     * is the three dots at the end of the row, and the one nearest the row's own line belongs to it.
+     */
+    private fun openRowMenu(row: UiObject2): Boolean {
+        repeat(3) {
+            try {
+                val line = row.visibleBounds.centerY()
+                val target = device.findObjects(By.res(ctx.packageName, "more"))
+                    .minByOrNull { kotlin.math.abs(it.visibleBounds.centerY() - line) }
+                if (target != null) {
+                    target.click()
+                    instr.waitForIdleSync()
+                    Thread.sleep(700)
+                    return true
+                }
+            } catch (stale: androidx.test.uiautomator.StaleObjectException) {
+                // The list redrew under the tap; the caller looks the row up again.
+            }
+            Thread.sleep(400)
+        }
+        return false
     }
 
     /**
@@ -1013,14 +1058,15 @@ class InstinctUiTourTest {
                         row != null,
                         row?.text ?: "no row named $deleteName"
                     )
+                    // Every run's own upload is named "Gramophone test - ...", so the row that has
+                    // to disappear is this one by its whole title, not by the shared prefix.
+                    val deleteTitle = row?.text?.toString().orEmpty()
                     if (row != null) {
-                        row.longClick()
-                        Thread.sleep(800)
+                        openRowMenu(row)
                         val deleteEntry = device.wait(Until.findObject(By.text("Delete")), 8_000)
                         record("the menu offers Delete on a drive track", deleteEntry != null)
                         if (deleteEntry != null) {
-                            deleteEntry.click()
-                            instr.waitForIdleSync()
+                            tapFresh(By.text("Delete"))
                             Thread.sleep(1_200)
                             shot("cloud-delete-dialog")
                             val question = device.findObjects(By.clazz("android.widget.TextView"))
@@ -1035,12 +1081,16 @@ class InstinctUiTourTest {
                                 .lastOrNull { it.isEnabled }
                             record("the dialog can be confirmed", confirm != null)
                             if (confirm != null) {
-                                confirm.click()
-                                instr.waitForIdleSync()
+                                tapFresh(By.text("Delete"))
                                 Thread.sleep(6_000)
                                 shot("cloud-delete-result")
-                                val gone = device.findObject(By.textContains(deleteName)) == null
-                                record("the row is gone after the drive confirms", gone)
+                                val gone = deleteTitle.isNotEmpty() &&
+                                        device.findObject(By.textContains(deleteTitle)) == null
+                                record(
+                                    "the row is gone after the drive confirms",
+                                    gone,
+                                    if (gone) deleteTitle else "still listed: $deleteTitle"
+                                )
                             }
                         }
                     }
@@ -1080,8 +1130,7 @@ class InstinctUiTourTest {
                 if (driveRow != null) {
                     // The menu on a song that lives on a drive, next to the one on a local song the
                     // filter phase takes: the two have to look like the same menu.
-                    driveRow.longClick()
-                    Thread.sleep(800)
+                    openRowMenu(driveRow)
                     shot("cloud-song-menu")
                     device.pressBack()
                     Thread.sleep(300)
@@ -1092,8 +1141,9 @@ class InstinctUiTourTest {
                     // WAV: the point is that the audio came from the drive and reached the player.
                     val capture = File(ctx.cacheDir, "cloud-playback.wav")
                     AudioCapture.start(capture, 44100)
-                    driveRow.click()
-                    instr.waitForIdleSync()
+                    // The row was found before its menu was opened and closed, so it is looked up
+                    // again rather than tapped as the object it was then.
+                    tapFresh(By.textContains("Pixeldrain"))
                     result.appendText("cloud phase: tapping the drive's row\n")
                     // A free Pixeldrain account rate-limits a file that has been downloaded
                     // repeatedly and then refuses it outright, so try the next row too: that is
@@ -1101,8 +1151,12 @@ class InstinctUiTourTest {
                     if (!waitForAudio(8_000)) {
                         val rows = device.findObjects(By.textContains("Pixeldrain"))
                         for (index in 1 until minOf(rows.size, 3)) {
-                            rows[index].click()
-                            instr.waitForIdleSync()
+                            try {
+                                rows[index].click()
+                                instr.waitForIdleSync()
+                            } catch (stale: androidx.test.uiautomator.StaleObjectException) {
+                                // A row that went away under the tap is not worth a failed run.
+                            }
                             if (waitForAudio(8_000)) break
                         }
                     }
