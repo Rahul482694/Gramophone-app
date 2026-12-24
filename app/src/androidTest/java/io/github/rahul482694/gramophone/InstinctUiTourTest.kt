@@ -364,6 +364,20 @@ class InstinctUiTourTest {
     }
 
     /** The path of an existing test tone, or null. Keeps two test runs from adding duplicates. */
+    /** The artist tag MediaStore holds for a tone, or null when it has none. */
+    private fun toneArtist(name: String): String? =
+        ctx.contentResolver.query(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.DATA),
+            null, null, null
+        )?.use {
+            while (it.moveToNext()) {
+                val path = it.getString(1) ?: continue
+                if (path.contains(name)) return it.getString(0)
+            }
+            null
+        }
+
     private fun existingTone(name: String): String? {
         ctx.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -379,6 +393,20 @@ class InstinctUiTourTest {
     }
 
     private fun prepareLibrary(): String {
+        // A tone left over from a run before tones carried an artist has none, and the recap then has
+        // no artist to name; it is replaced so the card shows a real one.
+        val stale = existingTone("Instinct Tone A")
+        if (stale != null && toneArtist("Instinct Tone A").isNullOrBlank()) {
+            File(stale).delete()
+            runCatching {
+                ctx.contentResolver.delete(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    "${MediaStore.Audio.Media.TITLE} = ?",
+                    arrayOf("Instinct Tone A")
+                )
+            }
+            android.media.MediaScannerConnection.scanFile(ctx, arrayOf(stale), null, null)
+        }
         val pathA = existingTone("Instinct Tone A") ?: writeTone("Instinct Tone A", 220.0, 12, 120)
         existingTone("Instinct Tone B") ?: writeTone("Instinct Tone B", 330.0, 12, 128)
         Thread.sleep(2_000)
@@ -758,7 +786,7 @@ class InstinctUiTourTest {
         Thread.sleep(3_000)
         val recapImage = shell("ls -t /sdcard/Pictures/Gramophone 2>/dev/null | head -1").trim()
         val recapSize = if (recapImage.isEmpty()) "" else
-            shell("stat -c %s '/sdcard/Pictures/Gramophone/$recapImage' 2>/dev/null").trim()
+            shell("wc -c < '/sdcard/Pictures/Gramophone/$recapImage' 2>/dev/null").trim()
         record(
             "the recap image is on the phone",
             recapImage.endsWith(".png") && (recapSize.toLongOrNull() ?: 0L) > 10_000L,

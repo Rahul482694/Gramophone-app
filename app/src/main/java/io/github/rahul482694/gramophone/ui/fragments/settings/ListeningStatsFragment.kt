@@ -161,8 +161,13 @@ class ListeningStatsFragment : Fragment() {
                 getString(R.string.stats_recap_heading, periodLabel())
             view.findViewById<TextView>(R.id.stats_recap_artist).text = namedCount(topArtists.firstOrNull())
             view.findViewById<TextView>(R.id.stats_recap_track).text = namedCount(topTracks.firstOrNull())
-            view.findViewById<TextView>(R.id.stats_recap_artists).text =
-                resources.getQuantityString(R.plurals.stats_recap_artists, artistCount, artistCount)
+            val variety = view.findViewById<TextView>(R.id.stats_recap_artists)
+            variety.text = resources.getQuantityString(
+                R.plurals.stats_recap_artists, artistCount, artistCount
+            )
+            // "0 different artists" under a track that simply has no artist tag says nothing
+            // useful, so the line stays out until there is a name to count.
+            variety.visibility = if (artistCount > 0) View.VISIBLE else View.GONE
             fill(artists, topArtists)
             fill(tracks, topTracks)
             empty.visibility = if (listened <= 0 && topArtists.isEmpty()) View.VISIBLE else View.GONE
@@ -198,8 +203,13 @@ class ListeningStatsFragment : Fragment() {
             Toast.makeText(requireContext(), R.string.stats_recap_save_failed, Toast.LENGTH_LONG).show()
             return
         }
+        // The button is part of the card on screen but not part of what he wants to keep, so it is
+        // taken out for the drawing and put back straight after.
+        val saveButton = card.findViewById<View>(R.id.stats_recap_save)
+        saveButton.visibility = View.GONE
         val bitmap = Bitmap.createBitmap(card.width, card.height, Bitmap.Config.ARGB_8888)
         card.draw(Canvas(bitmap))
+        saveButton.visibility = View.VISIBLE
         val name = "gramophone-recap-" +
                 SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".png"
         val ok = try {
