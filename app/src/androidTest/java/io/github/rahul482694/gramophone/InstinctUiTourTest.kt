@@ -378,6 +378,21 @@ class InstinctUiTourTest {
         return null
     }
 
+    /**
+     * Makes the real recordings CI pushes into Music/InstinctTest visible to the library: an adb push
+     * does not trigger a media scan, so the stats walk could not find them early in a run.
+     */
+    private fun scanRealMusic() {
+        val dir = File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC),
+            "InstinctTest"
+        )
+        val files = dir.listFiles { f -> f.isFile }?.map { it.absolutePath } ?: emptyList()
+        if (files.isNotEmpty()) {
+            android.media.MediaScannerConnection.scanFile(ctx, files.toTypedArray(), null, null)
+        }
+    }
+
     private fun prepareLibrary(): String {
         val pathA = existingTone("Instinct Tone A") ?: writeTone("Instinct Tone A", 220.0, 12, 120)
         existingTone("Instinct Tone B") ?: writeTone("Instinct Tone B", 330.0, 12, 128)
@@ -669,14 +684,17 @@ class InstinctUiTourTest {
         // the row is waited for across a few attempts instead of once: a run that gave up here said
         // "no song to count a play with" while the very next screenshot showed the row on screen.
         // A real recording, not a tone: a WAV has nowhere to keep an artist tag, and the recap's
-        // top-artist line would then have nothing true to say.
-        var song = device.wait(Until.findObject(By.textContains("Tenderly")), 10_000)
+        // top-artist line would then have nothing true to say. The file is pushed by CI rather than
+        // written by the test, so it is scanned in before the list is searched.
+        scanRealMusic()
+        var song = device.wait(Until.findObject(By.textContains("Tenderly")), 15_000)
         var tries = 0
-        while (song == null && tries < 3) {
+        while (song == null && tries < 4) {
             tries++
+            scanRealMusic()
             tapText("Songs", 5_000)
-            Thread.sleep(2_000)
-            song = device.wait(Until.findObject(By.textContains("Tenderly")), 10_000)
+            Thread.sleep(3_000)
+            song = device.wait(Until.findObject(By.textContains("Tenderly")), 15_000)
         }
         if (song == null) {
             shot("stats-no-song")
