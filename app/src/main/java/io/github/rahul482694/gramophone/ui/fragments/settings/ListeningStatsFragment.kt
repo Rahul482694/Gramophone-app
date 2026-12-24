@@ -152,7 +152,8 @@ class ListeningStatsFragment : Fragment() {
             val topArtists = withContext(Dispatchers.IO) { history.topArtists(from, to) }
             val topTracks = withContext(Dispatchers.IO) { history.topTracks(from, to) }
             val count = withContext(Dispatchers.IO) { history.playCount(from, to) }
-            val artists = withContext(Dispatchers.IO) { history.distinctArtists(from, to) }
+            // Not "artists": that name is already the top-artists list's container below.
+            val artistCount = withContext(Dispatchers.IO) { history.distinctArtists(from, to) }
             if (!isAdded) return@launch
             hours.text = formatDuration(listened)
             plays.text = resources.getQuantityString(R.plurals.stats_plays, count, count)
@@ -161,7 +162,7 @@ class ListeningStatsFragment : Fragment() {
             view.findViewById<TextView>(R.id.stats_recap_artist).text = namedCount(topArtists.firstOrNull())
             view.findViewById<TextView>(R.id.stats_recap_track).text = namedCount(topTracks.firstOrNull())
             view.findViewById<TextView>(R.id.stats_recap_artists).text =
-                resources.getQuantityString(R.plurals.stats_recap_artists, artists, artists)
+                resources.getQuantityString(R.plurals.stats_recap_artists, artistCount, artistCount)
             fill(artists, topArtists)
             fill(tracks, topTracks)
             empty.visibility = if (listened <= 0 && topArtists.isEmpty()) View.VISIBLE else View.GONE
