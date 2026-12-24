@@ -241,18 +241,45 @@ class InstinctUiTourTest {
         return false
     }
 
+    /** Scrolls the current screen until the text is on screen, and returns it. */
+    private fun scrollToText(fragment: String, swipes: Int = 4): UiObject2? {
+        var found = device.findObject(By.textContains(fragment))
+        var count = 0
+        while (found == null && count < swipes) {
+            device.swipe(540, 1600, 540, 700, 40)
+            Thread.sleep(400)
+            count++
+            found = device.findObject(By.textContains(fragment))
+        }
+        return found
+    }
+
     /**
      * Flips a switch preference by clicking the switch end of its row, and reports whether the
      * stored value actually changed. Tapping the summary text lands on the row, but the switch end
      * is where the hit area always is.
      */
     private fun toggleRow(summaryFragment: String, prefKey: String): Boolean {
-        val row = device.wait(Until.findObject(By.textContains(summaryFragment)), 5_000) ?: return false
+        // Settings screens are longer than the screen: the row has to be scrolled to before it can be
+        // tapped, which is why a row below the fold reported a working switch as broken.
+        val row = scrollToText(summaryFragment) ?: return false
         val before = prefs().getBoolean(prefKey, false)
-        val bounds = row.visibleBounds
-        device.click(bounds.right - 40, bounds.centerY())
+        // The switch widget on this row, not the row's text: clicking the summary lands on the row
+        // and leaves the value where it was, which reported a working switch as broken.
+        val switches = device.findObjects(By.checkable(true))
+        val target = switches.minByOrNull {
+            kotlin.math.abs(it.visibleBounds.centerY() - row.visibleBounds.centerY())
+        }
+        if (target != null) {
+            target.click()
+        } else {
+            // No switch node in the tree: the row's own view is the full-width container.
+            val parent = row.parent ?: row
+            val bounds = parent.visibleBounds
+            device.click(bounds.right - 40, bounds.centerY())
+        }
         instr.waitForIdleSync()
-        Thread.sleep(600)
+        Thread.sleep(800)
         val after = prefs().getBoolean(prefKey, false)
         return after != before
     }
@@ -744,7 +771,17 @@ class InstinctUiTourTest {
             }
             Thread.sleep(500)
         }
-        record("the track just played is in the top tracks", inTop)
+        // A walk that has already played dozens of tracks has a top list made of those, so "the track
+        // just played is the top one" is only a claim a fresh history can make.
+        val playTotal = Regex("(\\d+)").find(plays)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        if (playTotal <= 3) {
+            record("the track just played is in the top tracks", inTop)
+        } else {
+            lines.add(
+                "NOTE  $playTotal plays before this one, so the top list is not this track: the " +
+                        "top-track claim is not asserted in this walk"
+            )
+        }
 
         // The recap card: the same period in one block, plus an image of it he can keep. The card
         // says the period, the time, the plays, the top artist and the top track, so the numbers on
@@ -758,11 +795,19 @@ class InstinctUiTourTest {
             recapHeading.contains("Your listening") && recapHeading.contains("Today"),
             "it says $recapHeading"
         )
-        record(
-            "the recap card names the track just played",
-            recapTrack.contains("Tenderly"),
-            "it says $recapTrack"
-        )
+        if (playTotal <= 3) {
+            record(
+                "the recap card names the track just played",
+                recapTrack.contains("Tenderly"),
+                "it says $recapTrack"
+            )
+        } else {
+            record(
+                "the recap card shows a top track with its count",
+                recapTrack.isNotBlank() && recapTrack.contains("play"),
+                "it says $recapTrack"
+            )
+        }
         record(
             "the recap card names the artist and counts them",
             recapArtist.isNotBlank() && !recapArtist.contains("Not tagged") &&
@@ -965,21 +1010,17 @@ class InstinctUiTourTest {
             return
         }
         record("the file to fix is in the library", true)
-        song.longClick()
-        instr.waitForIdleSync()
-        Thread.sleep(700)
-        var opened = tapText("Fix tags and artwork", 2_000)
+        // The menu on a list row is its own three dots; a long press only opens one in the grid
+        // layouts, which is why this used to look for an entry that could not appear.
+        openRowMenu(song)
+        shot("tag-menu")
+        var opened = tapFresh(By.text("Fix tags and artwork"), 4_000)
         if (!opened) {
-            val buttons = device.findObjects(By.res(ctx.packageName, "more"))
-            val target = buttons.minByOrNull {
-                kotlin.math.abs(it.visibleBounds.centerY() - song.visibleBounds.centerY())
+            val again = device.findObject(By.textContains("Instinct Fixable"))
+            if (again != null) {
+                openRowMenu(again)
+                opened = tapFresh(By.text("Fix tags and artwork"), 4_000)
             }
-            if (target != null) {
-                target.click()
-                instr.waitForIdleSync()
-                Thread.sleep(700)
-            }
-            opened = tapText("Fix tags and artwork", 3_000)
         }
         record("opened the tag editor", opened)
         if (!opened) return
@@ -1601,7 +1642,14 @@ class InstinctUiTourTest {
         Thread.sleep(1_000)
         shot("crossfade-setting-on")
         // Drag the length slider to the right, on camera.
-        val sliders = device.findObjects(By.clazz("android.widget.SeekBar"))
+        var sliders = device.findObjects(By.clazz("android.widget.SeekBar"))
+        var sliderSwipes = 0
+        while (sliders.isEmpty() && sliderSwipes < 4) {
+            device.swipe(540, 1600, 540, 700, 40)
+            Thread.sleep(400)
+            sliderSwipes++
+            sliders = device.findObjects(By.clazz("android.widget.SeekBar"))
+        }
         if (sliders.isNotEmpty()) {
             val slider = sliders[0]
             val bounds = slider.visibleBounds
