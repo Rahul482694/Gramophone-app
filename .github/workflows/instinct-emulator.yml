@@ -170,6 +170,11 @@ jobs:
             adb shell input swipe 540 1800 540 400 300; sleep 3; adb exec-out screencap -p > out/app-drawer.png || true
             adb shell pm grant io.github.rahul482694.gramophone.debug android.permission.READ_MEDIA_AUDIO || true
             adb shell pm grant io.github.rahul482694.gramophone.debug android.permission.POST_NOTIFICATIONS || true
+            # Android 10 and older have no MANAGE_EXTERNAL_STORAGE and no READ_MEDIA_AUDIO: the
+            # storage permission is what lets the app write a tag back into a file there, and without
+            # it the tag editor stayed open saying it could not write. Both grants are no-ops on 11+.
+            adb shell pm grant io.github.rahul482694.gramophone.debug android.permission.READ_EXTERNAL_STORAGE || true
+            adb shell pm grant io.github.rahul482694.gramophone.debug android.permission.WRITE_EXTERNAL_STORAGE || true
             adb shell mkdir -p /sdcard/Music/InstinctTest || true
             adb push real-music/instinct-quiet.mp3 /sdcard/Music/InstinctTest/ || true
             adb push real-music/instinct-loud.mp3 /sdcard/Music/InstinctTest/ || true
