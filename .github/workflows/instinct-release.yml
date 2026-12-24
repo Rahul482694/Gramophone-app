@@ -172,6 +172,13 @@ jobs:
           the old `#F!` links - and a link that cannot be read now says which part is missing
           instead of failing at Mega.
 
+          **New in this build: a recap of your listening.** The Listening stats screen now carries one
+          card for the period you are looking at - Today, This week, This month or All time - with the
+          time you have heard, the number of plays, your top artist and top track with their counts,
+          and how many different artists you played. Save as image writes that card to
+          Pictures/Gramophone as a PNG so you can keep it or send it on; the image is the card itself,
+          without the button that made it.
+
           **New in this build: delete a cloud file from the app.** The row menu on a track that
           lives on a drive now offers Delete. It asks first, in a dialog that names the file and the
           drive it is about to be deleted from, and says that nothing on this phone is touched and

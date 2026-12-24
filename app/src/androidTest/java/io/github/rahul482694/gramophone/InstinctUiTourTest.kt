@@ -778,10 +778,15 @@ class InstinctUiTourTest {
         record("the recap card can be saved", tapFresh(By.res(ctx.packageName, "stats_recap_save")))
         Thread.sleep(3_000)
         val recapImage = shell("ls -t /sdcard/Pictures/Gramophone 2>/dev/null | head -1").trim()
-        val recapLine = if (recapImage.isEmpty()) "" else
-            shell("ls -l '/sdcard/Pictures/Gramophone/$recapImage' 2>/dev/null").trim()
-        // "rw-r--r-- 1 shell shell 63947 2026-12-24 15:29 <name>": the size is the fifth field.
-        val recapSize = recapLine.split(Regex("\\s+")).getOrNull(4)?.toLongOrNull() ?: 0L
+        // The size comes from MediaStore, which is also the proof that the image is registered on the
+        // phone rather than only written somewhere: stat, wc and ls all answered oddly through adb.
+        val recapSize = if (recapImage.isEmpty()) 0L else ctx.contentResolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Images.Media.SIZE),
+            "${MediaStore.Images.Media.DISPLAY_NAME} = ?",
+            arrayOf(recapImage),
+            null
+        )?.use { if (it.moveToFirst()) it.getLong(0) else 0L } ?: 0L
         record(
             "the recap image is on the phone",
             recapImage.endsWith(".png") && recapSize > 10_000L,
