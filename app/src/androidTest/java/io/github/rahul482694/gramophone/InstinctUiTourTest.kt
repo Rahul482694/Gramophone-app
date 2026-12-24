@@ -1061,11 +1061,20 @@ class InstinctUiTourTest {
         shot("tag-editor-artwork")
         val saved = tapText("Save", 5_000)
         record("pressed save", saved)
-        Thread.sleep(3_000)
-        record(
-            "the editor closed after saving",
-            device.findObject(By.res(ctx.packageName, "tag_title")) == null
-        )
+        // The editor stays open when the write fails and says why in its own status line, so that
+        // line is what the run reports rather than a guess.
+        var closed = false
+        val saveDeadline = System.currentTimeMillis() + 15_000
+        while (System.currentTimeMillis() < saveDeadline) {
+            if (device.findObject(By.res(ctx.packageName, "tag_title")) == null) {
+                closed = true
+                break
+            }
+            Thread.sleep(500)
+        }
+        val why = device.findObject(By.res(ctx.packageName, "tag_status"))?.text?.toString().orEmpty()
+        if (!closed) shot("tag-editor-save-failed")
+        record("the editor closed after saving", closed, why)
     }
 
     // ---------------------------------------------------------------- run 5: the cloud drive alone
