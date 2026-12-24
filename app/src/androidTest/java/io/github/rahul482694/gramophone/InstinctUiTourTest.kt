@@ -749,6 +749,11 @@ class InstinctUiTourTest {
             "artist $recapArtist, $recapArtists"
         )
         shot("stats-recap")
+        // The card is tall, so on his phone's metrics the button can sit just below the fold.
+        if (device.findObject(By.res(ctx.packageName, "stats_recap_save")) == null) {
+            device.swipe(540, 1500, 540, 900, 40)
+            Thread.sleep(600)
+        }
         record("the recap card can be saved", tapFresh(By.res(ctx.packageName, "stats_recap_save")))
         Thread.sleep(3_000)
         val recapImage = shell("ls -t /sdcard/Pictures/Gramophone 2>/dev/null | head -1").trim()
