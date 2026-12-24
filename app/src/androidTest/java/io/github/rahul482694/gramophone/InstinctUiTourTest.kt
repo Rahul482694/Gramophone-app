@@ -948,7 +948,18 @@ class InstinctUiTourTest {
      */
     private fun runTagFixDemo() {
         launchApp()
-        val song = device.wait(Until.findObject(By.textContains("Instinct Fixable")), 25_000)
+        // The file to fix is pushed by CI, and an adb push does not trigger a media scan, so the
+        // library could not see it and this demo reported "not in the list" on a green build.
+        scanRealMusic()
+        var song = device.wait(Until.findObject(By.textContains("Instinct Fixable")), 25_000)
+        var tagTries = 0
+        while (song == null && tagTries < 3) {
+            tagTries++
+            scanRealMusic()
+            tapText("Songs", 5_000)
+            Thread.sleep(3_000)
+            song = device.wait(Until.findObject(By.textContains("Instinct Fixable")), 15_000)
+        }
         if (song == null) {
             record("the file to fix is in the library", false, "Instinct Fixable was not in the list")
             return
