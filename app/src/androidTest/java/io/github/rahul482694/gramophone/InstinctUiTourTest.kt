@@ -364,20 +364,6 @@ class InstinctUiTourTest {
     }
 
     /** The path of an existing test tone, or null. Keeps two test runs from adding duplicates. */
-    /** The artist tag MediaStore holds for a tone, or null when it has none. */
-    private fun toneArtist(name: String): String? =
-        ctx.contentResolver.query(
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-            arrayOf(MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.DATA),
-            null, null, null
-        )?.use {
-            while (it.moveToNext()) {
-                val path = it.getString(1) ?: continue
-                if (path.contains(name)) return it.getString(0)
-            }
-            null
-        }
-
     private fun existingTone(name: String): String? {
         ctx.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -393,20 +379,6 @@ class InstinctUiTourTest {
     }
 
     private fun prepareLibrary(): String {
-        // A tone left over from a run before tones carried an artist has none, and the recap then has
-        // no artist to name; it is replaced so the card shows a real one.
-        val stale = existingTone("Instinct Tone A")
-        if (stale != null && toneArtist("Instinct Tone A").isNullOrBlank()) {
-            File(stale).delete()
-            runCatching {
-                ctx.contentResolver.delete(
-                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                    "${MediaStore.Audio.Media.TITLE} = ?",
-                    arrayOf("Instinct Tone A")
-                )
-            }
-            android.media.MediaScannerConnection.scanFile(ctx, arrayOf(stale), null, null)
-        }
         val pathA = existingTone("Instinct Tone A") ?: writeTone("Instinct Tone A", 220.0, 12, 120)
         existingTone("Instinct Tone B") ?: writeTone("Instinct Tone B", 330.0, 12, 128)
         Thread.sleep(2_000)
@@ -696,13 +668,15 @@ class InstinctUiTourTest {
         // The Songs list is drawn from the library, which can still be scanning when this runs, so
         // the row is waited for across a few attempts instead of once: a run that gave up here said
         // "no song to count a play with" while the very next screenshot showed the row on screen.
-        var song = device.wait(Until.findObject(By.textContains("Instinct Tone A")), 10_000)
+        // A real recording, not a tone: a WAV has nowhere to keep an artist tag, and the recap's
+        // top-artist line would then have nothing true to say.
+        var song = device.wait(Until.findObject(By.textContains("Tenderly")), 10_000)
         var tries = 0
         while (song == null && tries < 3) {
             tries++
             tapText("Songs", 5_000)
             Thread.sleep(2_000)
-            song = device.wait(Until.findObject(By.textContains("Instinct Tone A")), 10_000)
+            song = device.wait(Until.findObject(By.textContains("Tenderly")), 10_000)
         }
         if (song == null) {
             shot("stats-no-song")
@@ -746,7 +720,7 @@ class InstinctUiTourTest {
         var inTop = false
         val trackDeadline = System.currentTimeMillis() + 10_000
         while (System.currentTimeMillis() < trackDeadline) {
-            if (device.hasObject(By.textContains("Instinct Tone A"))) {
+            if (device.hasObject(By.textContains("Tenderly"))) {
                 inTop = true
                 break
             }
@@ -768,12 +742,13 @@ class InstinctUiTourTest {
         )
         record(
             "the recap card names the track just played",
-            recapTrack.contains("Instinct Tone A"),
+            recapTrack.contains("Tenderly"),
             "it says $recapTrack"
         )
         record(
             "the recap card names the artist and counts them",
-            recapArtist.isNotBlank() && recapArtists.contains("artist"),
+            recapArtist.isNotBlank() && !recapArtist.contains("Not tagged") &&
+                    recapArtists.contains("artist"),
             "artist $recapArtist, $recapArtists"
         )
         shot("stats-recap")
@@ -785,11 +760,13 @@ class InstinctUiTourTest {
         record("the recap card can be saved", tapFresh(By.res(ctx.packageName, "stats_recap_save")))
         Thread.sleep(3_000)
         val recapImage = shell("ls -t /sdcard/Pictures/Gramophone 2>/dev/null | head -1").trim()
-        val recapSize = if (recapImage.isEmpty()) "" else
-            shell("wc -c < '/sdcard/Pictures/Gramophone/$recapImage' 2>/dev/null").trim()
+        val recapLine = if (recapImage.isEmpty()) "" else
+            shell("ls -l '/sdcard/Pictures/Gramophone/$recapImage' 2>/dev/null").trim()
+        // "rw-r--r-- 1 shell shell 63947 2026-12-24 15:29 <name>": the size is the fifth field.
+        val recapSize = recapLine.split(Regex("\\s+")).getOrNull(4)?.toLongOrNull() ?: 0L
         record(
             "the recap image is on the phone",
-            recapImage.endsWith(".png") && (recapSize.toLongOrNull() ?: 0L) > 10_000L,
+            recapImage.endsWith(".png") && recapSize > 10_000L,
             if (recapImage.isEmpty()) "nothing in Pictures/Gramophone"
             else "$recapImage, $recapSize bytes"
         )
