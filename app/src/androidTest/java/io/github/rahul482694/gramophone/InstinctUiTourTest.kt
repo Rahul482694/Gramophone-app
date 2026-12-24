@@ -218,6 +218,22 @@ class InstinctUiTourTest {
     }
 
     /**
+     * Taps an entry in an open row menu, scrolling the menu when the entry sits below the part it
+     * draws. The last entry in the list is the one that falls off the bottom.
+     */
+    private fun tapMenuEntry(text: String): Boolean {
+        if (tapFresh(By.text(text), 2_500)) return true
+        repeat(3) {
+            val anchor = device.findObject(By.text("Play next")) ?: return false
+            val bounds = anchor.visibleBounds
+            device.swipe(bounds.centerX(), bounds.bottom - 20, bounds.centerX(), bounds.top + 20, 40)
+            Thread.sleep(400)
+            if (tapFresh(By.text(text), 2_500)) return true
+        }
+        return false
+    }
+
+    /**
      * Opens a row's menu. The list layout has no long-press menu - only the grid does - so the menu
      * is the three dots at the end of the row, and the one nearest the row's own line belongs to it.
      */
@@ -1016,12 +1032,12 @@ class InstinctUiTourTest {
         // layouts, which is why this used to look for an entry that could not appear.
         openRowMenu(song)
         shot("tag-menu")
-        var opened = tapFresh(By.text("Fix tags and artwork"), 4_000)
+        var opened = tapMenuEntry("Fix tags and artwork")
         if (!opened) {
             val again = device.findObject(By.textContains("Instinct Fixable"))
             if (again != null) {
                 openRowMenu(again)
-                opened = tapFresh(By.text("Fix tags and artwork"), 4_000)
+                opened = tapMenuEntry("Fix tags and artwork")
             }
         }
         record("opened the tag editor", opened)
@@ -1922,12 +1938,12 @@ class InstinctUiTourTest {
             // opens one in the grid layouts, which is what made this step intermittent.
             openRowMenu(song)
             shot("filter-menu")
-            var excluded = tapFresh(By.text("Exclude from library"), 4_000)
+            var excluded = tapMenuEntry("Exclude from library")
             if (!excluded) {
                 val again = device.findObject(By.textContains("Instinct Tone A"))
                 if (again != null) {
                     openRowMenu(again)
-                    excluded = tapFresh(By.text("Exclude from library"), 4_000)
+                    excluded = tapMenuEntry("Exclude from library")
                 }
             }
             record("excluded from the song menu", excluded)
