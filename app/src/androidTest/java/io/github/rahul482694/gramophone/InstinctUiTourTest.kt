@@ -605,12 +605,14 @@ class InstinctUiTourTest {
         try {
             val toneAPath = prepareLibrary()
             runPlayerOpacityCheck()
+            // The tag proof first: it is the one that writes into a file and is read back by ffprobe,
+            // and a walk that runs long enough to be cut short must still carry it.
+            runTagFixDemo()
             runCrossfadeDemo()
             runNormalisationDemo()
             runFilterDemo(toneAPath)
             runAutoEqDemo()
             runRealMusicNormalisation()
-            runTagFixDemo()
             runStatsDemo()
         } finally {
             flush()
@@ -1907,27 +1909,17 @@ class InstinctUiTourTest {
         // Long press the song, then use the new menu entry.
         val song = device.wait(Until.findObject(By.textContains("Instinct Tone A")), 10_000)
         if (song != null) {
-            // The menu opens from the row's own button in the list layout; a long press only opens
-            // it in the grid layouts. Try the long press first so both paths are exercised, then
-            // fall back to the button the list actually shows.
-            song.longClick()
-            instr.waitForIdleSync()
-            Thread.sleep(700)
-            var excluded = tapText("Exclude from library", 2_000)
+            // The menu opens from the row's own three dots in the list layout; a long press only
+            // opens one in the grid layouts, which is what made this step intermittent.
+            openRowMenu(song)
+            shot("filter-menu")
+            var excluded = tapFresh(By.text("Exclude from library"), 4_000)
             if (!excluded) {
-                // The row's own menu button, found by its id and matched to this row by height,
-                // rather than a click at the edge of the screen, which lands on the wrong row once
-                // the list has more songs in it.
-                val buttons = device.findObjects(By.res(ctx.packageName, "more"))
-                val target = buttons.minByOrNull {
-                    kotlin.math.abs(it.visibleBounds.centerY() - song.visibleBounds.centerY())
+                val again = device.findObject(By.textContains("Instinct Tone A"))
+                if (again != null) {
+                    openRowMenu(again)
+                    excluded = tapFresh(By.text("Exclude from library"), 4_000)
                 }
-                if (target != null) {
-                    target.click()
-                    instr.waitForIdleSync()
-                    Thread.sleep(700)
-                }
-                excluded = tapText("Exclude from library", 3_000)
             }
             record("excluded from the song menu", excluded)
         } else {
