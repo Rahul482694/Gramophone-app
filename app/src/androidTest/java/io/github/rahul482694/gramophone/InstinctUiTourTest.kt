@@ -223,11 +223,16 @@ class InstinctUiTourTest {
      */
     private fun tapMenuEntry(text: String): Boolean {
         if (tapFresh(By.text(text), 2_500)) return true
-        repeat(3) {
-            val anchor = device.findObject(By.text("Play next")) ?: return false
-            val bounds = anchor.visibleBounds
-            device.swipe(bounds.centerX(), bounds.bottom - 20, bounds.centerX(), bounds.top + 20, 40)
-            Thread.sleep(400)
+        // The row menu is longer than the screen at his metrics and scrolls: the swipe has to travel
+        // a real distance inside it, not across one item's own height.
+        val width = device.displayWidth
+        val height = device.displayHeight
+        repeat(4) {
+            device.swipe(
+                (width * 0.72).toInt(), (height * 0.80).toInt(),
+                (width * 0.72).toInt(), (height * 0.45).toInt(), 60
+            )
+            Thread.sleep(500)
             if (tapFresh(By.text(text), 2_500)) return true
         }
         return false
