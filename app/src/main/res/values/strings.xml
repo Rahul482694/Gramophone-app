@@ -1443,7 +1443,7 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="tag_no_file">This song\'s file could not be found.</string>
 
     <string name="settings_listening_stats">Listening stats</string>
-    <string name="settings_listening_stats_summary">Hours, top artists and top tracks, by period</string>
+    <string name="settings_listening_stats_summary">Hours, top artists and top tracks, by period, with a recap you can save</string>
     <string name="stats_today">Today</string>
     <string name="stats_week">Week</string>
     <string name="stats_month">Month</string>
@@ -1496,4 +1496,25 @@ supporting local search. This string is displayed in the search bar when using G
         <item quantity="other">%1$d plays</item>
     </plurals>
     <string name="stats_nothing_yet">Nothing has been played in this period yet.</string>
+
+    <!-- The recap card: the same period's listening in one block, and an image of it he can keep. -->
+    <string name="stats_recap_heading">Your listening \u00b7 %1$s</string>
+    <string name="stats_recap_period_today">Today</string>
+    <string name="stats_recap_period_week">This week</string>
+    <string name="stats_recap_period_month">This month</string>
+    <string name="stats_recap_period_all">All time</string>
+    <string name="stats_recap_top_artist">Top artist</string>
+    <string name="stats_recap_top_track">Top track</string>
+    <string name="stats_recap_none">Not tagged yet</string>
+    <string name="stats_recap_save">Save as image</string>
+    <string name="stats_recap_saved">Saved to Pictures/Gramophone</string>
+    <string name="stats_recap_save_failed">The image could not be saved</string>
+    <plurals name="stats_recap_named_count">
+        <item quantity="one">%1$s \u00b7 %2$d play</item>
+        <item quantity="other">%1$s \u00b7 %2$d plays</item>
+    </plurals>
+    <plurals name="stats_recap_artists">
+        <item quantity="one">%1$d different artist</item>
+        <item quantity="other">%1$d different artists</item>
+    </plurals>
 </resources>

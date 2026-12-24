@@ -122,6 +122,14 @@ class PlayHistory(context: Context) : SQLiteOpenHelper(context, "play_history.db
         return out
     }
 
+    /** How many different artists were played in the range, for the recap's variety line. */
+    fun distinctArtists(from: Long, to: Long): Int =
+        readableDatabase.rawQuery(
+            "SELECT COUNT(DISTINCT artist) FROM plays WHERE started_at >= ? AND started_at < ? " +
+                    "AND artist IS NOT NULL AND artist != ''",
+            arrayOf(from.toString(), to.toString())
+        ).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+
     /** "Track title" to play count, most played first. */
     fun topTracks(from: Long, to: Long, limit: Int = 10): List<Pair<String, Int>> =
         queryPairs(

@@ -221,6 +221,9 @@ jobs:
             adb logcat -d -s AndroidRuntime:E ActivityManager:I ActivityTaskManager:I > out/logcat-stats.txt || true
             adb shell dumpsys dropbox --print data_app_crash > out/dropbox-crash.txt || true
             adb pull /data/data/io.github.rahul482694.gramophone.debug/files/result.txt out/result-stats.txt || true
+            # The recap image the stats tour saves, pulled whole so it can be looked at rather than
+            # taken on trust.
+            adb pull /sdcard/Pictures/Gramophone out/recap || true
             # Beat mixing on its own: two tracks at one tempo, captured across the handover.
             adb shell run-as io.github.rahul482694.gramophone.debug rm -f files/result.txt || true
             { [ "$PHASE" = full ] || [ "$PHASE" = beat ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#beatMixTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-beat.log || true

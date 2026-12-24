@@ -332,6 +332,9 @@ class InstinctUiTourTest {
                 put(MediaStore.Audio.Media.DISPLAY_NAME, "$name.wav")
                 put(MediaStore.Audio.Media.MIME_TYPE, "audio/wav")
                 put(MediaStore.Audio.Media.TITLE, name)
+                // A name for the artist as well: the stats screen and the recap both show one, and a
+                // tone with no artist would leave that line empty for no reason.
+                put(MediaStore.Audio.Media.ARTIST, "Instinct")
                 put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/InstinctTest")
                 put(MediaStore.Audio.Media.IS_PENDING, 1)
             }
@@ -722,6 +725,42 @@ class InstinctUiTourTest {
             Thread.sleep(500)
         }
         record("the track just played is in the top tracks", inTop)
+
+        // The recap card: the same period in one block, plus an image of it he can keep. The card
+        // says the period, the time, the plays, the top artist and the top track, so the numbers on
+        // it are checked against what was just played, and the image is read back off the device.
+        val recapHeading = device.findObject(By.res(ctx.packageName, "stats_recap_heading"))?.text ?: ""
+        val recapArtist = device.findObject(By.res(ctx.packageName, "stats_recap_artist"))?.text ?: ""
+        val recapTrack = device.findObject(By.res(ctx.packageName, "stats_recap_track"))?.text ?: ""
+        val recapArtists = device.findObject(By.res(ctx.packageName, "stats_recap_artists"))?.text ?: ""
+        record(
+            "the recap card says which period it covers",
+            recapHeading.contains("Your listening") && recapHeading.contains("Today"),
+            "it says $recapHeading"
+        )
+        record(
+            "the recap card names the track just played",
+            recapTrack.contains("Instinct Tone A"),
+            "it says $recapTrack"
+        )
+        record(
+            "the recap card names the artist and counts them",
+            recapArtist.isNotBlank() && recapArtists.contains("artist"),
+            "artist $recapArtist, $recapArtists"
+        )
+        shot("stats-recap")
+        record("the recap card can be saved", tapFresh(By.res(ctx.packageName, "stats_recap_save")))
+        Thread.sleep(3_000)
+        val recapImage = shell("ls -t /sdcard/Pictures/Gramophone 2>/dev/null | head -1").trim()
+        val recapSize = if (recapImage.isEmpty()) "" else
+            shell("stat -c %s '/sdcard/Pictures/Gramophone/$recapImage' 2>/dev/null").trim()
+        record(
+            "the recap image is on the phone",
+            recapImage.endsWith(".png") && (recapSize.toLongOrNull() ?: 0L) > 10_000L,
+            if (recapImage.isEmpty()) "nothing in Pictures/Gramophone"
+            else "$recapImage, $recapSize bytes"
+        )
+        shot("stats-recap-saved")
 
         // The two screens this batch added, walked from the same settings list. Each one is opened
         // and read for the words it puts on screen, so a screen that fails to open or draws nothing

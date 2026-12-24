@@ -1449,3 +1449,27 @@ two playback checks failed with 403 from Pixeldrain, and the reason was the orde
 the fresh upload before it played anything, so the player only had the older uploads left, and
 Pixeldrain refuses a file after a handful of downloads. The delete block now runs last on the drive,
 after both playback checks, and says why in its own comment.
+
+## The listening recap
+
+His list says "listening stats and recap: hours, top artists and tracks, by period". The stats
+screen shipped on 19 December; the recap did not, and this is it.
+
+- The numbers and the lists on the stats screen now sit under one card at the top: the period it
+  covers ("Your listening · Today", "This week", "This month", "All time"), the time heard as the
+  big number, the play count, the top artist with its play count, the top track with its, and how
+  many different artists were played. The ids of the big number and the play count did not move, so
+  what the tour already reads is still the same number in the same place.
+- "Save as image" draws that card into a PNG and writes it to Pictures/Gramophone through
+  MediaStore on Android 10 and later, or into the public Pictures folder and through the media
+  scanner before that, then says where it went. The image is the card itself drawn from the live
+  view, not a second layout built from the numbers, so the two cannot drift apart.
+- `PlayHistory.distinctArtists` is the one new query; the rest of the recap is the data the screen
+  already had.
+- The tones the tour writes now carry an artist ("Instinct"), because a tone with no artist left the
+  recap's top-artist line empty for no reason.
+
+**Resume point**: the stats phase of the tour now also reads the card (period, track just played,
+artist and count), taps Save, and checks a PNG of more than ten kilobytes landed in
+Pictures/Gramophone; the workflow pulls that folder into `out/recap`. Next: a `phase=stats` run on
+this tip, then look at the pulled image at his phone's metrics before anything is published.
