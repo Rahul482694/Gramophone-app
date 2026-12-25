@@ -1842,3 +1842,29 @@ zero whatever those lines say, which is how the missing tempo match went unnotic
 
 **Resume point**: re-run `phase=beat` on this tip and read the tempo line, the alignment numbers and
 the bass verdict.
+
+### Where the mixing proof stands
+
+Tempo match is proven: with beat mixing on, the log says `tempo match: incoming at 1.065x so 120.06
+BPM runs at 127.89 BPM` and the mix still lands on the beat. It only ever ran in the plain-fade path
+before, which is why the tour's own record said the tempo was never matched.
+
+The bass swap is still unproven, and the check is what is wrong, not the verdict: the rebuilt
+analysis locates the fade from the incoming tone's rise and plateau, and on this run the stretch it
+picked ("the last 40% of the fade") fell outside the capture, so it exited with
+`the fade window is not in the capture`. The captures are 25 s and the fade ends near the end of the
+file, so the window needs to be clamped to what the file holds, and the demo should stop the capture
+later rather than exactly at the fade's end.
+
+Beat alignment is measured but not yet trustworthy. Eleven transitions read between -81 and +63 ms
+apart, with the readings inside each transition spread by up to 62 ms. The threshold is 30 ms and the
+instrument is coarser than that: `currentPosition` on the second player moves in steps of tens of
+milliseconds, so a single early-fade reading cannot resolve a 30 ms mix. The independent instrument is
+already in the run - `beat-mix-analysis.py` fits a beat grid to the samples either side of the
+handover and prints how far the two grids are apart - and that, not the app's position reads, should
+be the number the mix is judged by.
+
+**Resume point**: clamp the bass-swap window to the capture, have `bassSwapDemo` stop recording a
+couple of seconds after the fade ends, and move the beat-alignment verdict onto the capture's grid
+fit. Then re-run `phase=beat`. Do not publish the mixing release until both of those pass on their
+own evidence.
