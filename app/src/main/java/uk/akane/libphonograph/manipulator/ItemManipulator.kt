@@ -123,6 +123,37 @@ object ItemManipulator {
         return delete(context, uris)
     }
 
+    /**
+     * The same delete for a screen that is not the main window. A settings screen cannot raise the
+     * system's own delete confirmation by itself, so the request is handed to the launcher the
+     * caller passed in and the caller rescans when it comes back. Returns true when the files are
+     * already gone, false when the system is still asking.
+     */
+    suspend fun deleteFilesFromScreen(
+        context: Context,
+        requestDelete: (android.content.IntentSender) -> Unit,
+        ids: List<Long>
+    ): Boolean {
+        val uris = ids.map {
+            ContentUris.withAppendedId(MediaStore.Audio.Media.getContentUri("external"), it)
+        }
+        if (uris.isEmpty()) return false
+        if (uris.any { MediaStoreCompat.needRequestDelete(context, it) != null }) {
+            val pending = MediaStoreCompat.createDeleteRequest(context, uris) ?: return false
+            withContext(Dispatchers.Main) { requestDelete(pending.intentSender) }
+            return false
+        }
+        var allGone = true
+        uris.forEach {
+            runCatching { MediaStoreCompat.delete(context, it) }
+                .onFailure { error ->
+                    Log.e(TAG, "failed to delete $it", error)
+                    allGone = false
+                }
+        }
+        return allGone
+    }
+
     suspend fun deletePlaylist(context: MainActivity, id: Long): (() -> Unit)? {
         val uri = ContentUris.withAppendedId(
             @Suppress("deprecation") MediaStore.Audio.Playlists.EXTERNAL_CONTENT_URI, id
