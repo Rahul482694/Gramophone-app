@@ -16,15 +16,24 @@
  */
 package io.github.rahul482694.gramophone.ui.fragments.settings
 
+import android.content.ComponentName
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.session.MediaBrowser
+import androidx.media3.session.SessionToken
 import com.google.android.material.button.MaterialButton
+import com.google.common.util.concurrent.ListenableFuture
+import io.github.rahul482694.gramophone.logic.GramophonePlaybackService
 import io.github.rahul482694.gramophone.R
 import io.github.rahul482694.gramophone.logic.utils.PlayHistory
 import io.github.rahul482694.gramophone.logic.utils.SmartPlaylist
@@ -36,6 +45,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 class SmartPlaylistsActivity : BaseSettingsActivity(
     R.string.settings_smart_playlists,
@@ -52,6 +62,7 @@ class SmartPlaylistsActivity : BaseSettingsActivity(
 class SmartPlaylistsFragment : Fragment() {
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var browser: ListenableFuture<MediaBrowser>? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -102,6 +113,27 @@ class SmartPlaylistsFragment : Fragment() {
             textSize = 13f
         }
         block.addView(count)
+        if (playlist.tracks.isNotEmpty()) {
+            // What is in it, so the list is not just a number he has to take on trust.
+            block.addView(
+                TextView(requireContext()).apply {
+                    text = getString(
+                        R.string.smart_preview,
+                        playlist.tracks.take(3).joinToString(", ") { it.title }
+                    )
+                    textSize = 13f
+                    setPadding(0, dp(4), 0, dp(6))
+                }
+            )
+        }
+        val feedback = TextView(requireContext()).apply { textSize = 13f }
+        val play = MaterialButton(requireContext()).apply {
+            text = getString(R.string.smart_play)
+            isEnabled = playlist.tracks.isNotEmpty()
+            setOnClickListener { play(playlist, feedback) }
+        }
+        block.addView(play)
+        block.addView(feedback)
         val save = MaterialButton(requireContext()).apply {
             text = getString(R.string.smart_save)
             isEnabled = playlist.tracks.isNotEmpty()
@@ -124,10 +156,52 @@ class SmartPlaylistsFragment : Fragment() {
         return block
     }
 
+    /**
+     * Plays the list as it stands right now, without saving it first: the point of working it out is
+     * to hear it. The same player every other screen uses is asked for the queue, so this screen
+     * needs no player of its own.
+     */
+    private fun play(playlist: SmartPlaylist, feedback: TextView) {
+        val context = requireContext().applicationContext
+        val items = playlist.tracks.map { track ->
+            MediaItem.Builder()
+                .setUri(Uri.fromFile(File(track.path)))
+                .setMediaId(track.id.toString())
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(track.title)
+                        .setArtist(track.artist)
+                        .build()
+                )
+                .build()
+        }
+        if (items.isEmpty()) return
+        val future = browser ?: run {
+            val token = SessionToken(
+                context,
+                ComponentName(context, GramophonePlaybackService::class.java)
+            )
+            MediaBrowser.Builder(context, token).buildAsync().also { browser = it }
+        }
+        future.addListener({
+            val player: MediaBrowser? = runCatching { future.get() }.getOrNull()
+            if (player == null) {
+                feedback.text = getString(R.string.smart_play_failed)
+                return@addListener
+            }
+            player.setMediaItems(items, 0, 0L)
+            player.prepare()
+            player.play()
+            feedback.text = getString(R.string.smart_playing, items.size, playlist.name)
+        }, ContextCompat.getMainExecutor(context))
+    }
+
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroyView() {
         scope.cancel()
+        browser?.let { future -> if (future.isDone) runCatching { future.get().release() } }
+        browser = null
         super.onDestroyView()
     }
 }

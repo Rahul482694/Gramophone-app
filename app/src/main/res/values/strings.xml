@@ -1476,6 +1476,10 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="smart_save">Save as playlist</string>
     <string name="smart_saved">Saved "%1$s" with %2$d songs. It is in Playlists now.</string>
     <string name="smart_save_failed">Could not write the playlist file. Nothing was changed.</string>
+    <string name="smart_play">Play this list</string>
+    <string name="smart_playing">Playing %1$d songs from \"%2$s\".</string>
+    <string name="smart_play_failed">The player did not start. Nothing was changed.</string>
+    <string name="smart_preview">First up: %1$s</string>
     <string name="settings_duplicates">Duplicates</string>
     <string name="settings_duplicates_summary">Songs that are in the library more than once</string>
     <string name="duplicates_explainer">Two files count as the same song when the title and artist match, ignoring case, punctuation and a bracketed note like "(Remastered 2011)". The biggest copy is listed first and marked with a star. Nothing is deleted from here: the full path of each file is shown so you can remove the one you do not want yourself.</string>

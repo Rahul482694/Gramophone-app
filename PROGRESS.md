@@ -1706,3 +1706,29 @@ the drive still feels laggy, is which of the three it is - a wait before the tra
 in the middle, or slow seeking. Other open work on this fork: the two-line title for a long file
 name (waits on his answer) and the Google Drive delete proof (needs a refresh token for rahul000ehb
 in the repo secrets, or his word that the two-layer proof is enough).
+## Night backlog, batch 1: smart playlists and the duplicate finder
+
+He is asleep and main wants the backlog taken as finished batches: smart playlists and the duplicate
+finder together first, then beat/DJ mixing.
+
+Where these two stand: smart playlists already work out three lists (on repeat this month, not played
+in three months, recently added) and can save one as a real playlist file. The duplicate finder
+already groups every song that is in the library more than once and says what the extra copies waste,
+but it only reads - it cannot remove anything.
+
+What "finished" means for this batch:
+
+1. **A smart playlist can be heard, not just saved.** Done in this commit: each list now shows the
+   first few titles in it and a "Play this list" button that queues the list as it stands, through
+   the same player every other screen uses. Saving still works and is unchanged.
+2. **The duplicate finder can clean up.** Not done yet. Each group gets one action, "keep one copy,
+   delete the other N", which names every file it is about to delete and the space it frees, then
+   deletes through the app's own delete path, and then rescans. The screen's own doc comment says it
+   only reads on purpose; that changes here, and the confirm names the files rather than a count.
+
+**Resume point**: `ItemManipulator.deleteSongs` needs a `MainActivity` and this screen is its own
+settings activity, so the delete has to go through a Context-shaped version of the same path
+(`MediaStore.createDeleteRequest` on 30+, `contentResolver.delete` with WRITE_EXTERNAL_STORAGE on 29
+and below - the same two branches `ItemManipulator.delete` already has). Then the walk needs a
+duplicate phase: make two copies of one tone with different names, open the finder, tap the group's
+delete, confirm, and check the library count and the freed space.
