@@ -247,8 +247,10 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
     private var lastSentNotificationLyric: String? = null
     private lateinit var afFormatTracker: AfFormatTracker
     private lateinit var rgAp: ReplayGainAudioProcessor
-    private lateinit var primaryBassSwap: BassSwapAudioProcessor
-    private lateinit var fadeBassSwap: BassSwapAudioProcessor
+    // Built with the service, not with the players: the crossfade controller is handed both of them
+    // before the second player exists, and a lateinit read there took the whole service down.
+    private val primaryBassSwap = BassSwapAudioProcessor()
+    private val fadeBassSwap = BassSwapAudioProcessor()
     private lateinit var crossfade: CrossfadeController
     private lateinit var playHistory: PlayHistory
     private lateinit var playTracker: PlayTracker
@@ -492,7 +494,6 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
             }
         }
         rgAp = ReplayGainAudioProcessor()
-        primaryBassSwap = BassSwapAudioProcessor()
         prefs.registerOnSharedPreferenceChangeListener(this)
         onSharedPreferenceChanged(prefs, null) // read initial values
         val player = EndedWorkaroundPlayer(
@@ -1004,7 +1005,6 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
      */
     private fun createCrossfadePlayer(): ExoPlayer {
         val fadeRgAp = ReplayGainAudioProcessor()
-        fadeBassSwap = BassSwapAudioProcessor()
         return ExoPlayer.Builder(
             this,
             GramophoneRenderFactory(this, fadeRgAp, {}, {}, bassSwap = fadeBassSwap)
