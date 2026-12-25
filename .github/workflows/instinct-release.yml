@@ -172,6 +172,19 @@ jobs:
           the old `#F!` links - and a link that cannot be read now says which part is missing
           instead of failing at Mega.
 
+          **New in this build: a smart playlist can be played, not only saved.** Each list the app
+          works out - on repeat this month, not played in three months, recently added - now shows
+          the first few songs in it and a Play this list button, so you can hear the list before
+          deciding to keep it. Save as playlist is still there and still writes a real playlist
+          beside your others.
+
+          **New in this build: the duplicate finder can clean up.** Each group of songs that are in
+          the library more than once now has one button: keep the first copy, delete the other one.
+          The question before it names every file it is about to delete and how much space that
+          frees, and on Android 10 and later the system asks its own question as well, so a wrong
+          delete takes two taps. Afterwards the screen reads the library again and says what is
+          left.
+
           **Fixed in this build: the drive screen now shows what is playing.** Tapping a track in
           Cloud drive used to start the music and show nothing on that screen - the player card was
           only there once you were back on Home. That screen now carries the same card as the rest of
