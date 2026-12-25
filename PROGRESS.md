@@ -1581,3 +1581,17 @@ the percentiles on the unfixed drag; then the fix tip coalesces the handle's scr
 frame (`RecyclerViewHelper.scrollTo`) and drops the Coil crossfade while the list is moving
 (`BaseAdapter`), and runs the same two phases. The before and after are the percentile lines, not
 the janky-frame percentage.
+### The drag fix
+
+Two changes, both aimed at what the drag pays for on every frame:
+
+- `RecyclerViewHelper.scrollTo()` now coalesces the handle's jumps to one per frame
+  (`postOnAnimation`), instead of stopping the scroll and jumping the list on every touch event.
+  A finger on his phone reports several positions per frame, and each of those was a full layout of
+  the rows under it.
+- `BaseAdapter` skips the Coil crossfade while the list is moving, so a drag pays for the rows and
+  not for a fade animator on every rebound cover. The fade is unchanged when the list is still.
+
+**Resume point**: tip A (`a82f8c4d`) is the unfixed drag with the new percentile measurement, and it
+is running `phase=cloud` and `phase=feature` now. This tip is the fix. When A's two runs land, run
+the same two phases here and compare the percentile lines and the stage counters.

@@ -371,9 +371,13 @@ abstract class BaseAdapter<T : Any>(
         }
         holder.title.text = titleOf(item) ?: virtualTitleOf(item)
         holder.subTitle.text = subTitleOf(item)
+        // A cover that fades in is worth the animation when the list is standing still, and it is
+        // a running animator per row while the A-to-Z handle is being dragged. The fade is skipped
+        // while the list is moving, so a drag only pays for the rows themselves.
+        val listIsMoving = recyclerView?.scrollState != RecyclerView.SCROLL_STATE_IDLE
         holder.songCover.load(coverOf(item)) {
             placeholderScaleToFit(defaultCover)
-            crossfade(true)
+            crossfade(!listIsMoving)
             error(defaultCover)
         }
         holder.itemView.setOnClickListener {

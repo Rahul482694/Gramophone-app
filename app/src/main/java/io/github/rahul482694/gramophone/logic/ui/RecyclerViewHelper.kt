@@ -97,7 +97,28 @@ internal class RecyclerViewHelper(
         return mView.paddingTop + getItemHeightFromZeroTo(firstItemPosition) - firstItemTop
     }
 
+    private var pendingOffset = -1
+    private var scrollPosted = false
+
+    /**
+     * The handle is dragged by a finger, and his phone reports that finger several times per frame.
+     * Every one of those events used to stop the scroll and jump the list, and each jump is a full
+     * layout of the rows under it, so a single frame could pay for three or four layouts. The jumps
+     * are now coalesced to one per frame, which is the most the screen can show anyway.
+     */
     override fun scrollTo(offset: Int) {
+        pendingOffset = offset
+        if (scrollPosted) return
+        scrollPosted = true
+        mView.postOnAnimation {
+            scrollPosted = false
+            val pending = pendingOffset
+            pendingOffset = -1
+            if (pending >= 0) applyScroll(pending)
+        }
+    }
+
+    private fun applyScroll(offset: Int) {
         // Stop any scroll in progress for RecyclerView.
         var newOffset = offset
         mView.stopScroll()
