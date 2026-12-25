@@ -172,6 +172,12 @@ jobs:
           the old `#F!` links - and a link that cannot be read now says which part is missing
           instead of failing at Mega.
 
+          **Fixed in this build: the menu on a song ran off the bottom of the screen.** At his phone's
+          size the row menu carries ten entries and the last one, Exclude from library, was drawn
+          below the edge: it could only be reached by dragging a menu that gives no sign it scrolls.
+          The menu now opens with a compact item height, so every entry, Exclude from library
+          included, is on screen without a drag. Nothing was taken out of the menu.
+
           **New in this build: a recap of your listening.** The Listening stats screen now carries one
           card for the period you are looking at - Today, This week, This month or All time - with the
           time you have heard, the number of plays, your top artist and top track with their counts,
