@@ -1868,3 +1868,13 @@ be the number the mix is judged by.
 couple of seconds after the fade ends, and move the beat-alignment verdict onto the capture's grid
 fit. Then re-run `phase=beat`. Do not publish the mixing release until both of those pass on their
 own evidence.
+
+### The swap switch is gone until it is proven
+
+The bass swap has no proof of its own yet, and a switch he can turn on that has not been shown to
+work is worse than a switch that is not there: the failure would land on his phone. The row is out of
+the audio settings screen and `reloadPrefs` ignores the preference even if an older build left it on.
+Tempo match stays visible: it is proven, in both directions.
+
+**Resume point**: put the row back and let the preference through in the same commit that makes
+`bass-swap-analysis.py` pass on its own evidence.
