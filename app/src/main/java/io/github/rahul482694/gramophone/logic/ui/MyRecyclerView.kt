@@ -34,6 +34,7 @@ import me.zhanghai.android.fastscroll.FixOnItemTouchListenerRecyclerView
 import me.zhanghai.android.fastscroll.PopupTextProvider
 import io.github.rahul482694.gramophone.R
 import io.github.rahul482694.gramophone.ui.components.GridPaddingDecoration
+import io.github.rahul482694.gramophone.ui.components.NowPlayingDrawable
 
 open class MyRecyclerView : FixOnItemTouchListenerRecyclerView,
     AppBarLayout.OnOffsetChangedListener {
@@ -117,13 +118,6 @@ open class MyRecyclerView : FixOnItemTouchListenerRecyclerView,
         layoutManager?.startSmoothScroll(scroller)
     }
 
-    fun scrollToPositionWithOffsetCompat(position: Int, offset: Int) {
-        if (position > 0 || offset > 0) {
-            setAppBarNotExpandedQuickly()
-        }
-        (layoutManager as LinearLayoutManager?)?.scrollToPositionWithOffset(position, offset)
-    }
-
     @Suppress("UNCHECKED_CAST")
     private fun setAppBarNotExpandedQuickly() {
         val apb = (appBarLayout?.layoutParams as CoordinatorLayout.LayoutParams?)?.behavior
@@ -144,6 +138,41 @@ open class MyRecyclerView : FixOnItemTouchListenerRecyclerView,
             // and when the scroll bar goes back up after collapse, the scale is different anyway
             // and we have an ugly jump in the list. I appreciate any idea for improvements.
         }
+    }
+
+    /**
+     * The equaliser on the playing row redraws itself every frame for as long as music plays. While
+     * a list moves, each of those frames is a frame the movement pays for, so the bars are stopped
+     * for as long as the list keeps moving and started again once it has been still for a moment.
+     * The handle jumps the list without ever reporting a drag, so the pause is driven by any scroll
+     * rather than by the scroll state alone.
+     */
+    private val resumeEqualiser = Runnable {
+        NowPlayingDrawable.paused = false
+        invalidate()
+    }
+
+    private fun pauseEqualiserWhileMoving() {
+        NowPlayingDrawable.paused = true
+        removeCallbacks(resumeEqualiser)
+        postDelayed(resumeEqualiser, 400)
+    }
+
+    override fun onScrolled(dx: Int, dy: Int) {
+        super.onScrolled(dx, dy)
+        if (dx != 0 || dy != 0) pauseEqualiserWhileMoving()
+    }
+
+    fun scrollToPositionWithOffsetCompat(position: Int, offset: Int) {
+        pauseEqualiserWhileMoving()
+        scrollToPositionWithOffsetCompat0(position, offset)
+    }
+
+    private fun scrollToPositionWithOffsetCompat0(position: Int, offset: Int) {
+        if (position > 0 || offset > 0) {
+            setAppBarNotExpandedQuickly()
+        }
+        (layoutManager as LinearLayoutManager?)?.scrollToPositionWithOffset(position, offset)
     }
 
     override fun onScrollStateChanged(state: Int) {

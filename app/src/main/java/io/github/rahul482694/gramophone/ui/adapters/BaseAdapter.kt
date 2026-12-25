@@ -70,7 +70,6 @@ import io.github.rahul482694.gramophone.logic.utils.flows.PauseManagingSharedFlo
 import io.github.rahul482694.gramophone.logic.utils.flows.repeatPausingWithLifecycle
 import io.github.rahul482694.gramophone.ui.MainActivity
 import io.github.rahul482694.gramophone.ui.components.CustomGridLayoutManager
-import io.github.rahul482694.gramophone.ui.components.NowPlayingDrawable
 import io.github.rahul482694.gramophone.ui.fragments.AdapterFragment
 import io.github.rahul482694.gramophone.ui.getAdapterType
 import uk.akane.libphonograph.items.Item
@@ -294,14 +293,7 @@ abstract class BaseAdapter<T : Any>(
     override fun onAttachedToRecyclerView(recyclerView: MyRecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         this.recyclerView = recyclerView
-        // One listener for every list: the equaliser on the playing row stops while a list is
-        // moving, and the list is redrawn once when it stops so the bars start again.
-        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrollStateChanged(rv: RecyclerView, newState: Int) {
-                NowPlayingDrawable.paused = newState != RecyclerView.SCROLL_STATE_IDLE
-                if (newState == RecyclerView.SCROLL_STATE_IDLE) rv.invalidate()
-            }
-        })
+
         if (list != null) {
             recyclerView.doOnLayout {
                 recyclerView.postOnAnimation { reportFullyDrawn() }
