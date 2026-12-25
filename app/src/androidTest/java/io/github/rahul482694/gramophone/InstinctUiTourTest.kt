@@ -1305,6 +1305,7 @@ class InstinctUiTourTest {
                 }
                 if (driveRow != null) {
                     mark("cloud-play")
+                    val cacheBefore = streamCacheBytes()
                     // The capture starts before the tap, so whatever the drive sends lands in the
                     // WAV: the point is that the audio came from the drive and reached the player.
                     val capture = File(ctx.cacheDir, "cloud-playback.wav")
@@ -1351,6 +1352,12 @@ class InstinctUiTourTest {
                         capture.exists() && capture.length() > 200_000,
                         "${capture.length()} bytes, " +
                                 "${AudioCapture.clippedSampleCount} clipped samples"
+                    )
+                    val cacheAfter = streamCacheBytes()
+                    record(
+                        "the streamed track was kept on the phone",
+                        cacheAfter > cacheBefore + 500_000,
+                        "the stream cache went from $cacheBefore to $cacheAfter bytes"
                     )
                     // Complaint 1 against complaint 3: the same drag, on the same list, once with a
                     // track streaming from the drive and once with playback paused. Whatever the
@@ -1724,6 +1731,13 @@ class InstinctUiTourTest {
         } else {
             "the track moved $played ms in $wall ms of wall clock"
         }
+    }
+
+    /** What the player has kept on the phone from the streams it has read. */
+    private fun streamCacheBytes(): Long {
+        val dir = File(ctx.cacheDir, "streams")
+        if (!dir.exists()) return 0L
+        return dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
     }
 
     /** True once the player has actually filled audio, which is the only claim that matters. */

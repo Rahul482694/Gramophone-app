@@ -1629,3 +1629,27 @@ the tap)".
 **Resume point**: the unfixed drag is running on branch `instinct/before-drag` (tip a82f8c4d,
 `phase=feature`, run 51737570191). Read its "measured the handle drag on the songs list" line and
 put it beside the fixed tip's. Delete that branch once it is read.
+### What the frame stages said, and the one streaming cost worth removing
+
+Straight from `dumpsys gfxinfo framestats`, the same drag before the fix and after it, in ms:
+
+| stage | before | after |
+| --- | --- | --- |
+| input wait | 24.5 | 17.9 |
+| UI thread traversal | 1.4 | 0.1 |
+| wait for the render thread | 26.7 | 25.5 |
+| render thread, draw commands | 22.0 | 18.9 |
+| swap to done | 9.4 | 9.3 |
+| frame total | 90.2 | 78.1 |
+
+So the fix did what it was meant to do, the UI thread's own work in a dragged frame is now
+essentially zero, and about a tenth of the frame went with it. What is left is drawing: this
+emulator's renderer spends ~19 ms a frame issuing draw commands and another ~26 ms queued behind
+it, which is why the drag still reads as ~13 fps here. That is the renderer's own cost and this
+emulator cannot be trusted to judge it for his phone.
+
+The one cost the code itself adds to a streamed track is that the drive's answer was never kept:
+every replay and every seek went back out to the drive. The player now keeps what it streams in a
+512 MB cache (`streamCache` in `GramophonePlaybackService`, http and https only, so a file on the
+phone is read where it lies), and the walk checks that the cache grew by the size of the track it
+just streamed.

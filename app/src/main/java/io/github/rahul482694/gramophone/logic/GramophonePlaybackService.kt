@@ -68,7 +68,11 @@ import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.Log
 import androidx.media3.common.util.Util
 import androidx.media3.common.util.Util.isBitmapFactorySupportedMimeType
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
 import io.github.rahul482694.gramophone.logic.utils.cloud.CloudAuthDataSource
 import io.github.rahul482694.gramophone.logic.utils.cloud.MegaDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -498,7 +502,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                     .setEnableAudioOutputPlaybackParameters(true)
                     .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON),
                 GramophoneMediaSourceFactory(
-                    MegaDataSource.Factory(CloudAuthDataSource.Factory(DefaultDataSource.Factory(this))),
+                    streamingDataSourceFactory(),
                     GramophoneExtractorsFactory().also {
                         it.setConstantBitrateSeekingEnabled(true)
                         it.setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
@@ -895,6 +899,48 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         return onSetRating(session, controller, mediaItemId, rating)
     }
 
+    private var streamCacheInstance: SimpleCache? = null
+    private var streamCacheBroken = false
+
+    /**
+     * The answer a drive gives for a track is kept on the phone. Replaying a streamed track, or
+     * seeking back into one, is then served from here instead of going out to the drive again, and
+     * a stream that had to be read twice is read once. Only http and https requests are kept; a
+     * file that already lives on this phone is read where it lies.
+     */
+    private fun streamCache(): SimpleCache? {
+        streamCacheInstance?.let { return it }
+        if (streamCacheBroken) return null
+        return try {
+            SimpleCache(
+                File(cacheDir, "streams"),
+                LeastRecentlyUsedCacheEvictor(512L * 1024 * 1024),
+                SimpleCache.DefaultCacheKeyFactory,
+                false
+            ).also {
+                streamCacheInstance = it
+                Log.i(TAG, "stream cache at ${File(cacheDir, "streams")}")
+            }
+        } catch (e: Exception) {
+            streamCacheBroken = true
+            Log.w(TAG, "the stream cache could not be opened, drives are read straight from the network", e)
+            null
+        }
+    }
+
+    private fun streamingDataSourceFactory(): DataSource.Factory {
+        val upstream = MegaDataSource.Factory(CloudAuthDataSource.Factory(DefaultDataSource.Factory(this)))
+        val cache = streamCache() ?: return upstream
+        return CacheDataSource.Factory()
+            .setCache(cache)
+            .setUpstreamDataSourceFactory(upstream)
+            .setCacheKeyFactory { dataSpec ->
+                val scheme = dataSpec.uri.scheme
+                if (scheme == "http" || scheme == "https") dataSpec.uri.toString() else null
+            }
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    }
+
     // When destroying, we should release server side player
     // alongside with the mediaSession.
     /**
@@ -912,7 +958,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                 .setEnableAudioOutputPlaybackParameters(true)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON),
             GramophoneMediaSourceFactory(
-                MegaDataSource.Factory(CloudAuthDataSource.Factory(DefaultDataSource.Factory(this))),
+                streamingDataSourceFactory(),
                 GramophoneExtractorsFactory().also {
                     it.setConstantBitrateSeekingEnabled(true)
                     it.setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
@@ -961,6 +1007,8 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         mediaSession = null
         broadcastAudioSessionClose()
         LyricWidgetProvider.update(this)
+        runCatching { streamCacheInstance?.release() }
+        streamCacheInstance = null
         internalPlaybackThread.quitSafely()
         super.onDestroy()
         Log.i(TAG, "-onDestroy()")
