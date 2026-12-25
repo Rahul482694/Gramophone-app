@@ -760,6 +760,82 @@ class InstinctUiTourTest {
             "${AudioCapture.blockCount} blocks, ${AudioCapture.positionSeconds}s"
         )
         shot("beat-mix-after")
+        tempoMatchDemo()
+        bassSwapDemo()
+    }
+
+    /**
+     * Two songs at different tempos, mixed with tempo matching on. A 120 BPM song into a 128 BPM one
+     * cannot be mixed at all without it: the fade is longer than the gap between their beats, so the
+     * second song's beats walk away from the first's. The proof is the controller's own line naming
+     * the speed it set, and the handover still landing on the beat.
+     */
+    private fun tempoMatchDemo() {
+        val slow = existingTone("Instinct Tempo 120") ?: writeTone("Instinct Tempo 120", 220.0, 24, 120)
+        val fast = existingTone("Instinct Tempo 128") ?: writeTone("Instinct Tempo 128", 330.0, 24, 128)
+        Thread.sleep(2_000)
+        record("two tracks at different tempos are in the library", slow.isNotEmpty() && fast.isNotEmpty())
+        prefs().edit()
+            .putBoolean("crossfade_enabled", true)
+            .putInt("crossfade_duration", 6)
+            .putBoolean("beat_mixing_enabled", true)
+            .putBoolean("tempo_match_enabled", true)
+            .apply()
+        shell("logcat -c")
+        launchApp()
+        device.wait(Until.hasObject(By.textContains("Instinct Tempo")), 20_000)
+        tapText("Songs", 5_000)
+        record("the slower of the two tracks plays", tapRow("Instinct Tempo 120"))
+        // The fade starts six seconds before the end of a twenty-four second track.
+        Thread.sleep(22_000)
+        val log = logcat("Crossfade")
+        val line = log.lineSequence().firstOrNull { it.contains("tempo match:") }
+        record(
+            "the tempo is matched for the mix",
+            line != null,
+            line?.substringAfter("Crossfade: ")?.take(120) ?: "no tempo match line in the log"
+        )
+        val beatLine = log.lineSequence().firstOrNull { it.contains("beat mix:") }
+        record(
+            "the mix still lands on the beat",
+            beatLine != null,
+            beatLine?.substringAfter("Crossfade: ")?.take(140) ?: "no beat mix line in the log"
+        )
+        shot("tempo-match")
+    }
+
+    /**
+     * The same pair with the bass swap on and off, written at 60 Hz so the low band carries
+     * something the analysis can measure: with the swap on, the ending song's low end is gone by the
+     * end of the fade, and the capture's energy below 150 Hz falls with it.
+     */
+    private fun bassSwapDemo() {
+        val lowA = existingTone("Instinct Bass A") ?: writeTone("Instinct Bass A", 60.0, 24, 120, 0.9)
+        val lowB = existingTone("Instinct Bass B") ?: writeTone("Instinct Bass B", 60.0, 24, 120, 0.9)
+        Thread.sleep(2_000)
+        record("two bass tracks are in the library", lowA.isNotEmpty() && lowB.isNotEmpty())
+        for ((label, swap) in listOf("off" to false, "on" to true)) {
+            prefs().edit()
+                .putBoolean("crossfade_enabled", true)
+                .putInt("crossfade_duration", 6)
+                .putBoolean("beat_mixing_enabled", true)
+                .putBoolean("bass_swap_enabled", swap)
+                .apply()
+            launchApp()
+            device.wait(Until.hasObject(By.textContains("Instinct Bass")), 20_000)
+            tapText("Songs", 5_000)
+            val capture = File(ctx.cacheDir, "bass-swap-$label.wav")
+            AudioCapture.start(capture, 44100)
+            tapRow("Instinct Bass A")
+            waitForCapture(2.0)
+            waitForCapture(24.0)
+            AudioCapture.stop()
+            record(
+                "the bass mix was captured with the swap $label",
+                capture.exists() && capture.length() > 200_000,
+                "${capture.length()} bytes"
+            )
+        }
     }
 
     private fun runStatsDemo() {

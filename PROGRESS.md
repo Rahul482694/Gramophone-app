@@ -1798,3 +1798,12 @@ and the beat-mix capture analysis already reports where the handover lands again
 **Resume point**: the code for both is in (`BassSwapAudioProcessor`, `PlaybackSpeedGate`, the speed and
 swap amounts driven from `CrossfadeController.beginFade`/`driveBassSwap`/`endFade`). Next: extend
 `runBeatMixDemo` in the walk with the two measurements above, then run `phase=beat` on the tip.
+The two mixing proofs are now in the walk (`tempoMatchDemo`, `bassSwapDemo`) and in the workflow:
+the beat phase pulls `bass-swap-off.wav` and `bass-swap-on.wav` and runs
+`.github/scripts/bass-swap-analysis.py`, which measures the energy below 150 Hz over the last four
+seconds of each capture and fails when the swap did not take at least 3 dB out of the low end. The
+tempo proof reads the controller's own log line ("tempo match: incoming at 0.9xx ...") and the beat
+line beside it.
+
+**Resume point**: run `phase=beat` on this tip and read the new lines; the tempo line has to appear
+and the bass analysis has to print PASS.
