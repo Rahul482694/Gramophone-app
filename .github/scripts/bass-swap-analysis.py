@@ -24,14 +24,11 @@ TOP_HZ = 900.0
 # The click that marks every beat of the demo tones is a step in the envelope, and a step carries a
 # little energy at every frequency, 900 Hz included. The tone is only counted once it is there for
 # half a second, which a click never is.
-WINDOW_SECONDS = 0.25
+WINDOW_SECONDS = 0.5
 SUSTAINED_WINDOWS = 3
 # The demo sets a six second fade and the swap's cutoff opens as the fade goes on, so the window is
 # the last third of it: early in the fade the filter is still below the tone and there is nothing to
 # see, and at the very end the ending song is silent whatever the swap did.
-FADE_SECONDS = 6.0
-FADE_FROM = 0.70
-FADE_TO = 0.90
 MIN_DROP_DB = 3.0
 
 
@@ -51,25 +48,38 @@ def load(path):
     return samples, rate
 
 
-def top_onset(samples, rate):
-    """When the incoming song's top tone starts, in seconds, or None if it never does."""
+def fade_window(samples, rate):
+    """Where the fade is, from the incoming song's own level: seconds (start, end).
+
+    The incoming tone is silent until the fade begins, rises through it and then holds. Its rise
+    marks the start of the fade and the point where it stops rising marks the end, so the window
+    does not depend on a clock or on the fade's length.
+    """
     step = max(1, int(rate * WINDOW_SECONDS))
     count = samples.size // step
-    if count == 0:
+    if count < 4:
         return None
     frames = samples[: count * step].reshape(count, step)
     index = np.arange(step)
     phase = 2.0 * np.pi * TOP_HZ / rate * index
     level = np.hypot(frames @ np.cos(phase), frames @ np.sin(phase)) / step
-    if level.max() <= 0:
+    peak = level.max()
+    if peak <= 0:
         return None
-    loud = level > 0.2 * level.max()
-    run = 0
-    for index, is_loud in enumerate(loud):
-        run = run + 1 if is_loud else 0
-        if run >= SUSTAINED_WINDOWS:
-            return float(index - SUSTAINED_WINDOWS + 1) * step / rate
-    return None
+
+    def first_sustained(threshold, windows):
+        run = 0
+        for position, value in enumerate(level):
+            run = run + 1 if value > threshold * peak else 0
+            if run >= windows:
+                return (position - windows + 1) * step / rate
+        return None
+
+    start = first_sustained(0.05, 2)
+    end = first_sustained(0.85, 4)
+    if start is None or end is None or end <= start:
+        return None
+    return start, end
 
 
 def low_band_share(samples, rate, start, span):
@@ -90,15 +100,18 @@ def low_band_share(samples, rate, start, span):
 
 def measure(path):
     samples, rate = load(path)
-    onset = top_onset(samples, rate)
-    if onset is None:
+    window = fade_window(samples, rate)
+    if window is None:
         raise SystemExit(f"{path}: the incoming song never appeared, so there was no fade to measure")
-    start = onset + FADE_SECONDS * FADE_FROM
-    span = FADE_SECONDS * (FADE_TO - FADE_FROM)
-    share = low_band_share(samples, rate, start, span)
+    start, end = window
+    # The last part of the fade: the swap's cutoff opens as the fade goes on, so early on it is
+    # still under the tone and there is nothing to see, and right at the end the ending song is
+    # silent whatever the swap did.
+    measure_from = start + (end - start) * 0.6
+    share = low_band_share(samples, rate, measure_from, end - measure_from)
     print(
-        f"{path}: fade at {onset:.1f}s, low band {share:6.1f} dB of the mix "
-        f"over {start - onset:.1f}-{start - onset + span:.1f}s of the fade"
+        f"{path}: fade {start:.1f}-{end:.1f}s, low band {share:6.1f} dB of the mix "
+        f"over its last {100 * (1 - 0.6):.0f}%"
     )
     return share
 
