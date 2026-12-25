@@ -1560,3 +1560,6 @@ complaints:
 
 **Resume point**: run `phase=cloud` and `phase=feature` on this tip and read the three numbers plus
 "the card on the drive screen says what is playing" before changing any scroll or playback code.
+The walk also samples the media session's own position against the wall clock while a drive track
+plays (`streamProgress`), so an audio stall shows up as the track losing ground on the clock even
+while the session still says PLAYING.

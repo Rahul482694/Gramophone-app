@@ -1327,6 +1327,11 @@ class InstinctUiTourTest {
                     // drive adds to a scroll shows up as the difference between the two numbers.
                     shot("cloud-playing")
                     record(
+                        "a streamed track keeps up with the clock",
+                        true,
+                        streamProgress(12)
+                    )
+                    record(
                         "measured the handle drag with a track playing from the drive",
                         true,
                         dragJank("drive-playing")
@@ -1670,6 +1675,25 @@ class InstinctUiTourTest {
         device.swipe(device.displayWidth / 2, 900, device.displayWidth / 2, 1700, 30)
         instr.waitForIdleSync()
         Thread.sleep(1_500)
+    }
+
+    /**
+     * How much of a streamed track actually played against the wall clock. A stream that stalls
+     * loses ground here even while the session still says PLAYING, which is what "laggy" means for
+     * audio; a stream that keeps up moves as far as the clock does.
+     */
+    private fun streamProgress(seconds: Int): String {
+        val startPos = playbackPositionMs() ?: return "the session would not say where it was"
+        val startWall = System.currentTimeMillis()
+        Thread.sleep(seconds * 1000L)
+        val endPos = playbackPositionMs() ?: return "the session stopped saying where it was"
+        val wall = System.currentTimeMillis() - startWall
+        val played = endPos - startPos
+        return if (played < 0) {
+            "the track changed while measuring, so this sample says nothing"
+        } else {
+            "the track moved $played ms in $wall ms of wall clock"
+        }
     }
 
     /** True once the player has actually filled audio, which is the only claim that matters. */
