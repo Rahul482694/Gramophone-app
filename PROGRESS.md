@@ -1607,3 +1607,25 @@ The card is proven on this tip: "the card on the drive screen says what is playi
 the tap)".
 
 **Resume point**: read those two numbers with the drag percentiles before changing any drive code.
+### The numbers, fixed tip (4c51dd73), cloud phase, run 51736043810
+
+- "the drive screen draws its rows after the tap (1222 ms to the first track row)".
+- "the card on the drive screen says what is playing (1647 ms after the tap, title "Gramophone
+  test - On The Sunny Side Of Life - 20261225-0600")" and the frame shows cover, title, drive name
+  and a pause button above the navigation bar.
+- "the drive's track starts after the tap" FAILED at 39,619 ms, and that number is the walk's own
+  retries, not the app: Pixeldrain refused the first two taps and each wait is 8 s. The device log
+  shows what the app actually did on the drive screen: `CloudPlay: playing ...` then
+  `playback state 2` then `playback state 3` 710 ms later, and again 176 ms later on the second
+  track. A real stream reaches READY in under a second here.
+- "a streamed track keeps up with the clock" said the track moved 0 ms in 12 s, which is the media
+  session dump not reporting this app's position (the same dump never said PLAYING while the
+  capture was filling), so that measurement is worthless as printed and must not be quoted.
+- The drag, with the fix: 50th percentile 53 ms, 90th 69 ms, 95th 73 ms, 99th 101 ms, 142 of 184
+  frames slow in "issue draw commands", 90 slow in the UI thread. Playing from the drive against
+  paused: 53 ms against 53 ms at the 50th, 69 against 73 at the 90th, so playback from a drive adds
+  nothing to the drag.
+
+**Resume point**: the unfixed drag is running on branch `instinct/before-drag` (tip a82f8c4d,
+`phase=feature`, run 51737570191). Read its "measured the handle drag on the songs list" line and
+put it beside the fixed tip's. Delete that branch once it is read.
