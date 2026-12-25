@@ -246,6 +246,8 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
     private var lastSentNotificationLyric: String? = null
     private lateinit var afFormatTracker: AfFormatTracker
     private lateinit var rgAp: ReplayGainAudioProcessor
+    private lateinit var primaryBassSwap: BassSwapAudioProcessor
+    private lateinit var fadeBassSwap: BassSwapAudioProcessor
     private lateinit var crossfade: CrossfadeController
     private lateinit var playHistory: PlayHistory
     private lateinit var playTracker: PlayTracker
@@ -489,6 +491,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
             }
         }
         rgAp = ReplayGainAudioProcessor()
+        primaryBassSwap = BassSwapAudioProcessor()
         prefs.registerOnSharedPreferenceChangeListener(this)
         onSharedPreferenceChanged(prefs, null) // read initial values
         val player = EndedWorkaroundPlayer(
@@ -498,7 +501,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                 this,
                 GramophoneRenderFactory(
                     this, rgAp, this::onAudioSinkInputFormatChanged,
-                    afFormatTracker::setAudioSink
+                    afFormatTracker::setAudioSink, bassSwap = primaryBassSwap
                 )
                     .setEnableHighResolutionPcmOutput(true)
                     .setEnableDecoderFallback(true)
@@ -547,7 +550,9 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         player.exoPlayer.addAnalyticsListener(afFormatTracker)
         player.exoPlayer.addAnalyticsListener(this)
         player.exoPlayer.setShuffleOrder(CircularShuffleOrder(player, 0, 0, Random.nextLong()))
-        crossfade = CrossfadeController(this, prefs, player.exoPlayer) { createCrossfadePlayer() }
+        crossfade = CrossfadeController(
+            this, prefs, player.exoPlayer, primaryBassSwap, fadeBassSwap
+        ) { createCrossfadePlayer() }
         crossfade.start()
         // Listening history is recorded from the day this build runs; it only grows forward.
         playHistory = PlayHistory(this)
@@ -998,9 +1003,10 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
      */
     private fun createCrossfadePlayer(): ExoPlayer {
         val fadeRgAp = ReplayGainAudioProcessor()
+        fadeBassSwap = BassSwapAudioProcessor()
         return ExoPlayer.Builder(
             this,
-            GramophoneRenderFactory(this, fadeRgAp, {}, {})
+            GramophoneRenderFactory(this, fadeRgAp, {}, {}, bassSwap = fadeBassSwap)
                 .setEnableHighResolutionPcmOutput(true)
                 .setEnableDecoderFallback(true)
                 .setEnableAudioOutputPlaybackParameters(true)
@@ -1136,7 +1142,8 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                     key == CrossfadeController.KEY_ENABLED ||
                     key == CrossfadeController.KEY_DURATION ||
                     key == CrossfadeController.KEY_BEAT_MIXING ||
-                    key == CrossfadeController.KEY_TEMPO_MATCH)
+                    key == CrossfadeController.KEY_TEMPO_MATCH ||
+                    key == CrossfadeController.KEY_BASS_SWAP)
         ) {
             crossfade.reloadPrefs()
         }

@@ -1485,6 +1485,8 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="duplicates_deleted">Deleted %1$d files and freed %2$s.</string>
     <string name="duplicates_delete_failed">The files could not be deleted. Nothing was changed.</string>
     <string name="duplicates_confirm">Delete</string>
+    <string name="settings_bass_swap">Swap the bass</string>
+    <string name="settings_bass_swap_summary">Take the low end out of the song that is ending as the mix goes on, so the two kick drums do not land together. The song coming in keeps all of its own.</string>
     <string name="settings_tempo_match">Match the tempo</string>
     <string name="settings_tempo_match_summary">Play the song that is starting at the tempo of the one that is ending, so the two stay together through the fade. The song keeps its key; it only runs a little faster or slower.</string>
     <string name="settings_duplicates">Duplicates</string>

@@ -37,6 +37,8 @@ import androidx.media3.exoplayer.video.VideoRendererEventListener
 import io.github.rahul482694.gramophone.logic.utils.PostAmpAudioOutputProvider
 import io.github.rahul482694.gramophone.BuildConfig
 import io.github.rahul482694.gramophone.logic.utils.CaptureAudioProcessor
+import io.github.rahul482694.gramophone.logic.utils.BassSwapAudioProcessor
+import io.github.rahul482694.gramophone.logic.utils.PlaybackSpeedGate
 import io.github.rahul482694.gramophone.logic.utils.LoudnessNormalizerAudioProcessor
 import io.github.rahul482694.gramophone.logic.utils.ParametricEqProcessor
 import io.github.rahul482694.gramophone.logic.utils.ReplayGainAudioProcessor
@@ -49,7 +51,8 @@ class GramophoneRenderFactory(
     private val audioSinkListener: (PostAmpAudioOutputProvider) -> Unit,
     private val captureAudioProcessor: CaptureAudioProcessor = CaptureAudioProcessor(),
     private val loudnessNormalizer: LoudnessNormalizerAudioProcessor = LoudnessNormalizerAudioProcessor(),
-    private val parametricEq: ParametricEqProcessor = ParametricEqProcessor()
+    private val parametricEq: ParametricEqProcessor = ParametricEqProcessor(),
+    private val bassSwap: BassSwapAudioProcessor = BassSwapAudioProcessor()
 ) :
     DefaultRenderersFactory(context) {
     override fun buildTextRenderers(
@@ -130,14 +133,15 @@ class GramophoneRenderFactory(
                 // ReplayGain first, then the live normaliser, then the headphone correction, then
                 // the debug capture tap so the recording is exactly what the listener hears.
                 return if (BuildConfig.DEBUG) {
-                    arrayOf(rgAp, loudnessNormalizer, parametricEq, captureAudioProcessor)
+                    arrayOf(rgAp, loudnessNormalizer, parametricEq, bassSwap, captureAudioProcessor)
                 } else {
-                    arrayOf(rgAp, loudnessNormalizer, parametricEq)
+                    arrayOf(rgAp, loudnessNormalizer, parametricEq, bassSwap)
                 }
             }
 
             override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters {
-                return PlaybackParameters.DEFAULT
+                // Normal speed unless a mix is matching two tempos; see PlaybackSpeedGate.
+                return if (PlaybackSpeedGate.enabled) playbackParameters else PlaybackParameters.DEFAULT
             }
 
             override fun applySkipSilenceEnabled(skipSilenceEnabled: Boolean): Boolean {

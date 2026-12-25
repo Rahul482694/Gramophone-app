@@ -54,6 +54,8 @@ class CrossfadeController(
     private val context: Context,
     private val prefs: SharedPreferences,
     private val primary: ExoPlayer,
+    private val primaryBass: BassSwapAudioProcessor,
+    private val secondaryBass: BassSwapAudioProcessor,
     private val createSecondary: () -> ExoPlayer
 ) {
     companion object {
@@ -61,6 +63,7 @@ class CrossfadeController(
         const val KEY_DURATION = "crossfade_duration"
         const val KEY_BEAT_MIXING = "beat_mixing_enabled"
         const val KEY_TEMPO_MATCH = "tempo_match_enabled"
+        const val KEY_BASS_SWAP = "bass_swap_enabled"
         const val DEFAULT_DURATION_SECONDS = 6
 
         private const val TICK_MS = 50L
@@ -91,6 +94,9 @@ class CrossfadeController(
     private var fadeMs = DEFAULT_DURATION_SECONDS * 1000L
     private var beatMixing = false
     private var tempoMatch = false
+    private var bassSwap = false
+    private var fadeStartedAt = 0L
+    private var fadeLengthNowMs = 1L
 
     /** When the incoming song was started silently, or 0 when no pre-roll is running. */
     private var preRollAt = 0L
@@ -170,6 +176,12 @@ class CrossfadeController(
         val wasBeatMixing = beatMixing
         beatMixing = prefs.getBoolean(KEY_BEAT_MIXING, false)
         tempoMatch = prefs.getBoolean(KEY_TEMPO_MATCH, false)
+        bassSwap = prefs.getBoolean(KEY_BASS_SWAP, false)
+        PlaybackSpeedGate.enabled = tempoMatch
+        if (!bassSwap) {
+            primaryBass.amount = 0f
+            secondaryBass.amount = 0f
+        }
         if (wasBeatMixing != beatMixing) mirroredItem = null
         if (!enabled) {
             stopTicker()
@@ -217,6 +229,7 @@ class CrossfadeController(
                     primary.setVolume(action.secondaryGain)
                     secondary?.setVolume(action.primaryGain)
                 }
+                driveBassSwap()
             }
 
             CrossfadeEngine.Action.Finish -> endFade()
@@ -242,6 +255,8 @@ class CrossfadeController(
             // primary and the incoming one on the secondary.
             primary.setVolume(1f)
             p.playbackParameters = PlaybackParameters(1f)
+            fadeStartedAt = SystemClock.elapsedRealtime()
+            fadeLengthNowMs = fadeLengthMs.coerceAtLeast(1L)
             incomingOnSecondary = true
             alignmentChecked = false
             alignmentSamples.clear()
@@ -249,6 +264,8 @@ class CrossfadeController(
             return
         }
         incomingOnSecondary = false
+        fadeStartedAt = SystemClock.elapsedRealtime()
+        fadeLengthNowMs = fadeLengthMs.coerceAtLeast(1L)
         val position = primary.currentPosition
         // The ending song carries on at full on the secondary player, which is the one that fades
         // out; the primary goes to the song that is starting and comes up from silence.
@@ -309,7 +326,31 @@ class CrossfadeController(
         Log.i(TAG, "crossfade started at $position ms, ${usedFadeMs} ms long")
     }
 
+    /**
+     * The ending song loses its lows as the mix goes on, so the two kick drums never land together.
+     * Which player is which depends on how the fade was started, so the amounts are handed out the
+     * same way the gains are.
+     */
+    private fun driveBassSwap() {
+        if (!bassSwap) {
+            primaryBass.amount = 0f
+            secondaryBass.amount = 0f
+            return
+        }
+        val progress = ((SystemClock.elapsedRealtime() - fadeStartedAt).toFloat() /
+                fadeLengthNowMs.toFloat()).coerceIn(0f, 1f)
+        if (incomingOnSecondary) {
+            primaryBass.amount = progress
+            secondaryBass.amount = 0f
+        } else {
+            secondaryBass.amount = progress
+            primaryBass.amount = 0f
+        }
+    }
+
     private fun endFade() {
+        primaryBass.amount = 0f
+        secondaryBass.amount = 0f
         secondary?.playbackParameters = PlaybackParameters(1f)
         // The mix is over: the song that came in plays at its own tempo from here on.
         primary.playbackParameters = PlaybackParameters(1f)
