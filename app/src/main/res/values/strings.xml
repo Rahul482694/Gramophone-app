@@ -1482,7 +1482,10 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="smart_preview">First up: %1$s</string>
     <string name="duplicates_delete">Keep the first, delete the other %1$d</string>
     <string name="duplicates_delete_question">Delete these files?\n\n%1$s\n\nThat frees %2$s. Nothing else on the phone is touched, and it cannot be undone.</string>
-    <string name="duplicates_deleted">Deleted %1$d files and freed %2$s.</string>
+    <plurals name="duplicates_deleted">
+        <item quantity="one">Deleted %1$d file and freed %2$s.</item>
+        <item quantity="other">Deleted %1$d files and freed %2$s.</item>
+    </plurals>
     <string name="duplicates_delete_failed">The files could not be deleted. Nothing was changed.</string>
     <string name="duplicates_confirm">Delete</string>
     <string name="settings_bass_swap">Swap the bass</string>

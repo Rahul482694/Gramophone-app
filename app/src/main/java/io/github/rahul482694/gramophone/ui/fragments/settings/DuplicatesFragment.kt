@@ -150,7 +150,12 @@ class DuplicatesFragment : Fragment() {
                         )
                     }
                     if (done) {
-                        note = getString(R.string.duplicates_deleted, extras.size, megabytes(freed))
+                        note = resources.getQuantityString(
+                            R.plurals.duplicates_deleted,
+                            extras.size,
+                            extras.size,
+                            megabytes(freed)
+                        )
                         reload()
                     }
                 }
