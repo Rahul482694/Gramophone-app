@@ -1473,3 +1473,15 @@ screen shipped on 19 December; the recap did not, and this is it.
 artist and count), taps Save, and checks a PNG of more than ten kilobytes landed in
 Pictures/Gramophone; the workflow pulls that folder into `out/recap`. Next: a `phase=stats` run on
 this tip, then look at the pulled image at his phone's metrics before anything is published.
+
+## The row menu that ran off the screen
+
+At his metrics (1080x2220 at 480 dpi) the menu on a song row carries ten entries and the last one,
+Exclude from library, was drawn below the bottom edge of the screen. It could be reached by dragging
+the menu, and nothing on screen said so. He would have hit that the first time he opened the menu.
+
+The row menu now opens in a compact overlay of its own (`ThemeOverlay.App.PopupMenu`): the item
+height and the label size are smaller, and every entry fits on screen without a drag. Nothing was
+taken out of the menu. The tour now records whether the last entry is drawn as soon as the menu
+opens, before any scrolling, and then taps it, so a regression shows up as a failed line rather than
+as a drag that quietly works.

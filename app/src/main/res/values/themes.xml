@@ -93,6 +93,20 @@
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
+    <!-- The menu on a song row carries ten entries, and at his phone's metrics (1080x2220 at 480
+         dpi) the last one, Exclude from library, fell below the screen edge and could only be
+         reached by dragging the menu. A compact item height and a slightly smaller label keep every
+         entry on screen without taking any of them away. -->
+    <style name="ThemeOverlay.App.PopupMenu" parent="">
+        <item name="android:listPreferredItemHeightSmall">42dp</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.App.PopupMenu</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.App.PopupMenu</item>
+    </style>
+
+    <style name="TextAppearance.App.PopupMenu" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
     <style name="ThemeOverlay.App.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/ModalBottomSheetDialog</item>
         <item name="enableEdgeToEdge">true</item>

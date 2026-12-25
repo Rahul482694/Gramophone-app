@@ -1943,6 +1943,13 @@ class InstinctUiTourTest {
             // opens one in the grid layouts, which is what made this step intermittent.
             openRowMenu(song)
             shot("filter-menu")
+            // Every entry has to be on screen without a drag: the last one used to sit below the edge.
+            val fits = device.hasObject(By.text("Exclude from library"))
+            record(
+                "the whole row menu fits on screen",
+                fits,
+                if (fits) "the last entry is drawn" else "the last entry is below the edge"
+            )
             var excluded = tapMenuEntry("Exclude from library")
             if (!excluded) {
                 val again = device.findObject(By.textContains("Instinct Tone A"))

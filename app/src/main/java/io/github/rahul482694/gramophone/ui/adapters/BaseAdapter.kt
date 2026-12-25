@@ -335,6 +335,17 @@ abstract class BaseAdapter<T : Any>(
         }
     }
 
+    /**
+     * The menu a row opens, in the compact overlay: the full set of entries is taller than his screen
+     * at his metrics, and the last one used to sit below the edge where nothing could reach it
+     * without a drag.
+     */
+    private fun rowMenu(anchor: android.view.View): PopupMenu =
+        PopupMenu(
+            android.view.ContextThemeWrapper(anchor.context, R.style.ThemeOverlay_App_PopupMenu),
+            anchor
+        )
+
     override fun onBindViewHolder(
         holder: ViewHolder,
         position: Int
@@ -351,7 +362,7 @@ abstract class BaseAdapter<T : Any>(
             holder.trackCount!!.text = trackCountOf(item)
             if (hasMenu) {
                 holder.itemView.setOnLongClickListener {
-                    val popupMenu = PopupMenu(it.context, it)
+                    val popupMenu = rowMenu(it)
                     onMenu(item, popupMenu)
                     popupMenu.show()
                     true
@@ -372,7 +383,7 @@ abstract class BaseAdapter<T : Any>(
         }
         if (hasMenu) {
             holder.moreButton?.setOnClickListener {
-                val popupMenu = PopupMenu(it.context, it)
+                val popupMenu = rowMenu(it)
                 onMenu(item, popupMenu)
                 popupMenu.show()
             }
