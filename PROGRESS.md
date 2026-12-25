@@ -1807,3 +1807,16 @@ line beside it.
 
 **Resume point**: run `phase=beat` on this tip and read the new lines; the tempo line has to appear
 and the bass analysis has to print PASS.
+
+### v1.26 played nothing, and why
+
+The release build of v1.26 opened and showed the library, then failed the playback proof: every
+song errored at 0 ms with `java.lang.IllegalArgumentException: The source buffer is this buffer` from
+`BassSwapAudioProcessor.queueInput`. The cause is the empty input the pipeline sends before it has any
+audio: `replaceOutputBuffer(0)` hands back media3's shared `EMPTY_BUFFER`, and `put` on a buffer with
+itself as the source throws. The other processors in the chain return early on an empty input, which is
+why only the new one was hit. v1.27 returns early too.
+
+**Resume point**: v1.27 is the fix. Wait for its build/smoke/prove to go green, then run
+`phase=beat` on this tip for the tempo-match and bass-swap proofs, and `phase=feature` for the two
+frames the morning message needs (the duplicates screen after a delete and the smart playlist playing).

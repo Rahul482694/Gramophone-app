@@ -94,6 +94,11 @@ class BassSwapAudioProcessor : BaseAudioProcessor() {
 
     override fun queueInput(inputBuffer: ByteBuffer) {
         val amount = amount
+        // An empty input is normal: the pipeline asks every processor for output before it has any
+        // input. replaceOutputBuffer(0) hands back the shared empty buffer, and copying a buffer
+        // into itself throws "The source buffer is this buffer", which is what killed playback in
+        // v1.26 the moment a song started. There is nothing to process, so there is nothing to do.
+        if (!inputBuffer.hasRemaining()) return
         if (amount <= 0.001f) {
             replaceOutputBuffer(inputBuffer.remaining()).put(inputBuffer).flip()
             return
