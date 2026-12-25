@@ -69,6 +69,8 @@ import androidx.media3.common.util.Log
 import androidx.media3.common.util.Util
 import androidx.media3.common.util.Util.isBitmapFactorySupportedMimeType
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
@@ -905,8 +907,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
     /**
      * The answer a drive gives for a track is kept on the phone. Replaying a streamed track, or
      * seeking back into one, is then served from here instead of going out to the drive again, and
-     * a stream that had to be read twice is read once. Only http and https requests are kept; a
-     * file that already lives on this phone is read where it lies.
+     * a stream that had to be read twice is read once.
      */
     private fun streamCache(): SimpleCache? {
         streamCacheInstance?.let { return it }
@@ -914,9 +915,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         return try {
             SimpleCache(
                 File(cacheDir, "streams"),
-                LeastRecentlyUsedCacheEvictor(512L * 1024 * 1024),
-                SimpleCache.DefaultCacheKeyFactory,
-                false
+                LeastRecentlyUsedCacheEvictor(512L * 1024 * 1024)
             ).also {
                 streamCacheInstance = it
                 Log.i(TAG, "stream cache at ${File(cacheDir, "streams")}")
@@ -931,14 +930,59 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
     private fun streamingDataSourceFactory(): DataSource.Factory {
         val upstream = MegaDataSource.Factory(CloudAuthDataSource.Factory(DefaultDataSource.Factory(this)))
         val cache = streamCache() ?: return upstream
-        return CacheDataSource.Factory()
+        val cached = CacheDataSource.Factory()
             .setCache(cache)
             .setUpstreamDataSourceFactory(upstream)
-            .setCacheKeyFactory { dataSpec ->
-                val scheme = dataSpec.uri.scheme
-                if (scheme == "http" || scheme == "https") dataSpec.uri.toString() else null
-            }
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        return CacheForNetworkOnly.Factory(cached, upstream)
+    }
+
+    /**
+     * Reads a network stream through the cache and everything else straight from where it lies: a
+     * file on this phone must never be copied into a cache to be played, and a drive's stream is
+     * worth keeping. The choice is made per request because that is the first point that knows
+     * which kind of request it is.
+     */
+    private class CacheForNetworkOnly(
+        private val cached: DataSource,
+        private val plain: DataSource
+    ) : DataSource {
+        private val listeners = ArrayList<TransferListener>()
+        private var delegate: DataSource? = null
+
+        override fun addTransferListener(transferListener: TransferListener) {
+            listeners.add(transferListener)
+            delegate?.addTransferListener(transferListener)
+        }
+
+        override fun open(dataSpec: DataSpec): Long {
+            val scheme = dataSpec.uri.scheme
+            val source = if (scheme == "http" || scheme == "https") cached else plain
+            listeners.forEach { source.addTransferListener(it) }
+            delegate = source
+            return source.open(dataSpec)
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+            delegate?.read(buffer, offset, length) ?: C.RESULT_END_OF_INPUT
+
+        override fun getUri(): Uri? = delegate?.uri
+
+        override fun getResponseHeaders(): Map<String, List<String>> =
+            delegate?.responseHeaders ?: emptyMap()
+
+        override fun close() {
+            delegate?.close()
+            delegate = null
+        }
+
+        class Factory(
+            private val cached: DataSource.Factory,
+            private val plain: DataSource.Factory
+        ) : DataSource.Factory {
+            override fun createDataSource(): DataSource =
+                CacheForNetworkOnly(cached.createDataSource(), plain.createDataSource())
+        }
     }
 
     // When destroying, we should release server side player
