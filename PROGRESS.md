@@ -1498,3 +1498,44 @@ release note in `instinct-release.yml` names the fix.
 Next piece after that: the two-line title for a long file name, which waits on his answer, and the
 Google Drive delete proof, which needs a refresh token for `rahul000ehb` in the repo secrets or his
 word that the two-layer proof is enough.
+## Three performance complaints from his phone (25 December, v1.22 installed)
+
+He sent a 32-second recording: browsing Cloud drive, playing a Drive track, then Home. Three
+complaints, one batch: Drive playback feels laggy; the player card does not appear when music
+starts and only shows once he is back on Home; the A-to-Z handle on the right edge of Home scrolls
+at what he calls 10 frames per second.
+
+What the recording shows: the Cloud drive screen is its own activity and draws no player at all,
+so nothing on that screen answers the tap that started the music; the card is there the moment
+Home is drawn. The Home list he was scrolling carries his Google Drive tracks alongside local
+ones, so every row he drags past is a cloud row.
+
+Causes, and what establishes each one (no fix before the evidence):
+
+1. **Card missing on the Cloud drive screen.** `CloudDriveActivity.play()` builds the queue and
+   hands it to the browser; the activity has no player view in `activity_cloud_files.xml` and no
+   listener that would show one. That is the whole cause: the screen that starts playback is the
+   one screen with no player. Fix: a compact now-playing card at the bottom of that screen, bound
+   to the same `MediaBrowser`, drawn as soon as an item is playing, tapping it opens the full
+   player. Proof: a tour step on that screen that plays a track and asserts the card is on screen,
+   with the frame attached.
+
+2. **Drive playback lag.** Not yet established. Measure before touching anything: while a Drive
+   track plays, count buffering stalls (`onPlaybackStateChanged` to `STATE_BUFFERING`), read
+   `totalBufferedDuration` over time, and grep the logcat for AudioTrack underruns; run the same
+   measurement on a local track as the control. The candidates are the default load control against
+   a slow redirecting stream, a credential round trip on every `open()` in `CloudAuthDataSource`,
+   and no cache in front of the source. The fix follows the number.
+
+3. **A-to-Z drag at ~10 fps.** Measure with `adb shell dumpsys gfxinfo <pkg> framestats` across a
+   scripted drag of the handle: janky frames out of total, and which stage dominates. Suspects read
+   from the code: `RecyclerViewHelper.scrollTo()` calls `stopScroll()` and
+   `scrollToPositionWithOffset()` on every touch move, so every frame is a fresh layout; every
+   rebind runs a Coil request with `crossfade(true)` and rebuilds title and subtitle strings; and
+   the row cache is left at the RecyclerView default. Fix the stage the numbers name, then re-run
+   the same measurement and report before and after.
+
+**Resume point**: nothing changed in the app yet. Next: extend `cloudTour` in
+`InstinctUiTourTest.kt` with the two measurements (stall count and buffered duration for a Drive
+track against a local track; gfxinfo framestats around a scripted drag of the A-to-Z handle), land
+the card on the Cloud drive screen, then run `phase=cloud` and `phase=feature` and compare.
