@@ -60,6 +60,7 @@ class CrossfadeController(
         const val KEY_ENABLED = "crossfade_enabled"
         const val KEY_DURATION = "crossfade_duration"
         const val KEY_BEAT_MIXING = "beat_mixing_enabled"
+        const val KEY_TEMPO_MATCH = "tempo_match_enabled"
         const val DEFAULT_DURATION_SECONDS = 6
 
         private const val TICK_MS = 50L
@@ -89,6 +90,7 @@ class CrossfadeController(
     private var enabled = false
     private var fadeMs = DEFAULT_DURATION_SECONDS * 1000L
     private var beatMixing = false
+    private var tempoMatch = false
 
     /** When the incoming song was started silently, or 0 when no pre-roll is running. */
     private var preRollAt = 0L
@@ -167,6 +169,7 @@ class CrossfadeController(
             .coerceIn(1, 30) * 1000L
         val wasBeatMixing = beatMixing
         beatMixing = prefs.getBoolean(KEY_BEAT_MIXING, false)
+        tempoMatch = prefs.getBoolean(KEY_TEMPO_MATCH, false)
         if (wasBeatMixing != beatMixing) mirroredItem = null
         if (!enabled) {
             stopTicker()
@@ -275,6 +278,19 @@ class CrossfadeController(
                     incomingFirstBeatMs = incoming.firstBeatMs,
                     intervalMs = outgoing.beatIntervalMs
                 )
+                if (tempoMatch) {
+                    // The two songs only stay together for the length of the fade if they are going
+                    // at the same tempo: a 120 BPM song into a 128 BPM one drifts a whole beat apart
+                    // in under eight beats. The incoming song is played at the ending song's tempo
+                    // for the fade, with the pitch left alone so it keeps its key.
+                    val ratio = (outgoing.bpm / incoming.bpm).coerceIn(0.90, 1.10).toFloat()
+                    primary.playbackParameters = PlaybackParameters(ratio)
+                    Log.i(
+                        TAG,
+                        "tempo match: incoming at ${String.format(java.util.Locale.ROOT, "%.3f", ratio)}x " +
+                                "so ${incoming.bpm} BPM runs at ${outgoing.bpm} BPM"
+                    )
+                }
                 Log.i(
                     TAG,
                     "beat mix: ${outgoing.bpm} into ${incoming.bpm} BPM, $beats beats " +
@@ -295,6 +311,8 @@ class CrossfadeController(
 
     private fun endFade() {
         secondary?.playbackParameters = PlaybackParameters(1f)
+        // The mix is over: the song that came in plays at its own tempo from here on.
+        primary.playbackParameters = PlaybackParameters(1f)
         val fromPreRoll = preRollAt != 0L
         preRollAt = 0L
         val p = secondary

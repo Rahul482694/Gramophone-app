@@ -1485,6 +1485,8 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="duplicates_deleted">Deleted %1$d files and freed %2$s.</string>
     <string name="duplicates_delete_failed">The files could not be deleted. Nothing was changed.</string>
     <string name="duplicates_confirm">Delete</string>
+    <string name="settings_tempo_match">Match the tempo</string>
+    <string name="settings_tempo_match_summary">Play the song that is starting at the tempo of the one that is ending, so the two stay together through the fade. The song keeps its key; it only runs a little faster or slower.</string>
     <string name="settings_duplicates">Duplicates</string>
     <string name="settings_duplicates_summary">Songs that are in the library more than once</string>
     <string name="duplicates_explainer">Two files count as the same song when the title and artist match, ignoring case, punctuation and a bracketed note like "(Remastered 2011)". The biggest copy is listed first and marked with a star. Keeping the first copy and deleting the others is one tap, and the question before it names every file it will remove; on Android 10 and later the system asks its own question too.</string>

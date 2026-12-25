@@ -1135,7 +1135,8 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         if (this::crossfade.isInitialized && (key == null ||
                     key == CrossfadeController.KEY_ENABLED ||
                     key == CrossfadeController.KEY_DURATION ||
-                    key == CrossfadeController.KEY_BEAT_MIXING)
+                    key == CrossfadeController.KEY_BEAT_MIXING ||
+                    key == CrossfadeController.KEY_TEMPO_MATCH)
         ) {
             crossfade.reloadPrefs()
         }
