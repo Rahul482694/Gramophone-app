@@ -1820,3 +1820,25 @@ why only the new one was hit. v1.27 returns early too.
 **Resume point**: v1.27 is the fix. Wait for its build/smoke/prove to go green, then run
 `phase=beat` on this tip for the tempo-match and bass-swap proofs, and `phase=feature` for the two
 frames the morning message needs (the duplicates screen after a delete and the smart playlist playing).
+
+### The mixing proofs were measuring nothing
+
+The first beat run on v1.27 was red in two ways, and both were real.
+
+The tour's own record said `FAIL the tempo is matched for the mix (no tempo match line in the log)`:
+with beat mixing on, the fade is the pre-roll kind, and that path returned before it ever applied the
+tempo match - only the plain-fade path did. The tempo match now rides on the pre-roll: the incoming
+song starts at the ratio and the alignment nudge moves it around that ratio instead of around 1.0, the
+pitch is left alone, and `endFade` puts both players back to 1.0. `PlaybackSpeedGate` is open for beat
+mixing as well as tempo match, because with it shut the pre-roll's own nudges were being thrown away.
+
+The bass swap could not be seen at all: both demo tracks were 60 Hz tones, so the incoming song's lows
+filled the band the swap empties and the two captures read the same. The incoming track is now a
+900 Hz tone, and `bass-swap-analysis.py` finds the fade from that tone's first appearance and measures
+the low band two to five seconds into it.
+
+The beat step now also fails when any line the tour recorded says FAIL. The instrumented run exits
+zero whatever those lines say, which is how the missing tempo match went unnoticed for two runs.
+
+**Resume point**: re-run `phase=beat` on this tip and read the tempo line, the alignment numbers and
+the bass verdict.

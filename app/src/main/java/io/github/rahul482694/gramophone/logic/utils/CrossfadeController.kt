@@ -177,7 +177,11 @@ class CrossfadeController(
         beatMixing = prefs.getBoolean(KEY_BEAT_MIXING, false)
         tempoMatch = prefs.getBoolean(KEY_TEMPO_MATCH, false)
         bassSwap = prefs.getBoolean(KEY_BASS_SWAP, false)
-        PlaybackSpeedGate.enabled = tempoMatch
+        // The chain answers every speed request with normal speed unless this is open. Beat mixing
+        // needs it too: the pre-roll slides the incoming song onto the beat by running it a little
+        // fast or slow, and with the gate shut that correction was thrown away and the mix landed
+        // wherever it landed.
+        PlaybackSpeedGate.enabled = tempoMatch || beatMixing
         if (!bassSwap) {
             primaryBass.amount = 0f
             secondaryBass.amount = 0f
@@ -254,7 +258,9 @@ class CrossfadeController(
             // Nothing is switched here: the fade is the two levels moving, the ending song on the
             // primary and the incoming one on the secondary.
             primary.setVolume(1f)
-            p.playbackParameters = PlaybackParameters(1f)
+            // The incoming song keeps running at the speed the pre-roll set: that is the tempo
+            // match, and undoing it here is what kept the two tempos apart for the whole fade.
+            p.playbackParameters = PlaybackParameters(tempoMatchRatio(), 1f)
             fadeStartedAt = SystemClock.elapsedRealtime()
             fadeLengthNowMs = fadeLengthMs.coerceAtLeast(1L)
             incomingOnSecondary = true
@@ -301,7 +307,7 @@ class CrossfadeController(
                     // in under eight beats. The incoming song is played at the ending song's tempo
                     // for the fade, with the pitch left alone so it keeps its key.
                     val ratio = (outgoing.bpm / incoming.bpm).coerceIn(0.90, 1.10).toFloat()
-                    primary.playbackParameters = PlaybackParameters(ratio)
+                    primary.playbackParameters = PlaybackParameters(ratio, 1f)
                     Log.i(
                         TAG,
                         "tempo match: incoming at ${String.format(java.util.Locale.ROOT, "%.3f", ratio)}x " +
@@ -562,6 +568,21 @@ class CrossfadeController(
         if (preRollAt == 0L) startPreRoll(fadeStart) else correctPreRoll(fadeStart, position)
     }
 
+    /**
+     * The speed the incoming song has to run at so its beats stay with the ending song's.
+     *
+     * A 120 BPM song into a 128 BPM one drifts a whole beat apart in under eight beats, which is
+     * shorter than a fade, so without this the two cannot be mixed at all. 1.0 when the switch is
+     * off or when either song has no beat grid yet.
+     */
+    private fun tempoMatchRatio(): Float {
+        if (!tempoMatch) return 1f
+        val outgoing = gridOf(primary.currentMediaItem) ?: return 1f
+        val incoming = gridOf(nextItem()) ?: return 1f
+        if (!outgoing.isUsable() || !incoming.isUsable()) return 1f
+        return (outgoing.bpm / incoming.bpm).coerceIn(0.90, 1.10).toFloat()
+    }
+
     private fun startPreRoll(fadeStartMs: Long) {
         val p = secondaryPlayer() ?: return
         if (p.mediaItemCount == 0 || mirroredItem == null) return
@@ -582,6 +603,17 @@ class CrossfadeController(
         }
         p.setVolume(0f)
         p.seekTo(preRollSkipMs)
+        val ratio = tempoMatchRatio()
+        if (ratio != 1f) {
+            // The pitch is left where it is: the song is the same song, only its beats are moved
+            // onto the ending song's.
+            p.playbackParameters = PlaybackParameters(ratio, 1f)
+            Log.i(
+                TAG,
+                "tempo match: incoming at ${String.format(java.util.Locale.ROOT, "%.3f", ratio)}x " +
+                        "so ${incoming?.bpm ?: 0} BPM runs at ${outgoing?.bpm ?: 0} BPM"
+            )
+        }
         p.play()
         preRollAt = SystemClock.elapsedRealtime()
         segmentAt = preRollAt
@@ -613,10 +645,14 @@ class CrossfadeController(
         // the beat grid says it has to be.
         val predicted = reached + remaining
         val error = normalizeSigned(predicted.toDouble() - preRollSkipMs, preRollIntervalMs)
+        // The nudge rides on top of the tempo match: the speed the song would need to land on the
+        // beat is measured around the speed that keeps its tempo with the ending song's.
+        val base = tempoMatchRatio().toDouble()
         val wanted = if (Math.abs(error) <= PRE_ROLL_TOLERANCE_MS) {
-            1.0
+            base
         } else {
-            (1.0 - error / remaining).coerceIn(MIN_PRE_ROLL_SPEED, MAX_PRE_ROLL_SPEED)
+            (base * (1.0 - error / remaining))
+                .coerceIn(MIN_PRE_ROLL_SPEED, MAX_PRE_ROLL_SPEED)
         }
         if (Math.abs(p.playbackParameters.speed - wanted) > 0.004f) {
             p.playbackParameters = PlaybackParameters(wanted.toFloat())

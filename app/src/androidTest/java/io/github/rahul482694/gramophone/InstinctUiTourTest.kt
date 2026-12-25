@@ -811,7 +811,11 @@ class InstinctUiTourTest {
      */
     private fun bassSwapDemo() {
         val lowA = existingTone("Instinct Bass A") ?: writeTone("Instinct Bass A", 60.0, 24, 120, 0.9)
-        val lowB = existingTone("Instinct Bass B") ?: writeTone("Instinct Bass B", 60.0, 24, 120, 0.9)
+        // The song coming in is a top tone with nothing below 150 Hz in it. Two bass tones cannot
+        // show the swap: the incoming song's own lows fill the band the swap is emptying, so the
+        // capture reads the same either way. With the incoming song out of the low band, what is
+        // left there is the ending song, which is what the swap acts on.
+        val lowB = existingTone("Instinct Top B") ?: writeTone("Instinct Top B", 900.0, 24, 120, 0.5)
         Thread.sleep(2_000)
         record("two bass tracks are in the library", lowA.isNotEmpty() && lowB.isNotEmpty())
         for ((label, swap) in listOf("off" to false, "on" to true)) {

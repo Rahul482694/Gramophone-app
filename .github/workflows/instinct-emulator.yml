@@ -360,6 +360,21 @@ jobs:
             echo "no device log to read the mix's alignment from" | tee out/beat-mix-check.txt
             failed=1
           fi
+          # The tour writes a line per check it made, and the instrumented run exits zero whatever
+          # those lines say. A red line here is the whole reason this step exists: the tempo match
+          # was silently absent for two runs while the tour itself reported success.
+          if [ -f out/result-beat.txt ]; then
+            if grep -q '^FAIL' out/result-beat.txt; then
+              echo "a check the tour made failed:" | tee -a out/beat-mix-check.txt
+              grep '^FAIL' out/result-beat.txt | tee -a out/beat-mix-check.txt
+              failed=1
+            else
+              echo "every check the tour made passed ($(grep -c '^PASS' out/result-beat.txt) of them)" | tee -a out/beat-mix-check.txt
+            fi
+          else
+            echo "the tour wrote no result file" | tee -a out/beat-mix-check.txt
+            failed=1
+          fi
           exit $failed
 
       - name: Read the edited file back from disk
