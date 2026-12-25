@@ -411,13 +411,23 @@ class InstinctUiTourTest {
     }
 
     /** Adds a test tone to the music library through MediaStore and returns its file path. */
-    private fun writeTone(name: String, freq: Double, seconds: Int, bpm: Int, amplitude: Double = 0.6): String {
+    private fun writeTone(
+        name: String,
+        freq: Double,
+        seconds: Int,
+        bpm: Int,
+        amplitude: Double = 0.6,
+        // A second copy of a song is a different file with the same title and artist, which is
+        // exactly what the duplicate finder groups.
+        title: String = name,
+        displayName: String = "$name.wav"
+    ): String {
         val bytes = wavBytes(freq, seconds, bpm, amplitude)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
-                put(MediaStore.Audio.Media.DISPLAY_NAME, "$name.wav")
+                put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
                 put(MediaStore.Audio.Media.MIME_TYPE, "audio/wav")
-                put(MediaStore.Audio.Media.TITLE, name)
+                put(MediaStore.Audio.Media.TITLE, title)
                 // A name for the artist as well: the stats screen and the recap both show one, and a
                 // tone with no artist would leave that line empty for no reason.
                 put(MediaStore.Audio.Media.ARTIST, "Instinct")
@@ -441,7 +451,7 @@ class InstinctUiTourTest {
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC),
             "InstinctTest"
         ).apply { mkdirs() }
-        val file = File(dir, "$name.wav")
+        val file = File(dir, displayName)
         file.writeBytes(bytes)
         android.media.MediaScannerConnection.scanFile(
             ctx, arrayOf(file.absolutePath), arrayOf("audio/wav"), null
@@ -482,6 +492,13 @@ class InstinctUiTourTest {
     private fun prepareLibrary(): String {
         val pathA = existingTone("Instinct Tone A") ?: writeTone("Instinct Tone A", 220.0, 12, 120)
         existingTone("Instinct Tone B") ?: writeTone("Instinct Tone B", 330.0, 12, 128)
+        // The duplicate the finder is meant to catch: same title and artist, another file.
+        if (!File("/storage/emulated/0/Music/InstinctTest/InstinctToneA-copy.wav").exists()) {
+            writeTone(
+                "Instinct Tone A", 220.0, 8, 120, 0.5,
+                title = "Instinct Tone A", displayName = "InstinctToneA-copy.wav"
+            )
+        }
         Thread.sleep(2_000)
         record("test tones in the library", pathA.isNotEmpty(), pathA)
         return pathA
@@ -917,6 +934,52 @@ class InstinctUiTourTest {
             duplicatesSummary.isNotBlank() && !duplicatesSummary.contains("Reading"),
             "it says $duplicatesSummary"
         )
+        val deleteExtras = device.findObjects(By.textContains("Keep the first, delete the other"))
+            .firstOrNull { it.isEnabled }
+        record("the duplicate group offers to remove the extras", deleteExtras != null)
+        if (deleteExtras != null) {
+            val songsBeforeDelete = currentSongCount()
+            deleteExtras.click()
+            instr.waitForIdleSync()
+            Thread.sleep(1_500)
+            shot("duplicates-confirm")
+            val question = device.findObjects(By.clazz("android.widget.TextView"))
+                .mapNotNull { it.text?.toString() }
+                .firstOrNull { it.contains("That frees") }
+            record(
+                "the duplicate question names the files and what they free",
+                question != null,
+                question?.replace('\n', ' ') ?: "no question on screen"
+            )
+            // The app's own dialog first, then the system's question if this Android asks one.
+            device.findObjects(By.text("Delete")).lastOrNull { it.isEnabled }?.let {
+                runCatching { it.click() }
+            }
+            instr.waitForIdleSync()
+            Thread.sleep(2_000)
+            for (label in listOf("Allow", "Delete")) {
+                val system = device.findObject(By.text(label))
+                if (system != null && !device.hasObject(By.text("That frees"))) {
+                    runCatching { system.click() }
+                    break
+                }
+            }
+            Thread.sleep(5_000)
+            shot("duplicates-after-delete")
+            val songsAfterDelete = currentSongCount()
+            record(
+                "the extra copy left the phone",
+                songsAfterDelete in 0 until songsBeforeDelete,
+                "songs $songsBeforeDelete -> $songsAfterDelete"
+            )
+            val afterSummary = device
+                .findObject(By.res(ctx.packageName, "duplicates_summary"))?.text ?: ""
+            record(
+                "the screen says what it did",
+                afterSummary.isNotBlank() && afterSummary != duplicatesSummary,
+                "it says $afterSummary"
+            )
+        }
         device.pressBack()
         instr.waitForIdleSync()
         Thread.sleep(1_500)
@@ -969,6 +1032,19 @@ class InstinctUiTourTest {
             .mapNotNull { it.text?.toString() }
             .any { it.contains("Saved") || it.contains("Could not write") }
         record("saving a smart playlist says what happened", saved)
+        val playList = device.findObjects(By.text("Play this list")).firstOrNull { it.isEnabled }
+        record("a smart playlist can be played without saving it", playList != null)
+        if (playList != null) {
+            playList.click()
+            instr.waitForIdleSync()
+            val playing = waitForPlayback(20_000)
+            record(
+                "a smart playlist plays",
+                playing,
+                playingDescription() ?: "the session says nothing"
+            )
+            shot("smart-playlists-playing")
+        }
     }
 
     /**

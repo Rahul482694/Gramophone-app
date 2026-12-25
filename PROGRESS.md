@@ -1732,3 +1732,17 @@ settings activity, so the delete has to go through a Context-shaped version of t
 and below - the same two branches `ItemManipulator.delete` already has). Then the walk needs a
 duplicate phase: make two copies of one tone with different names, open the finder, tap the group's
 delete, confirm, and check the library count and the freed space.
+The batch's two halves are in: a smart playlist can be played without being saved, and the duplicate
+finder can remove the extras (the first copy is kept, the dialog names every file and what it frees,
+and the delete goes through `ItemManipulator.deleteFilesFromScreen`, which raises the system's own
+question on the Android versions that have one).
+
+The walk now writes a real duplicate for the finder to catch: a second file with the same title and
+artist as Instinct Tone A but another name (`InstinctToneA-copy.wav`), and it checks the group's
+delete button, the question, the delete, the song count falling and the summary changing. It also
+taps "Play this list" and waits for the session to say it is playing.
+
+**Resume point**: run `phase=feature` on this tip and read the new lines: "the duplicate group offers
+to remove the extras", "the duplicate question names the files and what they free", "the extra copy
+left the phone", "the screen says what it did", "a smart playlist can be played without saving it",
+"a smart playlist plays". Fix whatever is red, then publish v1.24 with a release note for the batch.
