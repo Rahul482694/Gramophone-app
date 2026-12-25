@@ -70,6 +70,7 @@ import io.github.rahul482694.gramophone.logic.utils.flows.PauseManagingSharedFlo
 import io.github.rahul482694.gramophone.logic.utils.flows.repeatPausingWithLifecycle
 import io.github.rahul482694.gramophone.ui.MainActivity
 import io.github.rahul482694.gramophone.ui.components.CustomGridLayoutManager
+import io.github.rahul482694.gramophone.ui.components.NowPlayingDrawable
 import io.github.rahul482694.gramophone.ui.fragments.AdapterFragment
 import io.github.rahul482694.gramophone.ui.getAdapterType
 import uk.akane.libphonograph.items.Item
