@@ -1595,3 +1595,15 @@ Two changes, both aimed at what the drag pays for on every frame:
 **Resume point**: tip A (`a82f8c4d`) is the unfixed drag with the new percentile measurement, and it
 is running `phase=cloud` and `phase=feature` now. This tip is the fix. When A's two runs land, run
 the same two phases here and compare the percentile lines and the stage counters.
+### Timing the two places a drive can feel slow
+
+Two more measurements, both of them things he can see himself in his own recording:
+
+- "the drive screen draws its rows after the tap": from the tap that opens the Cloud drive screen
+  to its first track row. In his clip that screen sat on "Reading your drives" for several seconds.
+- "the drive's track starts after the tap": from the tap on a track to audio reaching the player.
+
+The card is proven on this tip: "the card on the drive screen says what is playing (1621 ms after
+the tap)".
+
+**Resume point**: read those two numbers with the drag percentiles before changing any drive code.

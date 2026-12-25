@@ -1218,8 +1218,18 @@ class InstinctUiTourTest {
                 shot("cloud-folders")
                 val cloudEntryFirst = device.wait(Until.findObject(By.text("Cloud drive")), 10_000)
                 if (cloudEntryFirst != null) {
+                    val openWall = System.currentTimeMillis()
                     cloudEntryFirst.click()
                     instr.waitForIdleSync()
+                    // What "Reading your drives" costs him, measured instead of described.
+                    val firstRow = device.wait(
+                        Until.findObject(By.textContains("Gramophone test")), 30_000
+                    )
+                    record(
+                        "the drive screen draws its rows after the tap",
+                        firstRow != null,
+                        "${System.currentTimeMillis() - openWall} ms to the first track row"
+                    )
                     Thread.sleep(3_000)
                     shot("cloud-drive-screen")
                     repeat(2) {
@@ -1299,6 +1309,7 @@ class InstinctUiTourTest {
                     // WAV: the point is that the audio came from the drive and reached the player.
                     val capture = File(ctx.cacheDir, "cloud-playback.wav")
                     AudioCapture.start(capture, 44100)
+                    val tapWall = System.currentTimeMillis()
                     // The row was found before its menu was opened and closed, so it is looked up
                     // again rather than tapped as the object it was then.
                     tapFresh(By.textContains("Pixeldrain"))
@@ -1318,9 +1329,17 @@ class InstinctUiTourTest {
                             if (waitForAudio(8_000)) break
                         }
                     }
+                    val audioWall = if (AudioCapture.blockCount > 0) {
+                        System.currentTimeMillis() - tapWall
+                    } else -1L
                     val reported = waitForPlayback(25_000)
                     if (AudioCapture.blockCount > 0) waitForCapture(8.0, 60_000)
                     AudioCapture.stop()
+                    record(
+                        "the drive's track starts after the tap",
+                        audioWall in 0..8_000,
+                        "audio reached the player ${audioWall} ms after the tap"
+                    )
                     record(
                         "a track plays from the drive",
                         AudioCapture.blockCount > 0,
