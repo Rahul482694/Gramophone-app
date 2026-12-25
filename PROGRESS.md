@@ -1653,3 +1653,9 @@ every replay and every seek went back out to the drive. The player now keeps wha
 512 MB cache (`streamCache` in `GramophonePlaybackService`, http and https only, so a file on the
 phone is read where it lies), and the walk checks that the cache grew by the size of the track it
 just streamed.
+**Resume point**: tip `baf15f32` carries the card, the drag fix and the stream cache, and compiles.
+Running: cloud phase `51744414229` (card + cache growth + drive timings) and feature phase
+`51743863253` (the songs drag with the fix, to put beside the unfixed 65 ms / 85 ms from
+`instinct/before-drag`). Read those, then publish v1.23 with a release note naming the card, the
+drag and the stream cache, and report the batch to main with the numbers and the honest note about
+what the emulator cannot judge (his Google Drive sign-in, and the renderer's own draw cost).
