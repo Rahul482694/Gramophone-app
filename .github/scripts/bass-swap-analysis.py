@@ -21,9 +21,17 @@ import numpy as np
 
 LOW_HZ = 150.0
 TOP_HZ = 900.0
-WINDOW_SECONDS = 0.05
-FADE_INSIDE_S = 2.0  # how far into the fade the measurement starts
-FADE_SPAN_S = 3.0  # how much of the fade is measured; the demo's fade is six seconds
+# The click that marks every beat of the demo tones is a step in the envelope, and a step carries a
+# little energy at every frequency, 900 Hz included. The tone is only counted once it is there for
+# half a second, which a click never is.
+WINDOW_SECONDS = 0.25
+SUSTAINED_WINDOWS = 3
+# The demo sets a six second fade and the swap's cutoff opens as the fade goes on, so the window is
+# the last third of it: early in the fade the filter is still below the tone and there is nothing to
+# see, and at the very end the ending song is silent whatever the swap did.
+FADE_SECONDS = 6.0
+FADE_FROM = 0.70
+FADE_TO = 0.90
 MIN_DROP_DB = 3.0
 
 
@@ -55,10 +63,13 @@ def top_onset(samples, rate):
     level = np.hypot(frames @ np.cos(phase), frames @ np.sin(phase)) / step
     if level.max() <= 0:
         return None
-    over = np.nonzero(level > 0.2 * level.max())[0]
-    if over.size == 0:
-        return None
-    return float(over[0]) * step / rate
+    loud = level > 0.2 * level.max()
+    run = 0
+    for index, is_loud in enumerate(loud):
+        run = run + 1 if is_loud else 0
+        if run >= SUSTAINED_WINDOWS:
+            return float(index - SUSTAINED_WINDOWS + 1) * step / rate
+    return None
 
 
 def low_band_share(samples, rate, start, span):
@@ -82,10 +93,12 @@ def measure(path):
     onset = top_onset(samples, rate)
     if onset is None:
         raise SystemExit(f"{path}: the incoming song never appeared, so there was no fade to measure")
-    share = low_band_share(samples, rate, onset + FADE_INSIDE_S, FADE_SPAN_S)
+    start = onset + FADE_SECONDS * FADE_FROM
+    span = FADE_SECONDS * (FADE_TO - FADE_FROM)
+    share = low_band_share(samples, rate, start, span)
     print(
         f"{path}: fade at {onset:.1f}s, low band {share:6.1f} dB of the mix "
-        f"over {FADE_INSIDE_S:.1f}-{FADE_INSIDE_S + FADE_SPAN_S:.1f}s of it"
+        f"over {start - onset:.1f}-{start - onset + span:.1f}s of the fade"
     )
     return share
 
