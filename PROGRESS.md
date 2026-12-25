@@ -1693,3 +1693,16 @@ playing/paused gap closes, then the release.
   emulator's CPU while the drag draws. That is environmental and is reported as such, not as an app
   fault, and the equaliser change stays because a decorative animation should not redraw every frame
   while a list moves.
+### v1.23 shipped
+
+Published 2026-12-25T09:03:46Z, APK 14,284,528 bytes, sha256
+b72881a2323d0534e012c7c76839d67248880b4d9241fdcadbadff7f625c7603, and the release run's build,
+publish, smoke and prove jobs are all green on the shipped APK. The batch was reported to main with
+the card frame and clip, the drag numbers before and after, the cache proof, and the plain statement
+that his own Google Drive lag could not be reproduced here.
+
+**Resume point**: nothing open on these three complaints. The one question outstanding to him, if
+the drive still feels laggy, is which of the three it is - a wait before the track starts, a stutter
+in the middle, or slow seeking. Other open work on this fork: the two-line title for a long file
+name (waits on his answer) and the Google Drive delete proof (needs a refresh token for rahul000ehb
+in the repo secrets, or his word that the two-layer proof is enough).
