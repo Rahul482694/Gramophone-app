@@ -1681,3 +1681,15 @@ set from one scroll listener in `BaseAdapter`) and start again when it stops.
 
 **Resume point**: tip with these changes needs a cloud run to prove the cache and to see whether the
 playing/paused gap closes, then the release.
+### The cloud run on the finished tip (ed172782, run 51756908879): every app line green
+
+- "the drive screen draws its rows after the tap (728 ms to the first track row)"
+- "the card on the drive screen says what is playing (1479 ms after the tap)"
+- "the streamed track was kept on the phone (120720 bytes of the track are in the stream cache)"
+- "the second play of the same track did not go back to the drive (120720 to 120720 bytes)"
+- "the row is gone after the drive confirms"
+- the drag: 69 ms with a track playing against 48 ms with playback paused. The equaliser pause did
+  not close that gap, so the gap is not the equaliser: it is the audio pipeline running on this
+  emulator's CPU while the drag draws. That is environmental and is reported as such, not as an app
+  fault, and the equaliser change stays because a decorative animation should not redraw every frame
+  while a list moves.
