@@ -87,7 +87,10 @@ def low_band_share(samples, rate, start, span):
     first = int(start * rate)
     last = min(samples.size, int((start + span) * rate))
     if last - first < rate // 2:
-        raise SystemExit("the fade window is not in the capture")
+        raise SystemExit(
+            f"the fade window is not in the capture ({samples.size / rate:.1f}s recorded, "
+            f"the window starts at {start:.1f}s)"
+        )
     segment = samples[first:last]
     spectrum = np.abs(np.fft.rfft(segment * np.hanning(segment.size))) ** 2
     frequencies = np.fft.rfftfreq(segment.size, d=1.0 / rate)

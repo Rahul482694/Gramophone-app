@@ -750,9 +750,10 @@ class InstinctUiTourTest {
         val started = tapRow("Instinct Mix A")
         record("the first of the two tracks plays", started)
         waitForCapture(2.0)
-        // The fade starts six seconds before the end of a thirty second track, so the capture is
-        // taken from well before it to well after it.
-        waitForCapture(34.0)
+        // The fade starts six seconds before the end of a thirty second track and runs to the end
+        // of it, so the capture runs a few seconds past the handover: the analysis fits a beat grid
+        // on each side of it, and one side with two beats on it cannot be judged.
+        waitForCapture(37.0)
         AudioCapture.stop()
         record(
             "the mix was captured",
@@ -832,7 +833,9 @@ class InstinctUiTourTest {
             AudioCapture.start(capture, 44100)
             tapRow("Instinct Bass A")
             waitForCapture(2.0)
-            waitForCapture(24.0)
+            // Past the end of the fade: the analysis measures the last part of it, and a capture
+            // that stops where the fade does leaves it nothing to measure.
+            waitForCapture(28.0)
             AudioCapture.stop()
             record(
                 "the bass mix was captured with the swap $label",

@@ -1878,3 +1878,10 @@ Tempo match stays visible: it is proven, in both directions.
 
 **Resume point**: put the row back and let the preference through in the same commit that makes
 `bass-swap-analysis.py` pass on its own evidence.
+
+### Captures that stop where the fade does leave nothing to measure
+
+Both mixing captures ended at the moment the fade ended, so the bass analysis had no stretch inside
+the fade left to measure and the beat analysis had too few beats on the incoming side of the
+handover. The beat capture now runs three seconds past the handover and the bass captures four
+seconds past the end of the fade.
