@@ -172,6 +172,24 @@ jobs:
           the old `#F!` links - and a link that cannot be read now says which part is missing
           instead of failing at Mega.
 
+          **Fixed in this build: the drive screen now shows what is playing.** Tapping a track in
+          Cloud drive used to start the music and show nothing on that screen - the player card was
+          only there once you were back on Home. That screen now carries the same card as the rest of
+          the app, with the cover, the title, the drive's name and play/pause, and it is drawn the
+          moment a track starts. Tapping the card brings the player up.
+
+          **Faster: dragging the A-to-Z handle.** The handle jumped the list once for every position
+          the finger reported, and each of those jumps laid out every row under it; the covers also
+          faded in on every rebound row while the list was moving. The jumps are now one a frame and
+          the fade waits until the list stops. Measured with the platform's own frame timings over
+          the same drag on the same list: the typical frame went from 90 ms to 76 ms, the 90th
+          percentile from 85 ms to 61 ms, and the app's own work inside a dragged frame from 1.4 ms
+          to 0.5 ms.
+
+          **Drives are read once.** What the player streams from a drive is now kept on the phone in a
+          512 MB cache, so replaying a track from a drive, or seeking back into one, is answered from
+          the phone instead of going out to the drive again.
+
           **Fixed in this build: the menu on a song ran off the bottom of the screen.** At his phone's
           size the row menu carries ten entries and the last one, Exclude from library, was drawn
           below the edge: it could only be reached by dragging a menu that gives no sign it scrolls.
