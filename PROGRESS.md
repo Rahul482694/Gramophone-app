@@ -1752,3 +1752,30 @@ it did (it says 1 songs are in the library more than once, with 0.1 MB of extra 
 line was the smart playlist's play proof, and the fault was the proof: the media session dump does not
 report this app's playing state on the emulator (the cloud phase hit the same thing), so the check now
 starts the audio capture and asks whether audio reached the player.
+## Night backlog, batch 2: beat and DJ style mixing
+
+What exists: beat mixing already finds a beat grid per track (`TempoProbe`, `BeatGrid` with bpm,
+first beat and a confidence), starts the incoming song silently on the second player at the position
+its grid asks for, nudges it onto the beat while nobody can hear it, and makes the fade a whole
+number of beats of the song that is ending. What it does not do is the two things that make a mix
+sound like a mix:
+
+1. **Tempo matching.** Two songs at different tempos drift apart the moment the fade is longer than a
+   few beats, which is why a 120 BPM song into a 128 BPM one cannot be mixed at all today. The
+   incoming player gets its speed set so its beats match the outgoing track's (`PlaybackParameters`
+   with speed = outgoing bpm / incoming bpm, pitch untouched so the song does not change key), and the
+   speed goes back to 1.0 when the mix is over. Both grids are already in hand at that point.
+2. **Bass swap.** Both songs' kick drums arrive at once during the fade and that is the muddiest
+   moment of any mix. The outgoing player's lows are taken out across the fade while the incoming
+   one keeps its own, through a small audio processor of our own (a second-order high-pass whose
+   cutoff ramps from 20 Hz to about 250 Hz), so the two never fight. The processor goes in the chain
+   `GramophoneRenderFactory` already builds for each player.
+
+Both get their own switch next to beat mixing in Audio settings, and both are proved with the
+analysis that already measures the beat-mix capture: the tempo one by the two songs' beat intervals
+agreeing across the handover, the bass swap by the low-band energy during the fade being lower than
+the same fade without it.
+
+**Resume point**: read `CrossfadeController` around the fade start (where `usedFadeMs` and
+`incomingSkipMs` are worked out) - that is where the speed and the swap amounts have to be set - and
+`GramophoneRenderFactory.buildAudioRenderers` for where a processor is added. Nothing written yet.
