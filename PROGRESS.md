@@ -1485,3 +1485,16 @@ height and the label size are smaller, and every entry fits on screen without a 
 taken out of the menu. The tour now records whether the last entry is drawn as soon as the menu
 opens, before any scrolling, and then taps it, so a regression shows up as a failed line rather than
 as a drag that quietly works.
+**Shipped**: v1.22 carries the compact row menu. The feature run on `a2249fcd` went green with
+55 PASS and 0 FAIL, including "the whole row menu fits on screen (the last entry is drawn)",
+"excluded from the song menu" (the tap on that last entry) and "excluded file left the library
+(songs: 7, before: 8)". The published APK is
+https://github.com/Rahul482694/Gramophone-app/releases/download/v1.22/gramophone-release.apk
+(14,248,668 bytes, sha256 624231ddf51a04b79782e308bf5855c028312c1eb7eedff704b5214a95cc4520), and the
+release note in `instinct-release.yml` names the fix.
+
+**Resume point**: nothing open on the menu. The release workflow's full walk on the shipped APK
+(`prove`) is the last check on v1.22; if it goes red, read its job log before starting anything new.
+Next piece after that: the two-line title for a long file name, which waits on his answer, and the
+Google Drive delete proof, which needs a refresh token for `rahul000ehb` in the repo secrets or his
+word that the two-layer proof is enough.
