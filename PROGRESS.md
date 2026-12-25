@@ -1779,3 +1779,22 @@ the same fade without it.
 **Resume point**: read `CrossfadeController` around the fade start (where `usedFadeMs` and
 `incomingSkipMs` are worked out) - that is where the speed and the swap amounts have to be set - and
 `GramophoneRenderFactory.buildAudioRenderers` for where a processor is added. Nothing written yet.
+### How the two mixing pieces get proved
+
+Both switches are in Audio settings next to beat mixing, and both are measured with tools the walk
+already has: `writeTone(name, freq, seconds, bpm, amplitude)` writes a test track at a chosen tempo,
+and the beat-mix capture analysis already reports where the handover lands against the beat.
+
+- **Tempo match**: write two bass tones, one at 120 BPM and one at 128 BPM. Mix the 120 into the 128
+  with beat mixing and tempo match on. The device log must carry the line the controller writes
+  ("tempo match: incoming at 0.938x so 128 BPM runs at 120 BPM"), and the handover must still land on
+  the beat - which is the number the beat-mix analysis already prints. Without the switch the same
+  pair cannot be aligned at all, because the fade is longer than the gap between two beats of
+  different tempos.
+- **Bass swap**: the same pair, captured twice, once with the swap on and once off, with the tones
+  written at 60 Hz so the low band actually carries something. The analysis compares the energy below
+  150 Hz during the fade: with the swap on, the ending song's low end is gone by the end of the fade.
+
+**Resume point**: the code for both is in (`BassSwapAudioProcessor`, `PlaybackSpeedGate`, the speed and
+swap amounts driven from `CrossfadeController.beginFade`/`driveBassSwap`/`endFade`). Next: extend
+`runBeatMixDemo` in the walk with the two measurements above, then run `phase=beat` on the tip.
