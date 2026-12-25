@@ -401,15 +401,17 @@ jobs:
         if: always()
         run: |
           mkdir -p out
-          # A wedged adb must not hold the job open: each read is capped.
-          timeout 60 adb logcat -d > out/logcat-full.txt || true
-          timeout 60 adb logcat -d | grep -A 60 "FATAL EXCEPTION" > out/crash.txt || true
-          timeout 60 adb logcat -d | grep -iE "ANR in|not responding" | head -20 > out/anr.txt || true
-          timeout 30 adb shell dumpsys activity processes | grep -iE "ANR|not responding" | head -5 > out/anr-processes.txt || true
+          # A wedged adb must not hold the job open: each read is capped, and killed outright if it
+          # ignores the polite signal. A plain timeout left the job sitting here for over an hour
+          # twice, with the whole run's artifacts unpublished behind it.
+          timeout -k 10 60 adb logcat -d < /dev/null > out/logcat-full.txt || true
+          timeout -k 10 60 adb logcat -d < /dev/null | grep -A 60 "FATAL EXCEPTION" > out/crash.txt || true
+          timeout -k 10 60 adb logcat -d < /dev/null | grep -iE "ANR in|not responding" | head -20 > out/anr.txt || true
+          timeout -k 10 30 adb shell dumpsys activity processes < /dev/null | grep -iE "ANR|not responding" | head -5 > out/anr-processes.txt || true
           # Where a dead app's reason actually lives: the crash and ANR records the system keeps.
-          timeout 60 adb shell dumpsys dropbox --print data_app_crash > out/dropbox-crash.txt || true
-          timeout 60 adb shell dumpsys dropbox --print data_app_anr > out/dropbox-anr.txt || true
-          timeout 60 adb shell dumpsys activity exit-info io.github.rahul482694.gramophone.debug > out/exit-info.txt || true
+          timeout -k 10 60 adb shell dumpsys dropbox --print data_app_crash < /dev/null > out/dropbox-crash.txt || true
+          timeout -k 10 60 adb shell dumpsys dropbox --print data_app_anr < /dev/null > out/dropbox-anr.txt || true
+          timeout -k 10 60 adb shell dumpsys activity exit-info io.github.rahul482694.gramophone.debug < /dev/null > out/exit-info.txt || true
 
       - uses: actions/upload-artifact@v4
         if: always()
