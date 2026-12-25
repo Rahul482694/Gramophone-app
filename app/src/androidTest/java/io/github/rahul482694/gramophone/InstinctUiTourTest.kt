@@ -1150,6 +1150,10 @@ class InstinctUiTourTest {
             val key = InstrumentationRegistry.getArguments().getString("pixeldrainKey").orEmpty()
             result.appendText("cloud phase: start\n")
             record("drive key supplied", key.isNotEmpty())
+            // The cache is emptied first so "the drive's track was kept" is about this run's
+            // stream and not about anything an earlier run left behind.
+            val cacheDir = File(ctx.cacheDir, "streams")
+            runCatching { cacheDir.deleteRecursively() }
             launchApp()
             mark("cloud-settings")
             val opened = startActivity(
@@ -1258,6 +1262,12 @@ class InstinctUiTourTest {
                             "${System.currentTimeMillis() - tapped} ms after the tap, title \"$cardTitle\""
                         )
                         shot("cloud-now-playing-card")
+                        val kept = streamCacheBytes()
+                        record(
+                            "the streamed track was kept on the phone",
+                            kept > 50_000,
+                            "$kept bytes of the track are in the stream cache"
+                        )
                     }
                     device.pressBack()
                     instr.waitForIdleSync()
@@ -1355,8 +1365,8 @@ class InstinctUiTourTest {
                     )
                     val cacheAfter = streamCacheBytes()
                     record(
-                        "the streamed track was kept on the phone",
-                        cacheAfter > cacheBefore + 500_000,
+                        "the second play of the same track did not go back to the drive",
+                        cacheAfter - cacheBefore < 20_000,
                         "the stream cache went from $cacheBefore to $cacheAfter bytes"
                     )
                     // Complaint 1 against complaint 3: the same drag, on the same list, once with a
@@ -1495,15 +1505,22 @@ class InstinctUiTourTest {
                             val songsBefore = currentSongCount()
                             if (confirm != null) {
                                 tapFresh(By.text("Delete"))
-                                Thread.sleep(6_000)
+                                // The drive's answer takes a moment and the library reloads after
+                                // it, so the row is waited for rather than sampled once. The search
+                                // is inside the list, because the player's own card carries the
+                                // same title while that track is still playing and a search of the
+                                // whole screen found the card and called it a row.
+                                var gone = false
+                                val deleteDeadline = System.currentTimeMillis() + 25_000
+                                while (System.currentTimeMillis() < deleteDeadline && !gone) {
+                                    Thread.sleep(1_000)
+                                    gone = currentSongCount(5_000) in 0 until songsBefore ||
+                                            device.findObject(
+                                                By.res(ctx.packageName, "recyclerview")
+                                                    .hasChild(By.textContains(deleteTitle))
+                                            ) == null
+                                }
                                 shot("cloud-delete-result")
-                                // The row is counted, not searched for by its title: the player's
-                                // own card carries the same title while that track is still
-                                // playing, and a title search found the card and called it a row.
-                                val songsAfter = currentSongCount()
-                                val gone = deleteTitle.isNotEmpty() &&
-                                        (songsAfter < songsBefore ||
-                                                device.findObject(By.textContains(deleteTitle)) == null)
                                 record(
                                     "the row is gone after the drive confirms",
                                     gone,

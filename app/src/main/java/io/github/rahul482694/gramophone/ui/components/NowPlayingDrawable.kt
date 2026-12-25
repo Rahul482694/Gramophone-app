@@ -56,6 +56,17 @@ private inline val animDuration
 
 class NowPlayingDrawable(context: Context) : Drawable() {
 
+    companion object {
+        /**
+         * The equaliser on the playing row redraws itself on every frame for as long as it is
+         * playing. While a list is being dragged, every one of those frames is a frame the drag
+         * pays for, so the bars stand still while a list moves and start again when it stops. This
+         * is what made a scroll cost more with music playing than with it paused.
+         */
+        @Volatile
+        var paused = false
+    }
+
     private val paint = Paint()
     private val rng = Random
     private var animationsEnabled: Boolean? = null
@@ -115,8 +126,8 @@ class NowPlayingDrawable(context: Context) : Drawable() {
         canvas.drawBar(480f, rc)
 
         if (level != 1 && lc == lt && mc == mt && rc == rt) ts = 0L
-        if (ts != 0L) invalidateSelf() else if (level == 2 && level2Done != null)
-            scheduleSelf(level2Done!!, 0)
+        if (ts != 0L && !paused && isVisible) invalidateSelf()
+        else if (level == 2 && level2Done != null) scheduleSelf(level2Done!!, 0)
     }
 
     @Suppress("NOTHING_TO_INLINE")

@@ -294,6 +294,14 @@ abstract class BaseAdapter<T : Any>(
     override fun onAttachedToRecyclerView(recyclerView: MyRecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         this.recyclerView = recyclerView
+        // One listener for every list: the equaliser on the playing row stops while a list is
+        // moving, and the list is redrawn once when it stops so the bars start again.
+        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(rv: RecyclerView, newState: Int) {
+                NowPlayingDrawable.paused = newState != RecyclerView.SCROLL_STATE_IDLE
+                if (newState == RecyclerView.SCROLL_STATE_IDLE) rv.invalidate()
+            }
+        })
         if (list != null) {
             recyclerView.doOnLayout {
                 recyclerView.postOnAnimation { reportFullyDrawn() }

@@ -1666,3 +1666,18 @@ default, so the cache was only ever read; it now carries a `CacheDataSink`. The 
 the screen for the deleted row's title and found the player's own card, which carries that same
 title while the track is still playing (the list itself read "0 Songs"). The check now counts the
 songs before and after instead of searching for a title.
+The cache check was wrong twice over: the test upload is a short recording, so its stream is about
+120 KB and was already in the cache by the time the Songs-list play happened (the card step plays
+the same file first). The walk now empties the stream cache at the start of the cloud phase, checks
+the first play put the track in it, and checks that the second play of the same track added nothing.
+The delete check now waits up to 25 s for the row to leave the list and searches inside the list
+only.
+
+**The drag is slower with music playing than with it paused** (65 ms against 48 ms at the median, in
+two of three cloud runs), and the cause is in the code: `NowPlayingDrawable.draw()` calls
+`invalidateSelf()` on every frame for as long as the playing row is on screen, so a drag is redrawn
+by the equaliser while it runs. The bars now stand still while a list is moving (`NowPlayingDrawable.paused`,
+set from one scroll listener in `BaseAdapter`) and start again when it stops.
+
+**Resume point**: tip with these changes needs a cloud run to prove the cache and to see whether the
+playing/paused gap closes, then the release.
