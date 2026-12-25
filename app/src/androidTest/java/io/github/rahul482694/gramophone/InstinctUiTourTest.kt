@@ -205,13 +205,24 @@ class InstinctUiTourTest {
             device.executeShellCommand("dumpsys gfxinfo $pkg framestats")
         }.getOrDefault("")
         runCatching { File(outDir, "jank-$name.txt").writeText(raw) }
-        val summary = raw.lineSequence().map { it.trim() }.firstOrNull {
-            it.startsWith("Janky frames")
+        // "Janky frames" alone saturates on an emulator, where nearly every frame is a little over
+        // the deadline, so the percentiles and the stage counters are what say whether a change
+        // helped: they name the frame time, and which part of the frame ran long.
+        val wanted = listOf(
+            "Total frames rendered", "Janky frames", "50th percentile", "90th percentile",
+            "95th percentile", "99th percentile", "Number Missed Vsync",
+            "Number Slow UI thread", "Number Slow bitmap uploads",
+            "Number Slow issue draw commands", "Number Frame deadline missed"
+        )
+        val found = LinkedHashMap<String, String>()
+        for (line in raw.lineSequence()) {
+            val trimmed = line.trim()
+            for (key in wanted) {
+                if (trimmed.startsWith(key) && !found.containsKey(key)) found[key] = trimmed
+            }
         }
-        val total = raw.lineSequence().map { it.trim() }.firstOrNull {
-            it.startsWith("Total frames rendered")
-        }
-        return if (summary == null) "no frame stats came back" else "$summary, ${total ?: ""}"
+        if (found.isEmpty()) return "no frame stats came back"
+        return found.values.joinToString("; ")
     }
 
     private fun tapText(text: String, timeoutMs: Long = 5_000): Boolean {

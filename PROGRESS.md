@@ -1563,3 +1563,21 @@ complaints:
 The walk also samples the media session's own position against the wall clock while a drive track
 plays (`streamProgress`), so an audio stall shows up as the track losing ground on the clock even
 while the session still says PLAYING.
+### What the first numbers said
+
+The card is there: "the card on the drive screen says what is playing (1621 ms after the tap, title
+"Gramophone test - On The Sunny Side Of Life - 20261225-0533")" on the 494be442 cloud run, and the
+drive's tracks still list and play on that screen.
+
+The drag numbers were useless as printed: 190 frames, all 190 janky, and 222 of 223 janky with
+playback paused. Every frame on the emulator is a little over the deadline, so "Janky frames"
+saturates and cannot show a change, and the two states are indistinguishable, which does say one
+thing plainly: the drag is slow with nothing playing too, so complaint 3 is the drag itself and not
+the drive. The measurement now records the frame-time percentiles and the stage counters (slow UI
+thread, slow draw commands, missed vsync, deadline missed) from the same dump.
+
+**Resume point**: a measurement-only tip (this commit) runs `phase=cloud` and `phase=feature` to get
+the percentiles on the unfixed drag; then the fix tip coalesces the handle's scroll jumps to one per
+frame (`RecyclerViewHelper.scrollTo`) and drops the Coil crossfade while the list is moving
+(`BaseAdapter`), and runs the same two phases. The before and after are the percentile lines, not
+the janky-frame percentage.
