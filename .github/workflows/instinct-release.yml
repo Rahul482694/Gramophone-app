@@ -172,6 +172,9 @@ jobs:
           the old `#F!` links - and a link that cannot be read now says which part is missing
           instead of failing at Mega.
 
+          **Fixed in this build:** a delete that removed one file said "Deleted 1 files". It says
+          one file now.
+
           **New in this build: a smart playlist can be played, not only saved.** Each list the app
           works out - on repeat this month, not played in three months, recently added - now shows
           the first few songs in it and a Play this list button, so you can hear the list before
