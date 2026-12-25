@@ -1487,10 +1487,13 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="duplicates_confirm">Delete</string>
     <string name="settings_duplicates">Duplicates</string>
     <string name="settings_duplicates_summary">Songs that are in the library more than once</string>
-    <string name="duplicates_explainer">Two files count as the same song when the title and artist match, ignoring case, punctuation and a bracketed note like "(Remastered 2011)". The biggest copy is listed first and marked with a star. Nothing is deleted from here: the full path of each file is shown so you can remove the one you do not want yourself.</string>
+    <string name="duplicates_explainer">Two files count as the same song when the title and artist match, ignoring case, punctuation and a bracketed note like "(Remastered 2011)". The biggest copy is listed first and marked with a star. Keeping the first copy and deleting the others is one tap, and the question before it names every file it will remove; on Android 10 and later the system asks its own question too.</string>
     <string name="duplicates_reading">Reading the library…</string>
     <string name="duplicates_none">No song is in the library twice.</string>
-    <string name="duplicates_found">%1$d songs are in the library more than once, with %2$s of extra copies.</string>
+    <plurals name="duplicates_found">
+        <item quantity="one">%1$d song is in the library more than once, with %2$s of extra copies.</item>
+        <item quantity="other">%1$d songs are in the library more than once, with %2$s of extra copies.</item>
+    </plurals>
     <string name="duplicates_group_line">%1$d files · %2$s of extra copies · %3$s</string>
     <string name="duplicates_same_recording">the same recording</string>
     <string name="duplicates_different_files">different files of the same song</string>

@@ -97,8 +97,9 @@ class DuplicatesFragment : Fragment() {
             summary.text = if (groups.isEmpty()) {
                 getString(R.string.duplicates_none)
             } else {
-                getString(
-                    R.string.duplicates_found,
+                resources.getQuantityString(
+                    R.plurals.duplicates_found,
+                    groups.size,
                     groups.size,
                     megabytes(groups.sumOf { it.wastedBytes })
                 )
