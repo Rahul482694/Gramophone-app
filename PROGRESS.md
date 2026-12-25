@@ -1539,3 +1539,24 @@ Causes, and what establishes each one (no fix before the evidence):
 `InstinctUiTourTest.kt` with the two measurements (stall count and buffered duration for a Drive
 track against a local track; gfxinfo framestats around a scripted drag of the A-to-Z handle), land
 the card on the Cloud drive screen, then run `phase=cloud` and `phase=feature` and compare.
+### The card on the drive screen, and the first measurements
+
+`CloudDriveActivity` now carries the card it was missing (`cloud_now_playing.xml`): cover, title,
+the drive's name, and a play/pause button, bound to the same `MediaBrowser` the rows play into and
+connected once the list has loaded, for the same reason the player is connected on the tap rather
+than at open. The list and the card are stacked, so the card takes its own height and the last row
+is never behind it, and the card keeps the navigation bar's height as padding. Tapping the card
+brings the main window, where the full player lives, to the front.
+
+The walk now measures instead of describing. `dragJank()` pulls the A-to-Z handle down the right
+edge and reads `dumpsys gfxinfo`'s own count ("Janky frames: N (P%)"), keeping the whole dump beside
+the screenshots. It runs in three states, and the three numbers are what decide the two performance
+complaints:
+
+- `phase=feature`, on the songs list with nothing playing: the absolute number for complaint 3.
+- `phase=cloud`, while a track streams from the drive, and again with playback paused (KEYCODE 127
+  then 126): the difference between those two is what the drive adds to a scroll, which is
+  complaint 1.
+
+**Resume point**: run `phase=cloud` and `phase=feature` on this tip and read the three numbers plus
+"the card on the drive screen says what is playing" before changing any scroll or playback code.

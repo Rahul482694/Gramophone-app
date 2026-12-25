@@ -28,6 +28,8 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -40,6 +42,7 @@ import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.rahul482694.gramophone.R
@@ -76,6 +79,8 @@ class CloudDriveActivity : BaseActivity() {
         onPlayTrack = { entry, section -> play(entry, section) }
     )
     private var sections: List<CloudSection> = emptyList()
+    private lateinit var nowPlaying: View
+    private var cardBrowser: MediaController? = null
     private var accountId: String? = null
     private var folderId: String? = null
     private var folderName: String? = null
@@ -106,8 +111,77 @@ class CloudDriveActivity : BaseActivity() {
         accountId = savedInstanceState?.getString(KEY_ACCOUNT)
         folderId = savedInstanceState?.getString(KEY_FOLDER)
         folderName = savedInstanceState?.getString(KEY_FOLDER_NAME)
+        nowPlaying = findViewById(R.id.cloud_now_playing)
+        // The card sits at the bottom of the window, so it keeps the navigation bar's height as
+        // padding; the base padding is read once so a second insets pass cannot stack up.
+        val cardPaddingBottom = nowPlaying.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(nowPlaying) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, cardPaddingBottom + bars.bottom)
+            insets
+        }
+        nowPlaying.setOnClickListener { openPlayer() }
+        findViewById<MaterialButton>(R.id.cloud_now_playing_toggle).setOnClickListener {
+            val browser = cardBrowser ?: return@setOnClickListener
+            if (browser.isPlaying) browser.pause() else browser.play()
+        }
         installBack()
         load()
+    }
+
+    /**
+     * The card the drive screen was missing. It reads the same player the rows play into, so a tap
+     * that starts a track shows what is playing without leaving this screen. It is connected after
+     * the list has loaded, for the same reason the player is connected on the tap and not at open.
+     */
+    private fun connectCard() {
+        if (cardBrowser != null) return
+        val future = browser()
+        future.addListener({
+            val browser: MediaController = try {
+                future.get()
+            } catch (e: Exception) {
+                Log.w("CloudPlay", "the player did not connect for the card", e)
+                return@addListener
+            }
+            cardBrowser = browser
+            browser.addListener(cardListener)
+            refreshCard()
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    private val cardListener = object : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = refreshCard()
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = refreshCard()
+        override fun onPlaybackStateChanged(playbackState: Int) = refreshCard()
+        override fun onIsPlayingChanged(isPlaying: Boolean) = refreshCard()
+        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) = refreshCard()
+    }
+
+    private fun refreshCard() {
+        val browser = cardBrowser ?: return
+        val item = browser.currentMediaItem
+        if (item == null || browser.mediaItemCount == 0) {
+            nowPlaying.visibility = View.GONE
+            return
+        }
+        nowPlaying.visibility = View.VISIBLE
+        findViewById<TextView>(R.id.cloud_now_playing_title).text =
+            item.mediaMetadata.title ?: getString(R.string.cloud_drive)
+        findViewById<TextView>(R.id.cloud_now_playing_subtitle).text =
+            item.mediaMetadata.artist ?: getString(R.string.cloud_drive)
+        val playing = browser.isPlaying
+        val toggle = findViewById<MaterialButton>(R.id.cloud_now_playing_toggle)
+        toggle.setIconResource(if (playing) R.drawable.ic_pause_filled else R.drawable.ic_play_arrow)
+        toggle.contentDescription =
+            getString(if (playing) R.string.cloud_now_playing_pause else R.string.play)
+    }
+
+    /** The full player lives in the main window, so the card hands the tap over to it. */
+    private fun openPlayer() {
+        startActivity(Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+        })
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -141,6 +215,7 @@ class CloudDriveActivity : BaseActivity() {
                     if (loaded.isEmpty()) R.string.cloud_drive_empty else R.string.cloud_drive_no_music
                 )
             }
+            connectCard()
         }
     }
 

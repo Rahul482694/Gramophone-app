@@ -334,6 +334,7 @@
     <string name="cloud_drive_empty">No cloud drive is connected yet</string>
     <string name="cloud_drive_no_music">Nothing to play in here</string>
     <string name="cloud_drive_failed">%1$s could not be read: %2$s</string>
+    <string name="cloud_now_playing_pause">Pause</string>
     <string name="cloud_drive_source">%1$s \u00b7 %2$s</string>
     <string name="cloud_drive_folder">Folder</string>
     <string name="settings_cloud_files_no_key">Add your Pixeldrain key first</string>

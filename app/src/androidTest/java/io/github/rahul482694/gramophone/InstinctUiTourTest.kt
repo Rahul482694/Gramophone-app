@@ -187,6 +187,33 @@ class InstinctUiTourTest {
         return true
     }
 
+    /**
+     * Drags the A-to-Z handle down the right edge and reads what the platform counted while it was
+     * being dragged: "Janky frames: 41 (68.33%)" and the frame counts behind it. The number comes
+     * from `dumpsys gfxinfo`, not from the walk, so a run cannot flatter itself. The whole dump is
+     * kept beside the screenshots.
+     */
+    private fun dragJank(name: String): String {
+        val pkg = ctx.packageName
+        runCatching { device.executeShellCommand("dumpsys gfxinfo $pkg reset") }
+        Thread.sleep(500)
+        val x = device.displayWidth - 24
+        device.swipe(x, 600, x, 1800, 120)
+        instr.waitForIdleSync()
+        Thread.sleep(700)
+        val raw = runCatching {
+            device.executeShellCommand("dumpsys gfxinfo $pkg framestats")
+        }.getOrDefault("")
+        runCatching { File(outDir, "jank-$name.txt").writeText(raw) }
+        val summary = raw.lineSequence().map { it.trim() }.firstOrNull {
+            it.startsWith("Janky frames")
+        }
+        val total = raw.lineSequence().map { it.trim() }.firstOrNull {
+            it.startsWith("Total frames rendered")
+        }
+        return if (summary == null) "no frame stats came back" else "$summary, ${total ?: ""}"
+    }
+
     private fun tapText(text: String, timeoutMs: Long = 5_000): Boolean {
         val obj = device.wait(Until.findObject(By.textContains(text)), timeoutMs)
         return if (obj != null) {
@@ -1189,6 +1216,28 @@ class InstinctUiTourTest {
                         Thread.sleep(400)
                     }
                     shot("cloud-drive-tracks")
+                    // The card on this screen. This was the one screen in the app that started
+                    // playback and said nothing about it, which is the first thing he hit.
+                    val track = device.wait(Until.findObject(By.textContains("Gramophone test")), 10_000)
+                    record("the drive screen lists a track", track != null, track?.text ?: "no track row")
+                    if (track != null) {
+                        mark("cloud-card")
+                        val tapped = System.currentTimeMillis()
+                        track.click()
+                        instr.waitForIdleSync()
+                        val card = device.wait(
+                            Until.findObject(By.res(ctx.packageName, "cloud_now_playing")), 20_000
+                        )
+                        val cardTitle = device.findObject(
+                            By.res(ctx.packageName, "cloud_now_playing_title")
+                        )?.text
+                        record(
+                            "the card on the drive screen says what is playing",
+                            card != null && !cardTitle.isNullOrBlank(),
+                            "${System.currentTimeMillis() - tapped} ms after the tap, title \"$cardTitle\""
+                        )
+                        shot("cloud-now-playing-card")
+                    }
                     device.pressBack()
                     instr.waitForIdleSync()
                     Thread.sleep(500)
@@ -1273,7 +1322,24 @@ class InstinctUiTourTest {
                         "${capture.length()} bytes, " +
                                 "${AudioCapture.clippedSampleCount} clipped samples"
                     )
+                    // Complaint 1 against complaint 3: the same drag, on the same list, once with a
+                    // track streaming from the drive and once with playback paused. Whatever the
+                    // drive adds to a scroll shows up as the difference between the two numbers.
                     shot("cloud-playing")
+                    record(
+                        "measured the handle drag with a track playing from the drive",
+                        true,
+                        dragJank("drive-playing")
+                    )
+                    device.executeShellCommand("input keyevent 127")
+                    Thread.sleep(2_000)
+                    record(
+                        "measured the handle drag with playback paused",
+                        true,
+                        dragJank("drive-paused")
+                    )
+                    device.executeShellCommand("input keyevent 126")
+                    Thread.sleep(1_000)
                 }
 
 
@@ -1933,6 +1999,9 @@ class InstinctUiTourTest {
         tapText("Songs", 5_000)
         val before = currentSongCount()
         record("library loaded", before > 0, "songs: $before")
+        // The absolute number for his third complaint, on the list he was dragging: what the
+        // platform counts while the A-to-Z handle is pulled down the right edge.
+        record("measured the handle drag on the songs list", true, dragJank("songs"))
 
         mark("filter-start")
         mark("filter-menu")

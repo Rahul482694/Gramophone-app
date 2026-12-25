@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?><!-- The card the Cloud drive screen was missing: the one that answers the tap that
+     started the music. It is drawn the moment an item is loaded, from the same player the rest of
+     the app uses, so the drive screen and Home can never disagree about what is playing. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/cloud_now_playing"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/colorSurfaceContainer"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="24dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="10dp"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cloud_now_playing_frame"
+        style="?materialCardViewFilledStyle"
+        android:layout_width="50dp"
+        android:layout_height="50dp"
+        android:backgroundTint="?attr/colorSurface"
+        app:cardCornerRadius="@dimen/list_round_corner_size">
+
+        <ImageView
+            android:id="@+id/cloud_now_playing_cover"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:contentDescription="@string/dialog_album"
+            android:scaleType="centerCrop"
+            app:srcCompat="@drawable/ic_default_cover" />
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="18dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/cloud_now_playing_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="17sp"
+            tools:text="Example title" />
+
+        <TextView
+            android:id="@+id/cloud_now_playing_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            tools:text="Google Drive" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/cloud_now_playing_toggle"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/rp_buttons"
+        android:contentDescription="@string/play"
+        android:insetLeft="0dp"
+        android:insetTop="0dp"
+        android:insetRight="0dp"
+        android:insetBottom="0dp"
+        app:icon="@drawable/ic_play_arrow"
+        app:iconGravity="textStart"
+        app:iconPadding="0dp"
+        app:iconSize="24dp"
+        app:iconTint="?attr/colorOnSurface" />
+
+</LinearLayout>
