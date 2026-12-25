@@ -72,6 +72,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.cache.CacheDataSink
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
@@ -932,6 +933,9 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         val cache = streamCache() ?: return upstream
         val cached = CacheDataSource.Factory()
             .setCache(cache)
+            // Without a write sink the cache is only ever read, and a stream played once would
+            // never be kept: the factory's own default is to write nothing.
+            .setCacheWriteDataSinkFactory(CacheDataSink.Factory().setCache(cache))
             .setUpstreamDataSourceFactory(upstream)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         return CacheForNetworkOnly.Factory(cached, upstream)

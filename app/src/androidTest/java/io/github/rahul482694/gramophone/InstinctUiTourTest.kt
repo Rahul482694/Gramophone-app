@@ -1492,12 +1492,18 @@ class InstinctUiTourTest {
                             val confirm = device.findObjects(By.text("Delete"))
                                 .lastOrNull { it.isEnabled }
                             record("the dialog can be confirmed", confirm != null)
+                            val songsBefore = currentSongCount()
                             if (confirm != null) {
                                 tapFresh(By.text("Delete"))
                                 Thread.sleep(6_000)
                                 shot("cloud-delete-result")
+                                // The row is counted, not searched for by its title: the player's
+                                // own card carries the same title while that track is still
+                                // playing, and a title search found the card and called it a row.
+                                val songsAfter = currentSongCount()
                                 val gone = deleteTitle.isNotEmpty() &&
-                                        device.findObject(By.textContains(deleteTitle)) == null
+                                        (songsAfter < songsBefore ||
+                                                device.findObject(By.textContains(deleteTitle)) == null)
                                 record(
                                     "the row is gone after the drive confirms",
                                     gone,

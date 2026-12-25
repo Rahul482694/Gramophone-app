@@ -1659,3 +1659,10 @@ Running: cloud phase `51744414229` (card + cache growth + drive timings) and fea
 `instinct/before-drag`). Read those, then publish v1.23 with a release note naming the card, the
 drag and the stream cache, and report the batch to main with the numbers and the honest note about
 what the emulator cannot judge (his Google Drive sign-in, and the renderer's own draw cost).
+The first cache run proved the cache was never written: "the streamed track was kept on the phone
+(the stream cache went from 120720 to 120720 bytes)". The factory's write sink is not set by
+default, so the cache was only ever read; it now carries a `CacheDataSink`. The same run also failed
+"the row is gone after the drive confirms" for a reason that is not a regression: the walk searched
+the screen for the deleted row's title and found the player's own card, which carries that same
+title while the track is still playing (the list itself read "0 Songs"). The check now counts the
+songs before and after instead of searching for a title.
