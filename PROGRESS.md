@@ -1746,3 +1746,9 @@ taps "Play this list" and waits for the session to say it is playing.
 to remove the extras", "the duplicate question names the files and what they free", "the extra copy
 left the phone", "the screen says what it did", "a smart playlist can be played without saving it",
 "a smart playlist plays". Fix whatever is red, then publish v1.24 with a release note for the batch.
+The duplicate finder's cleanup is proven end to end on the walk: "the duplicate question names the
+files and what they free", "the extra copy left the phone (songs 12 -> 11)" and "the screen says what
+it did (it says 1 songs are in the library more than once, with 0.1 MB of extra copies)". The one red
+line was the smart playlist's play proof, and the fault was the proof: the media session dump does not
+report this app's playing state on the emulator (the cloud phase hit the same thing), so the check now
+starts the audio capture and asks whether audio reached the player.

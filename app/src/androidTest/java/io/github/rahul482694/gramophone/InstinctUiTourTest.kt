@@ -1035,13 +1035,20 @@ class InstinctUiTourTest {
         val playList = device.findObjects(By.text("Play this list")).firstOrNull { it.isEnabled }
         record("a smart playlist can be played without saving it", playList != null)
         if (playList != null) {
+            // The session dump does not report this app's playing state on the emulator, so the
+            // proof is the thing that matters: audio reaching the player.
+            val smartCapture = File(ctx.cacheDir, "smart-playlist.wav")
+            AudioCapture.start(smartCapture, 44100)
             playList.click()
             instr.waitForIdleSync()
-            val playing = waitForPlayback(20_000)
+            val heard = waitForAudio(20_000)
+            val blocks = AudioCapture.blockCount
+            AudioCapture.stop()
             record(
                 "a smart playlist plays",
-                playing,
-                playingDescription() ?: "the session says nothing"
+                heard && blocks > 0,
+                "$blocks blocks of audio, " +
+                        (playingDescription() ?: "the session says nothing")
             )
             shot("smart-playlists-playing")
         }
