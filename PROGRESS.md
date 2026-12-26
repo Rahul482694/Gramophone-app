@@ -1948,3 +1948,17 @@ of the ending song's 60 Hz while moving the incoming song's 900 Hz by no more th
 the swap off neither tone moved. The switch row is back in the audio settings screen and the preference
 drives it again. The dB figures are logged under the `BassSwapTest` tag now, so the next walk carries
 the exact numbers.
+
+### Mega's sign-in was a proof of work, not a wrong request
+
+The un-ignored `MegaLiveTest` failed with `-2`, and the same `-2` came back from six request shapes
+tried from a Linux box, so the shape was not the problem. Mega answers the sign-in POST with
+`402 Payment Required` and an `X-Hashcash` challenge; without the answer to that challenge the API
+reads as a refusal. Solved from the box: with the proof and a version 2 sign-in body (pre-login
+`us0` for the salt, `uh` = the second half of the stretched password, `sek` = 16 random bytes) the
+answer is `-9`, account does not exist for a made-up address, which means the shape and the proof
+are both accepted.
+
+So `MegaClient` now does the pre-login, stretches the password with the account's salt, solves the
+challenge on a 402 and sends the request again with the answer, and unwraps the session id out of
+`csid` with the account's private key. Next: the live test on the runner with the real secrets.

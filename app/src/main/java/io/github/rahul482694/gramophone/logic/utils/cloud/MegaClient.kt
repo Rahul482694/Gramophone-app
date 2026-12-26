@@ -22,7 +22,9 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicInteger
 
 /** One thing in the account's drive: a folder or a file, with the name Mega encrypted. */
@@ -115,57 +117,160 @@ class MegaClient(
         }
     }
 
+    private const val SLOTS = 262144
+    private const val SLOT_BYTES = 48
+    private const val COUNTER_BYTES = 4
+    private const val MAX_TRIES = 8_000_000
+
     private val sequence = AtomicInteger(0)
     private var session: MegaSession? = null
 
     private fun request(payload: String, sid: String? = null, extraQuery: String = ""): String {
         val id = sequence.incrementAndGet()
         val suffix = if (sid.isNullOrEmpty()) "" else "&sid=$sid"
-        val connection =
-            URL("$baseUrl/cs?id=$id$suffix$extraQuery").openConnection() as HttpURLConnection
-        connection.connectTimeout = connectTimeoutMs
-        connection.readTimeout = readTimeoutMs
-        connection.requestMethod = "POST"
-        connection.doOutput = true
-        connection.setRequestProperty("Content-Type", "application/json")
-        try {
-            connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-            val code = connection.responseCode
-            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (code !in 200..299 && text.isEmpty()) {
-                throw IOException("mega answered $code")
+        var cash: String? = null
+        var attempt = 0
+        while (true) {
+            attempt++
+            val connection =
+                URL("$baseUrl/cs?id=$id$suffix$extraQuery").openConnection() as HttpURLConnection
+            connection.connectTimeout = connectTimeoutMs
+            connection.readTimeout = readTimeoutMs
+            connection.requestMethod = "POST"
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            cash?.let { connection.setRequestProperty("X-Hashcash", it) }
+            try {
+                connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                val code = connection.responseCode
+                if (code == 402 && attempt == 1) {
+                    // Mega charges a sign-in with a proof of work: the 402 carries a challenge in
+                    // X-Hashcash and the request goes again with the answer to it. Without the
+                    // answer the API looks like it refused the request shape, which is what this
+                    // used to read as.
+                    val challenge = connection.getHeaderField("X-Hashcash").orEmpty()
+                    cash = solveHashCash(challenge)
+                        ?: throw IOException("mega asked for a proof of work it did not describe")
+                    continue
+                }
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                if (code !in 200..299 && text.isEmpty()) {
+                    throw IOException("mega answered $code")
+                }
+                errorOf(text)?.let { throw IOException(describeError(it)) }
+                return text
+            } finally {
+                connection.disconnect()
             }
-            errorOf(text)?.let { throw IOException(describeError(it)) }
-            return text
-        } finally {
-            connection.disconnect()
         }
+    }
+
+    /**
+     * The answer to a Mega hashcash challenge, which the API wants before it will sign anyone in.
+     *
+     * The challenge names an easiness and a token. The token is written into every slot of a fixed
+     * buffer, a counter is counted up in the four bytes in front of it, and the buffer is hashed
+     * until the first four bytes of the hash come out under the threshold the easiness sets. The
+     * counter that got there, base64url, is the answer. It is a few hundred hashes of 12 MB, so a
+     * couple of seconds of work, and it is done here rather than shipped to a server.
+     */
+    private fun solveHashCash(challenge: String): String? {
+        val parts = challenge.split(":")
+        if (parts.size != 4 || parts[0] != "1") return null
+        val easiness = parts[1].toIntOrNull() ?: return null
+        val token = MegaCrypto.decodeUrl(parts[3])
+        if (token.isEmpty()) return null
+        val threshold = ((((easiness and 63) shl 1) + 1).toLong()) shl (((easiness shr 6) * 7) + 3)
+        val slot = ByteArray(SLOT_BYTES)
+        System.arraycopy(token, 0, slot, 0, minOf(token.size, SLOT_BYTES))
+        val buffer = ByteBuffer.allocate(COUNTER_BYTES + SLOTS * SLOT_BYTES)
+            .order(ByteOrder.LITTLE_ENDIAN)
+        for (index in 0 until SLOTS) {
+            buffer.position(COUNTER_BYTES + index * SLOT_BYTES)
+            buffer.put(slot)
+        }
+        val bytes = buffer.array()
+        val digest = MessageDigest.getInstance("SHA-256")
+        val counter = ByteArray(COUNTER_BYTES)
+        val cash = ByteArray(COUNTER_BYTES)
+        var tries = 0
+        while (tries < MAX_TRIES) {
+            tries++
+            var carry = 1
+            for (index in 0 until COUNTER_BYTES) {
+                val value = (cash[index].toInt() and 0xFF) + carry
+                cash[index] = value.toByte()
+                carry = if (value > 0xFF) 1 else 0
+                if (carry == 0) break
+            }
+            System.arraycopy(cash, 0, bytes, 0, COUNTER_BYTES)
+            digest.update(bytes, 0, bytes.size)
+            val hash = digest.digest()
+            val value = ((hash[0].toLong() and 0xFF) shl 24) or
+                ((hash[1].toLong() and 0xFF) shl 16) or
+                ((hash[2].toLong() and 0xFF) shl 8) or
+                (hash[3].toLong() and 0xFF)
+            if (value <= threshold) {
+                System.arraycopy(cash, 0, counter, 0, COUNTER_BYTES)
+                return MegaCrypto.urlSafe(counter)
+            }
+        }
+        return null
+    }
+
+    /** What Mega says about the account before a sign-in: the version and the salt. */
+    private fun prelogin(address: String): JSONObject? {
+        val payload = JSONArray().put(JSONObject().put("a", "us0").put("user", address)).toString()
+        val answer = runCatching { request(payload) }.getOrNull() ?: return null
+        return runCatching { JSONArray(answer).getJSONObject(0) }.getOrNull()
     }
 
     /** Signs in and keeps the session, so the calls after it carry the same id. */
     fun login(): MegaSession {
         session?.let { return it }
-        val passwordKey = MegaCrypto.passwordKey(password)
-        // `uh` is the account's user handle: the SHA-256 of the address, not the password key. The
-        // password key is only what decrypts the answer's `k` into the master key.
+        val address = email.trim().lowercase()
+        // The pre-login says which version of the password recipe the account uses and, for a
+        // version 2 account, the salt the password is stretched with. A version 1 account has no
+        // salt and keeps the old recipe.
+        val pre = prelogin(address)
+        val version = pre?.optInt("v", 1) ?: 1
+        val saltText = pre?.optString("s").orEmpty()
+        val passwordKey: ByteArray
+        val handle: String
+        if (version >= 2 && saltText.isNotEmpty()) {
+            val stretched = MegaCrypto.stretchPassword(password, MegaCrypto.decodeUrl(saltText))
+            passwordKey = stretched.copyOfRange(0, 16)
+            handle = MegaCrypto.urlSafe(stretched.copyOfRange(16, 32))
+        } else {
+            passwordKey = MegaCrypto.passwordKey(password)
+            handle = MegaCrypto.userHandle(address)
+        }
+        // `sek` is a random session key the answer's `k` may come back encrypted with; Mega wants
+        // it on every sign-in even when the account is still on the old shape.
+        val sek = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
         val payload = JSONArray().put(
             JSONObject()
                 .put("a", "us")
-                .put("uh", MegaCrypto.userHandle(email))
+                .put("user", address)
+                .put("uh", handle)
+                .put("sek", MegaCrypto.urlSafe(sek))
         ).toString()
-        // Mega wants the account's address as the `n` parameter of the sign-in request, not in the
-        // body: without it the API refuses the call outright instead of answering it.
-        val answer = request(payload, extraQuery = "&n=" + URLEncoder.encode(email, "UTF-8"))
+        val answer = request(payload)
         val object0 = runCatching { JSONArray(answer).getJSONObject(0) }.getOrNull()
             ?: throw IOException("mega did not answer the sign-in: ${answer.take(200)}")
-        val sid = object0.optString("tsid")
-        if (sid.isEmpty()) throw IOException("mega gave no session")
         val masterKey = MegaCrypto.sessionKey(
             k = object0.optString("k"),
             privk = object0.optString("privk"),
             passwordKey = passwordKey
         )
+        val sid = object0.optString("tsid").ifEmpty {
+            MegaCrypto.sessionIdOf(
+                csid = object0.optString("csid"),
+                privk = object0.optString("privk"),
+                masterKey = masterKey
+            )
+        }
         val created = MegaSession(sessionId = sid, masterKey = masterKey)
         session = created
         Log.i(TAG, "signed in to Mega, the master key is ${masterKey.size} bytes")

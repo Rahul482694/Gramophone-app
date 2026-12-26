@@ -147,6 +147,53 @@ object MegaCrypto {
         else -> byteArrayOf(0x82.toByte(), (length shr 8).toByte(), (length and 0xFF).toByte())
     }
 
+    /**
+     * The password stretched with the account's own salt, which is what a version 2 sign-in wants.
+     *
+     * Mega no longer derives the sign-in key from the password alone: the pre-login answers with a
+     * salt that belongs to the account, and the client stretches the password with it into 32
+     * bytes. The first half decrypts the master key and the second half is what the sign-in sends.
+     */
+    fun stretchPassword(password: String, salt: ByteArray): ByteArray {
+        val spec = PBEKeySpec(password.toCharArray(), salt, ITERATIONS, 256)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA512").generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
+    /** Base64 with the URL-safe alphabet, which is how Mega sends keys, tokens and ids. */
+    fun urlSafe(bytes: ByteArray): String =
+        Base64.encodeToString(bytes, Base64.NO_WRAP or Base64.URL_SAFE)
+
+    /** Decodes Mega's URL-safe base64. */
+    fun decodeUrl(text: String): ByteArray = Base64.decode(text, Base64.URL_SAFE or Base64.NO_WRAP)
+
+    /**
+     * The session id, unwrapped out of the answer to a sign-in.
+     *
+     * `privk` is the account's RSA private key encrypted with the master key, and `csid` is the
+     * session id encrypted with that private key. So: decrypt `privk` with the master key, then
+     * decrypt `csid` with the private key, and what is left is the id every later call carries.
+     */
+    fun sessionIdOf(csid: String, privk: String, masterKey: ByteArray): String {
+        val privateKey = privateKeyOf(privk, masterKey)
+        val cipher = Cipher.getInstance("RSA/ECB/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, privateKey)
+        val block = cipher.doFinal(decodeUrl(csid))
+        // The block is the number right-aligned, and the number itself is the id written out as
+        // text: 43 characters of base64. So drop the padding and read the first 43.
+        var start = 0
+        while (start < block.size && block[start] == 0.toByte()) start++
+        if (block.size - start < SESSION_ID_CHARS) {
+            throw java.io.IOException("mega gave a session id it could not unwrap")
+        }
+        return String(block, start, SESSION_ID_CHARS, Charsets.US_ASCII)
+    }
+
+    private const val SESSION_ID_CHARS = 43
+
     fun base64(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
 
     fun decode(text: String): ByteArray = Base64.decode(text, Base64.DEFAULT)
