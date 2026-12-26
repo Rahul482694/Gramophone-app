@@ -338,8 +338,11 @@ jobs:
 
       # What the tag screen did is not evidence; this is. A different program reads the file that
       # came off the device and says what is in it.
+      # Always, not only for the beat phase: a dispatched run has come back without its inputs more
+      # than once, and then the phase reads as empty while the tour runs the whole walk - which
+      # measures everything this step needs and was still skipping the measurement.
       - name: Measure the beat mix
-        if: ${{ inputs.phase == 'full' || inputs.phase == 'beat' }}
+        if: ${{ always() }}
         run: |
           set -o pipefail
           failed=0
