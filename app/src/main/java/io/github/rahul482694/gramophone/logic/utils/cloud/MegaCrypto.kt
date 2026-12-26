@@ -200,5 +200,10 @@ object MegaCrypto {
 
     fun base64(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
 
-    fun decode(text: String): ByteArray = Base64.decode(text, Base64.DEFAULT)
+    /**
+     * Every blob Mega sends is base64 with the URL-safe alphabet, and the default decoder drops the
+     * two characters that differ, which silently shortens the array: an AES decrypt of that then
+     * fails with a wrong block length rather than a wrong key.
+     */
+    fun decode(text: String): ByteArray = Base64.decode(text, Base64.URL_SAFE or Base64.NO_WRAP)
 }
