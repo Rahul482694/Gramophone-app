@@ -64,8 +64,11 @@ class MegaCryptoTest {
     @Test
     fun theCipherRoundTrips() {
         val key = MegaCrypto.passwordKey("Test1234")
-        val text = "the words of a song".toByteArray()
+        // Mega's blobs are whole blocks, padded with zeros rather than to a padding scheme, which
+        // is exactly what the cipher is asked for: nothing that is not a block goes in, and what
+        // comes out is trimmed of the zeros rather than of a pad count.
+        val text = "the words of a song".toByteArray().copyOf(32)
         val back = MegaCrypto.aesDecrypt(MegaCrypto.aesEncrypt(text, key), key)
-        assertEquals("the words of a song", String(back))
+        assertEquals("the words of a song", String(MegaCrypto.trimZeros(back)))
     }
 }
