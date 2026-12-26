@@ -289,15 +289,20 @@ class MegaClient(
                 )
             } catch (e: Exception) {
                 // TEMPORARY: which key opens the private key, and how big everything is.
+                val kText = object0.optString("k")
+                val privkText = object0.optString("privk")
+                val masterFromSek = runCatching {
+                    MegaCrypto.aesDecrypt(MegaCrypto.decode(kText), sek)
+                }.getOrNull()
                 throw IOException(
-                    "${e.message} | k=${object0.optString("k").length} mk=${masterKey.size} " +
-                        "csid=${object0.optString("csid").length} | " +
-                        MegaCrypto.describeUnwrap(
-                            object0.optString("privk"),
+                    "${e.message} | k=${kText.length} mk=${masterKey.size} " +
+                        "csid=${object0.optString("csid").length} privk=${privkText.length} | " +
+                        "k: " + MegaCrypto.describeUnwrap(kText, "password" to passwordKey, "sek" to sek) +
+                        " | privk: " + MegaCrypto.describeUnwrap(
+                            privkText,
                             "master" to masterKey,
-                            "master16" to masterKey.copyOf(16),
-                            "password" to passwordKey,
-                            "password32" to (passwordKey + passwordKey)
+                            "masterFromSek" to (masterFromSek ?: ByteArray(16)),
+                            "password" to passwordKey
                         ),
                     e
                 )
