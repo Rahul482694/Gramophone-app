@@ -186,7 +186,10 @@ jobs:
             # The bass swap's own proof, on its own: one class, two tests, straight after the
             # install and before any tour, because every attempt that rode behind the tour came
             # back with an empty log.
-            { [ "$PHASE" = pipeline ]; } && adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.BassSwapPipelineTest' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee out/bass-pipeline.log || true
+            # The bass swap's own proof, before any tour: the same test riding behind the tour came
+            # back with an empty log twice, and once the app process has been through a tour it is
+            # not a reliable place to start another instrumented run.
+            { [ "$PHASE" = pipeline ] || [ "$PHASE" = full ] || [ "$PHASE" = beat ]; } && adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.BassSwapPipelineTest' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee out/bass-pipeline.log || true
             { [ "$PHASE" = full ] || [ "$PHASE" = screens ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#screenshotTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-screens.log || true
             nohup adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 180 /sdcard/tour.mp4 >/dev/null 2>&1 &
             adb shell date +%s | sed 's/$/000/' > out-recording-start.txt
@@ -240,12 +243,7 @@ jobs:
             adb pull /data/data/io.github.rahul482694.gramophone.debug/cache/beat-mix-capture.wav out/beat-mix-capture.wav || true
             # The same pair of bass tracks, once with the bass swap off and once with it on.
             adb pull /data/data/io.github.rahul482694.gramophone.debug/cache/bass-swap-off.wav out/bass-swap-off.wav || true
-            adb pull /data/data/io.github.rahul482694.gramophone.debug/cache/bass-swap-on.wav out/bass-swap-on.wav || true
-            # The bass swap, measured through the processor the app itself builds, on the device:
-            # the speaker capture has failed to carry this three times for reasons that were not the
-            # feature. The test asserts, so a broken filter fails the run here.
-            { [ "$PHASE" = full ] || [ "$PHASE" = beat ]; } && adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.BassSwapPipelineTest' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee out/bass-pipeline.log || true
-            adb logcat -d -s Crossfade:I TempoProbe:I AndroidRuntime:E > out/logcat-beat.txt || true
+            adb pull /data/data/io.github.rahul482694.gramophone.debug/cache/bass-swap-on.wav out/bass-swap-on.wav || true            adb logcat -d -s Crossfade:I TempoProbe:I AndroidRuntime:E > out/logcat-beat.txt || true
             adb shell pkill -INT screenrecord || true
             sleep 5
             adb pull /sdcard/lyrics.mp4 out/lyrics-recording.mp4 || true
