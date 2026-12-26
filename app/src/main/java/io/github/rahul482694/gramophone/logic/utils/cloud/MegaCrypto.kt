@@ -167,6 +167,10 @@ object MegaCrypto {
     fun urlSafe(bytes: ByteArray): String =
         Base64.encodeToString(bytes, Base64.NO_WRAP or Base64.URL_SAFE)
 
+    /** The same, without the padding: Mega writes its keys and tokens that way. */
+    fun urlSafeRaw(bytes: ByteArray): String =
+        Base64.encodeToString(bytes, Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING)
+
     /** Decodes Mega's URL-safe base64. */
     fun decodeUrl(text: String): ByteArray = Base64.decode(text, Base64.URL_SAFE or Base64.NO_WRAP)
 

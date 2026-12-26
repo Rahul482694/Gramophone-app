@@ -1962,3 +1962,8 @@ are both accepted.
 So `MegaClient` now does the pre-login, stretches the password with the account's salt, solves the
 challenge on a 402 and sends the request again with the answer, and unwraps the session id out of
 `csid` with the account's private key. Next: the live test on the runner with the real secrets.
+
+The answer goes back as `1:<token>:<cash>` on the same request id, and the proof must be solved
+against the challenge from the request that just came back: a retry with a fresh id gets another 402.
+Checked from the box against the live API: form `1:<token>:<cash>` answers `[-9]` for a made-up
+address, every other form I tried (easiness in the header, bare token, bare cash) stays at 402.

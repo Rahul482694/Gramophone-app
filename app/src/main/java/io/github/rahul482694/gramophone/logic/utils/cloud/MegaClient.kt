@@ -172,8 +172,9 @@ class MegaClient(
      * The challenge names an easiness and a token. The token is written into every slot of a fixed
      * buffer, a counter is counted up in the four bytes in front of it, and the buffer is hashed
      * until the first four bytes of the hash come out under the threshold the easiness sets. The
-     * counter that got there, base64url, is the answer. It is a few hundred hashes of 12 MB, so a
-     * couple of seconds of work, and it is done here rather than shipped to a server.
+     * counter that got there, base64url, is the answer, and the header that goes back is
+     * `1:<token>:<answer>`. It is a few hundred hashes of 12 MB, so a couple of seconds of work,
+     * and it is done here rather than shipped to a server.
      */
     private fun solveHashCash(challenge: String): String? {
         val parts = challenge.split(":")
@@ -213,7 +214,7 @@ class MegaClient(
                 (hash[3].toLong() and 0xFF)
             if (value <= threshold) {
                 System.arraycopy(cash, 0, counter, 0, COUNTER_BYTES)
-                return MegaCrypto.urlSafe(counter)
+                return "1:" + parts[3] + ":" + MegaCrypto.urlSafeRaw(counter)
             }
         }
         return null
@@ -241,7 +242,7 @@ class MegaClient(
         if (version >= 2 && saltText.isNotEmpty()) {
             val stretched = MegaCrypto.stretchPassword(password, MegaCrypto.decodeUrl(saltText))
             passwordKey = stretched.copyOfRange(0, 16)
-            handle = MegaCrypto.urlSafe(stretched.copyOfRange(16, 32))
+            handle = MegaCrypto.urlSafeRaw(stretched.copyOfRange(16, 32))
         } else {
             passwordKey = MegaCrypto.passwordKey(password)
             handle = MegaCrypto.userHandle(address)
@@ -254,7 +255,7 @@ class MegaClient(
                 .put("a", "us")
                 .put("user", address)
                 .put("uh", handle)
-                .put("sek", MegaCrypto.urlSafe(sek))
+                .put("sek", MegaCrypto.urlSafeRaw(sek))
         ).toString()
         val answer = request(payload)
         val object0 = runCatching { JSONArray(answer).getJSONObject(0) }.getOrNull()
