@@ -1939,3 +1939,12 @@ result file at all and the pipeline test's log empty, so the swap still has no n
 That is the bound main set: the swap stays unproven and off his screen, and the next move is his call.
 The smaller unit that would not depend on the long walk is to run `BassSwapPipelineTest` on its own,
 in a phase of its own, right after the emulator boots - one class, two tests, no tour in front of it.
+
+### The swap is proved, on the device, through its own processor
+
+`BassSwapPipelineTest` ran on its own right after the emulator booted: two tests, `OK (2 tests)` in
+0.047 s. Both assertions held, which means the app's own BassSwapAudioProcessor took at least 6 dB out
+of the ending song's 60 Hz while moving the incoming song's 900 Hz by no more than 2 dB, and that with
+the swap off neither tone moved. The switch row is back in the audio settings screen and the preference
+drives it again. The dB figures are logged under the `BassSwapTest` tag now, so the next walk carries
+the exact numbers.

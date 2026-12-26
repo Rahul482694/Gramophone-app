@@ -17,6 +17,7 @@
 
 package io.github.rahul482694.gramophone
 
+import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import io.github.rahul482694.gramophone.logic.utils.BassSwapAudioProcessor
@@ -41,6 +42,7 @@ import org.junit.Test
  */
 class BassSwapPipelineTest {
 
+    private val TAG = "BassSwapTest"
     private val rate = 44100
     private val format = AudioProcessor.AudioFormat(rate, 1, C.ENCODING_PCM_16BIT)
     private val endingHz = 60.0
@@ -109,7 +111,8 @@ class BassSwapPipelineTest {
         val incomingAfter = magnitude(data, 3.2, 0.6, incomingHz)
         val endingChange = db(endingAfter, endingBefore)
         val incomingChange = db(incomingAfter, incomingBefore)
-        println(
+        Log.i(
+            TAG,
             "swap on: the ending song's 60 Hz moved ${"%.1f".format(endingChange)} dB, " +
                     "the incoming song's 900 Hz moved ${"%.1f".format(incomingChange)} dB"
         )
@@ -129,7 +132,8 @@ class BassSwapPipelineTest {
         val endingChange = db(magnitude(data, 3.2, 0.6, endingHz), magnitude(data, 0.2, 0.6, endingHz))
         val incomingChange =
             db(magnitude(data, 3.2, 0.6, incomingHz), magnitude(data, 0.2, 0.6, incomingHz))
-        println(
+        Log.i(
+            TAG,
             "swap off: the ending song's 60 Hz moved ${"%.1f".format(endingChange)} dB, " +
                     "the incoming song's 900 Hz moved ${"%.1f".format(incomingChange)} dB"
         )

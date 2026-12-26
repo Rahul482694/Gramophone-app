@@ -80,6 +80,15 @@
 
         <SwitchPreferenceCompat
             android:defaultValue="false"
+            android:key="bass_swap_enabled"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/settings_bass_swap_summary"
+            android:title="@string/settings_bass_swap"
+            android:widgetLayout="@layout/preference_switch_widget"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
             android:key="tempo_match_enabled"
             android:layout="@layout/preference_switch"
             android:summary="@string/settings_tempo_match_summary"
