@@ -1984,3 +1984,15 @@ the test XML's system-out rather than the job log, so the next run should carry 
 assertion message instead. The reference to copy is go-mega: `k` decrypted with the password key,
 `privk` decrypted with that, `csid` decrypted with the private key, first 43 characters as the
 session id.
+
+### The sign-in works
+
+Mega's private key is not a key file. It is four of Mega's own integers (p, q, d, u), each a
+two-byte bit length followed by the number, AES-encrypted with the master key; the session id is
+one more of those integers, encrypted with that RSA key. Read that way, the sign-in completes: the
+runner gets a session id and a master key, and the test moves on to the listing. The tell was the
+first two bytes of the decrypted blob, `0400`, which is 1024 bits, not a key header.
+
+The listing then answered -16, Mega's block for too many attempts from one address, which is my own
+doing: a run every few minutes for the last hour. Nothing to fix in the app; the next check waits
+for the block to clear.
