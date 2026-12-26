@@ -19,7 +19,6 @@ package io.github.rahul482694.gramophone
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.rahul482694.gramophone.logic.utils.BassSwapAudioProcessor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -29,7 +28,6 @@ import kotlin.math.hypot
 import kotlin.math.sin
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
 
 /**
  * The bass swap, measured through the processor the app itself runs.
@@ -41,7 +39,6 @@ import org.junit.runner.RunWith
  * render the way the crossfade opens it. What the test asserts is the feature: the ending song's low
  * tone falls away, the incoming song's tone is left alone, and with the swap off neither moves.
  */
-@RunWith(AndroidJUnit4::class)
 class BassSwapPipelineTest {
 
     private val rate = 44100
