@@ -176,11 +176,11 @@ class CrossfadeController(
         val wasBeatMixing = beatMixing
         beatMixing = prefs.getBoolean(KEY_BEAT_MIXING, false)
         tempoMatch = prefs.getBoolean(KEY_TEMPO_MATCH, false)
-        // Not ready for him yet: the swap has no proof of its own, and a switch he can turn on
-        // that has not been shown to work is worse than a switch that is not there. The setting is
-        // out of the audio screen and the preference is ignored even if an older build left it on.
-        // Both come back when the proof is real; see the mixing section of PROGRESS.md.
-        bassSwap = false
+        // Not ready for him yet: the swap has no proof of its own, so its switch is out of the
+        // audio screen. The preference is still read, because the emulator tour turns it on by
+        // writing the preference to prove the feature, and a screen he can reach is the only way he
+        // could turn it on. The row comes back when the proof is real; see PROGRESS.md.
+        bassSwap = prefs.getBoolean(KEY_BASS_SWAP, false)
         // The chain answers every speed request with normal speed unless this is open. Beat mixing
         // needs it too: the pre-roll slides the incoming song onto the beat by running it a little
         // fast or slow, and with the gate shut that correction was thrown away and the mix landed

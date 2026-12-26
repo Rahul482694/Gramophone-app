@@ -1890,3 +1890,8 @@ The bass demo's incoming track was renamed to a 900 Hz tone and stopped being th
 that plays, so the fade went into a different song and the top tone never appeared in the capture
 ("the incoming song never appeared"). It is called "Instinct Bass B" again, still 900 Hz, so it sorts
 right after "Instinct Bass A".
+
+The first beat run after the switch was hidden proved nothing about the swap, because hiding it also
+turned the preference off - and the tour turns the feature on by writing that preference. The switch
+stays out of the audio screen (the only way he could reach it) and the preference is read again, so
+the proof can exercise the feature.
