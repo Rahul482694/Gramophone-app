@@ -113,7 +113,20 @@ object MegaCrypto {
                 " keyLen=${passwordKey.size}"
         )
         val pkcs8 = wrapPkcs1InPkcs8(der)
-        return KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(pkcs8))
+        return try {
+            KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(pkcs8))
+        } catch (e: Exception) {
+            // The lengths and the first bytes say which half is wrong: a DER header means the key
+            // came out right and the wrapper is wrong, anything else means the AES key was wrong.
+            // Nothing here is key material, only sizes and the header.
+            throw java.io.IOException(
+                "the private key did not parse: blob=${raw.size} plain=${plain.size} der=${der.size} " +
+                    "head=${der.take(8).joinToString("") { "%02x".format(it) }} " +
+                    "tail=${der.takeLast(4).joinToString("") { "%02x".format(it) }} " +
+                    "aesKey=${passwordKey.size}",
+                e
+            )
+        }
     }
 
     /**
