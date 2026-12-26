@@ -309,6 +309,10 @@ class MegaClient(
                     "${e.message} | k=${kText.length} mk=${masterKey.size} " +
                         "csid=${object0.optString("csid").length} privk=${privkText.length} " +
                         "rawPrivk=" + (MegaCrypto.decode(privkText).take(6).joinToString("") { "%02x".format(it) }) +
+                        " fields=" + object0.keys().asSequence().joinToString(",") { name ->
+                            val value = object0.opt(name)
+                            if (value is String) "$name:${value.length}" else "$name:$value"
+                        } +
                         " | privk: " + MegaCrypto.describeUnwrap(privkText, *candidates.toTypedArray()),
                     e
                 )
