@@ -1931,3 +1931,11 @@ songs of a mix - the ending song's 60 Hz and the incoming song's 900 Hz - and op
 middle of the render the way the crossfade does. It asserts the feature: the ending song's low tone
 falls by at least 6 dB, the incoming song's tone moves by no more than 2 dB, and with the swap off
 neither moves. The beat step now judges the swap by that test.
+
+### One clean run, degraded the same way
+
+With nothing else of mine running, a full walk on this tip came back with the beat tour writing no
+result file at all and the pipeline test's log empty, so the swap still has no number from a device.
+That is the bound main set: the swap stays unproven and off his screen, and the next move is his call.
+The smaller unit that would not depend on the long walk is to run `BassSwapPipelineTest` on its own,
+in a phase of its own, right after the emulator boots - one class, two tests, no tour in front of it.
