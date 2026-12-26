@@ -274,51 +274,12 @@ class MegaClient(
                 passwordKey = passwordKey
             )
         }
-        // TEMPORARY diagnostics: what Mega actually sent, so the next run says which step is wrong
-        // instead of only that the key did not parse. Removed once the sign-in passes.
-        println(
-            "mega debug: v=$version salt=${saltText.length} k=${object0.optString("k").length} " +
-                "mk=${masterKey.size} privk=${object0.optString("privk").length} " +
-                "csid=${object0.optString("csid").length} keys=" + object0.keys().asSequence().toList()
-        )
         val sid = object0.optString("tsid").ifEmpty {
-            try {
-                MegaCrypto.sessionIdOf(
-                    csid = object0.optString("csid"),
-                    privk = object0.optString("privk"),
-                    masterKey = masterKey
-                )
-            } catch (e: Exception) {
-                // TEMPORARY: which key opens the private key, and how big everything is.
-                // TEMPORARY: every key this flow could plausibly use, so one run names the right
-                // one instead of one candidate per run. Sizes and heads only, never key material.
-                val kText = object0.optString("k")
-                val privkText = object0.optString("privk")
-                val rawK = runCatching { MegaCrypto.decode(kText) }.getOrNull() ?: ByteArray(16)
-                val str = stretched
-                val candidates = listOf(
-                    "rawK" to rawK,
-                    "aesKpass" to masterKey,
-                    "aesKsek" to runCatching { MegaCrypto.aesDecrypt(rawK, sek) }.getOrDefault(ByteArray(16)),
-                    "aesKstr32" to (str?.let { runCatching { MegaCrypto.aesDecrypt(rawK, it) }.getOrNull() } ?: ByteArray(16)),
-                    "str32" to (str ?: ByteArray(32)),
-                    "str16" to passwordKey,
-                    "pass32" to (passwordKey + passwordKey)
-                )
-                throw IOException(
-                    "${e.message} | k=${kText.length} mk=${masterKey.size} " +
-                        "csid=${object0.optString("csid").length} privk=${privkText.length} " +
-                        "rawPrivk=" + (MegaCrypto.decode(privkText).take(6).joinToString("") { "%02x".format(it) }) +
-                        " | master: " + MegaCrypto.describePrivk(MegaCrypto.decode(privkText), masterKey) +
-                        " | sek: " + MegaCrypto.describePrivk(MegaCrypto.decode(privkText), sek) +
-                        " fields=" + object0.keys().asSequence().joinToString(",") { name ->
-                            val value = object0.opt(name)
-                            if (value is String) "$name:${value.length}" else "$name:$value"
-                        } +
-                        " | privk: " + MegaCrypto.describeUnwrap(privkText, *candidates.toTypedArray()),
-                    e
-                )
-            }
+            MegaCrypto.sessionIdOf(
+                csid = object0.optString("csid"),
+                privk = object0.optString("privk"),
+                masterKey = masterKey
+            )
         }
         val created = MegaSession(sessionId = sid, masterKey = masterKey)
         session = created
