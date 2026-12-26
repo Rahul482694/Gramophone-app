@@ -1967,3 +1967,20 @@ The answer goes back as `1:<token>:<cash>` on the same request id, and the proof
 against the challenge from the request that just came back: a retry with a fresh id gets another 402.
 Checked from the box against the live API: form `1:<token>:<cash>` answers `[-9]` for a made-up
 address, every other form I tried (easiness in the header, bare token, bare cash) stays at 402.
+
+### Where the sign-in stands now
+
+With the proof of work the sign-in is accepted: on the runner, with the repo's Mega secrets, the
+test gets past the request itself and fails one step later, unwrapping the account's private key
+("Error parsing private key"). Two bugs were found and fixed on the way there, both confirmed by the
+run: Mega's blobs were decoded with the standard base64 alphabet, which drops the two characters
+that differ and shortens the array, and the master key was decrypted in a chained mode, which only
+gets the first block of a multi-block blob right. Mega decrypts block by block with no padding.
+
+Resume point: `MegaCrypto.privateKeyOf` — the bytes decrypted from `privk` with the master key are
+not parsing as a PKCS#1 RSA key yet. The diagnostics added in this commit print what Mega sent
+(version, salt/k/privk/csid lengths, master key size, decrypted privk size and head) but they land in
+the test XML's system-out rather than the job log, so the next run should carry them in the
+assertion message instead. The reference to copy is go-mega: `k` decrypted with the password key,
+`privk` decrypted with that, `csid` decrypted with the private key, first 43 characters as the
+session id.
