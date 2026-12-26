@@ -260,11 +260,19 @@ class MegaClient(
         val answer = request(payload)
         val object0 = runCatching { JSONArray(answer).getJSONObject(0) }.getOrNull()
             ?: throw IOException("mega did not answer the sign-in: ${answer.take(200)}")
-        val masterKey = MegaCrypto.sessionKey(
-            k = object0.optString("k"),
-            privk = object0.optString("privk"),
-            passwordKey = passwordKey
-        )
+        val masterKey = if (version >= 2 && saltText.isNotEmpty()) {
+            // A version 2 answer carries the master key wrapped in AES with the stretched password,
+            // which is the whole of it: the private key that opens the session id is itself
+            // encrypted with this key, so it cannot be opened before it.
+            MegaCrypto.aesDecrypt(MegaCrypto.decode(object0.optString("k")), passwordKey)
+                .let { if (it.size > 32) it.copyOfRange(0, 32) else it }
+        } else {
+            MegaCrypto.sessionKey(
+                k = object0.optString("k"),
+                privk = object0.optString("privk"),
+                passwordKey = passwordKey
+            )
+        }
         val sid = object0.optString("tsid").ifEmpty {
             MegaCrypto.sessionIdOf(
                 csid = object0.optString("csid"),

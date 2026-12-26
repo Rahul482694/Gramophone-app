@@ -103,16 +103,33 @@ object MegaCrypto {
      * wraps one in the other is put in front of it here rather than pulling in a DER parser.
      */
     fun privateKeyOf(privk: String, passwordKey: ByteArray): java.security.PrivateKey {
-        val der = aesDecrypt(decode(privk), passwordKey)
+        val der = trimZeros(aesDecrypt(decode(privk), passwordKey))
         val pkcs8 = wrapPkcs1InPkcs8(der)
         return KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(pkcs8))
     }
 
-    /** AES-CBC with a zero IV, which is the shape Mega uses everywhere for these blobs. */
+    /**
+     * AES-CBC with a zero IV and no padding, which is the shape Mega uses everywhere for these
+     * blobs: what it encrypts is already a whole number of blocks and padded with zeros, so asking
+     * the cipher for padding checks only ever fails.
+     */
     fun aesDecrypt(data: ByteArray, key: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
-        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key.copyOf(KEY_BYTES), "AES"), IvParameterSpec(ByteArray(16)))
+        val cipher = Cipher.getInstance("AES/CBC/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, aesKey(key), IvParameterSpec(ByteArray(16)))
         return cipher.doFinal(data)
+    }
+
+    /** An AES key of whatever length it came in: Mega's master key is 32 bytes, its password key 16. */
+    private fun aesKey(key: ByteArray): SecretKeySpec = when (key.size) {
+        16, 24, 32 -> SecretKeySpec(key, "AES")
+        else -> SecretKeySpec(key.copyOf(KEY_BYTES), "AES")
+    }
+
+    /** Drops the zero padding Mega leaves at the end of a decrypted blob. */
+    fun trimZeros(bytes: ByteArray): ByteArray {
+        var end = bytes.size
+        while (end > 0 && bytes[end - 1] == 0.toByte()) end--
+        return if (end == bytes.size) bytes else bytes.copyOfRange(0, end)
     }
 
     fun aesEncrypt(data: ByteArray, key: ByteArray): ByteArray {
