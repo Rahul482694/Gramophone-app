@@ -489,6 +489,9 @@ jobs:
           find upstream/app/src/androidTest/java/org -name '*.kt' -print0 \
             | xargs -0 sed -i 's/io\.github\.rahul482694\.gramophone/org.akanework.gramophone/g'
           python3 fork/.github/scripts/strip-feature-demos.py upstream/app/src/androidTest/java/org/akanework/gramophone/InstinctUiTourTest.kt
+          # The bass swap's pipeline test drives a class only this fork has; it has no place in the
+          # baseline, whose job is to show what upstream does.
+          rm -f upstream/app/src/androidTest/java/org/akanework/gramophone/BassSwapPipelineTest.kt
           python3 fork/.github/scripts/patch-harness.py upstream/app/build.gradle.kts
           echo releaseType=CI > upstream/package.properties
           git -C upstream status --short | head -20
