@@ -117,10 +117,10 @@ class MegaClient(
         }
     }
 
-    private const val SLOTS = 262144
-    private const val SLOT_BYTES = 48
-    private const val COUNTER_BYTES = 4
-    private const val MAX_TRIES = 8_000_000
+    private val slots = 262144
+    private val slotBytes = 48
+    private val counterBytes = 4
+    private val maxTries = 8_000_000
 
     private val sequence = AtomicInteger(0)
     private var session: MegaSession? = null
@@ -183,29 +183,29 @@ class MegaClient(
         val token = MegaCrypto.decodeUrl(parts[3])
         if (token.isEmpty()) return null
         val threshold = ((((easiness and 63) shl 1) + 1).toLong()) shl (((easiness shr 6) * 7) + 3)
-        val slot = ByteArray(SLOT_BYTES)
-        System.arraycopy(token, 0, slot, 0, minOf(token.size, SLOT_BYTES))
-        val buffer = ByteBuffer.allocate(COUNTER_BYTES + SLOTS * SLOT_BYTES)
+        val slot = ByteArray(slotBytes)
+        System.arraycopy(token, 0, slot, 0, minOf(token.size, slotBytes))
+        val buffer = ByteBuffer.allocate(counterBytes + slots * slotBytes)
             .order(ByteOrder.LITTLE_ENDIAN)
-        for (index in 0 until SLOTS) {
-            buffer.position(COUNTER_BYTES + index * SLOT_BYTES)
+        for (index in 0 until slots) {
+            buffer.position(counterBytes + index * slotBytes)
             buffer.put(slot)
         }
         val bytes = buffer.array()
         val digest = MessageDigest.getInstance("SHA-256")
-        val counter = ByteArray(COUNTER_BYTES)
-        val cash = ByteArray(COUNTER_BYTES)
+        val counter = ByteArray(counterBytes)
+        val cash = ByteArray(counterBytes)
         var tries = 0
-        while (tries < MAX_TRIES) {
+        while (tries < maxTries) {
             tries++
             var carry = 1
-            for (index in 0 until COUNTER_BYTES) {
+            for (index in 0 until counterBytes) {
                 val value = (cash[index].toInt() and 0xFF) + carry
                 cash[index] = value.toByte()
                 carry = if (value > 0xFF) 1 else 0
                 if (carry == 0) break
             }
-            System.arraycopy(cash, 0, bytes, 0, COUNTER_BYTES)
+            System.arraycopy(cash, 0, bytes, 0, counterBytes)
             digest.update(bytes, 0, bytes.size)
             val hash = digest.digest()
             val value = ((hash[0].toLong() and 0xFF) shl 24) or
@@ -213,7 +213,7 @@ class MegaClient(
                 ((hash[2].toLong() and 0xFF) shl 8) or
                 (hash[3].toLong() and 0xFF)
             if (value <= threshold) {
-                System.arraycopy(cash, 0, counter, 0, COUNTER_BYTES)
+                System.arraycopy(cash, 0, counter, 0, counterBytes)
                 return "1:" + parts[3] + ":" + MegaCrypto.urlSafeRaw(counter)
             }
         }
