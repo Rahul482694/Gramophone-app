@@ -103,7 +103,15 @@ object MegaCrypto {
      * wraps one in the other is put in front of it here rather than pulling in a DER parser.
      */
     fun privateKeyOf(privk: String, passwordKey: ByteArray): java.security.PrivateKey {
-        val der = trimZeros(aesDecrypt(decode(privk), passwordKey))
+        val raw = decode(privk)
+        val plain = aesDecrypt(raw, passwordKey)
+        val der = trimZeros(plain)
+        // TEMPORARY diagnostics, removed once the sign-in passes.
+        println(
+            "mega debug: privk blob=${raw.size} plain=${plain.size} der=${der.size} " +
+                "head=" + der.take(8).joinToString("") { "%02x".format(it) } +
+                " keyLen=${passwordKey.size}"
+        )
         val pkcs8 = wrapPkcs1InPkcs8(der)
         return KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(pkcs8))
     }

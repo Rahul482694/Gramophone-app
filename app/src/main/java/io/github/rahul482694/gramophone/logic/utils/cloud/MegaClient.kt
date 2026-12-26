@@ -273,6 +273,13 @@ class MegaClient(
                 passwordKey = passwordKey
             )
         }
+        // TEMPORARY diagnostics: what Mega actually sent, so the next run says which step is wrong
+        // instead of only that the key did not parse. Removed once the sign-in passes.
+        println(
+            "mega debug: v=$version salt=${saltText.length} k=${object0.optString("k").length} " +
+                "mk=${masterKey.size} privk=${object0.optString("privk").length} " +
+                "csid=${object0.optString("csid").length} keys=" + object0.keys().asSequence().toList()
+        )
         val sid = object0.optString("tsid").ifEmpty {
             MegaCrypto.sessionIdOf(
                 csid = object0.optString("csid"),
