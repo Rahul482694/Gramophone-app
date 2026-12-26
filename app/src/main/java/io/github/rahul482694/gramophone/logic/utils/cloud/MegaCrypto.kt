@@ -109,13 +109,14 @@ object MegaCrypto {
     }
 
     /**
-     * AES-CBC with a zero IV and no padding, which is the shape Mega uses everywhere for these
-     * blobs: what it encrypts is already a whole number of blocks and padded with zeros, so asking
-     * the cipher for padding checks only ever fails.
+     * AES in ECB mode with no padding, which is the shape Mega uses for these blobs: every block is
+     * decrypted on its own, and what it encrypts is padded with zeros rather than to a padding
+     * scheme. A chained mode would only ever get the first block of a multi-block blob right, and
+     * asking for padding checks fails on blobs that have none.
      */
     fun aesDecrypt(data: ByteArray, key: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance("AES/CBC/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, aesKey(key), IvParameterSpec(ByteArray(16)))
+        val cipher = Cipher.getInstance("AES/ECB/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, aesKey(key))
         return cipher.doFinal(data)
     }
 
@@ -133,8 +134,8 @@ object MegaCrypto {
     }
 
     fun aesEncrypt(data: ByteArray, key: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
-        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key.copyOf(KEY_BYTES), "AES"), IvParameterSpec(ByteArray(16)))
+        val cipher = Cipher.getInstance("AES/ECB/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, aesKey(key))
         return cipher.doFinal(data)
     }
 
