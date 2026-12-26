@@ -292,8 +292,13 @@ class MegaClient(
         val current = login()
         val payload = JSONArray().put(JSONObject().put("a", "f").put("c", 1).put("r", 1)).toString()
         val answer = request(payload, current.sessionId)
-        val root = runCatching { JSONArray(answer).getJSONObject(0) }.getOrNull()
-            ?: throw IOException("mega did not answer the listing")
+        val list = runCatching { JSONArray(answer) }.getOrNull()
+            ?: throw IOException("mega did not answer the listing: ${answer.take(120)}")
+        // An account with nothing in it answers with an empty array, and that is a listing that
+        // worked, not a listing that failed.
+        if (list.length() == 0) return emptyList()
+        val root = list.optJSONObject(0)
+            ?: throw IOException("mega did not answer the listing: ${answer.take(120)}")
         val array = root.optJSONArray("f") ?: return emptyList()
         val out = ArrayList<MegaNode>(array.length())
         for (index in 0 until array.length()) {
