@@ -350,6 +350,10 @@ jobs:
           failed=0
           beat_phase=0
           { [ "$PHASE" = full ] || [ "$PHASE" = beat ]; } && beat_phase=1 || true
+          # The swap's pipeline test only runs in those phases, so its verdict is only owed there:
+          # a cloud or lyrics run has no log to read and must not fail for the absence of one.
+          bass_phase=0
+          { [ "$PHASE" = full ] || [ "$PHASE" = beat ] || [ "$PHASE" = pipeline ]; } && bass_phase=1 || true
           if [ "$beat_phase" = 1 ] && [ -f out/beat-mix-capture.wav ]; then
             # Reported, not asserted: the capture mixes the two players into one file by wall clock,
             # which on a loaded emulator puts their streams up to a second apart, and it taps the
@@ -362,10 +366,10 @@ jobs:
           fi
           # The swap is judged by its own processor, not by a speaker capture: three runs lost that
           # capture for reasons that had nothing to do with the feature.
-          if [ -f out/bass-pipeline.log ] && grep -q 'OK (2 tests)' out/bass-pipeline.log; then
+          if [ "$bass_phase" = 1 ] && [ -f out/bass-pipeline.log ] && grep -q 'OK (2 tests)' out/bass-pipeline.log; then
             grep -E 'swap (on|off):' out/bass-pipeline.log | tee out/bass-swap-analysis.txt
             echo "PASS: the swap takes the ending song's low end out and leaves the incoming song alone" | tee -a out/beat-mix-check.txt
-          else
+          elif [ "$bass_phase" = 1 ]; then
             echo "FAIL: the bass swap's own pipeline test did not pass" | tee out/bass-swap-analysis.txt
             tail -40 out/bass-pipeline.log 2>/dev/null || true
             failed=1
