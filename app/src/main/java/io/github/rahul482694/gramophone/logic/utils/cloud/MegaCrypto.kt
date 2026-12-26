@@ -168,6 +168,31 @@ object MegaCrypto {
         return out.toString()
     }
 
+    /**
+     * TEMPORARY diagnostic: the first bytes of a blob decrypted three ways, so one run says whether
+     * the shape is a plain block decrypt, a chained decrypt with a zero IV, or a chained decrypt
+     * whose first block is the IV. Headers only.
+     */
+    fun describePrivk(raw: ByteArray, key: ByteArray): String {
+        fun head(bytes: ByteArray): String =
+            bytes.take(6).joinToString("") { "%02x".format(it) }
+        val ecb = runCatching { aesDecrypt(raw, key) }.getOrNull()
+        val cbc = runCatching {
+            val cipher = Cipher.getInstance("AES/CBC/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, aesKey(key), IvParameterSpec(ByteArray(16)))
+            cipher.doFinal(raw)
+        }.getOrNull()
+        val ivFirst = runCatching {
+            val cipher = Cipher.getInstance("AES/CBC/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, aesKey(key), IvParameterSpec(raw.copyOfRange(0, 16)))
+            cipher.doFinal(raw.copyOfRange(16, raw.size))
+        }.getOrNull()
+        return "ecb=" + (ecb?.let { head(it) } ?: "-") +
+            " cbc0=" + (cbc?.let { head(it) } ?: "-") +
+            " ivFirst=" + (ivFirst?.let { head(it) } ?: "-") +
+            " at16=" + (cbc?.let { head(it.copyOfRange(16, it.size)) } ?: "-")
+    }
+
     /** Drops the zero padding Mega leaves at the end of a decrypted blob. */
     fun trimZeros(bytes: ByteArray): ByteArray {
         var end = bytes.size
