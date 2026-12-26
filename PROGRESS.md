@@ -1895,3 +1895,15 @@ The first beat run after the switch was hidden proved nothing about the swap, be
 turned the preference off - and the tour turns the feature on by writing that preference. The switch
 stays out of the audio screen (the only way he could reach it) and the preference is read again, so
 the proof can exercise the feature.
+
+### The bass swap check measures the ending song's own tone now
+
+A share of energy below 150 Hz cannot see this filter: a quieter 60 Hz tone is still 100% of the band
+it sits in, which is why the earlier versions read the same number either way. What the swap does is
+take the ending song's own 60 Hz down as the fade runs, so the check now measures that tone inside the
+fade against the same tone before the fade began, and needs 6 dB out of it while the swap-off capture
+has to stay within 2 dB. The fade window comes from the audio: the incoming song's tone arrives when
+the fade has run its course, and the six seconds before that are the fade.
+
+Checked both ways before running it: on a simulation with the filter applied it reads -17.0 dB and
+passes, and on the captures from the run where the swap was switched off it reads 0.0 dB and fails.

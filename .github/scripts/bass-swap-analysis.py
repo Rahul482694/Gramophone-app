@@ -1,35 +1,32 @@
 #!/usr/bin/env python3
-"""What the bass swap did to the low end of a mix.
+"""What the bass swap did to the ending song's low end.
 
 Two captures of the same pair of tracks, one with the swap off and one with it on, both mono 16-bit
-WAVs from the app's own capture tap. The ending song is a 60 Hz bass tone and the song coming in is a
-900 Hz top tone with nothing below 150 Hz in it, which is what makes the swap visible: whatever is in
-the low band during the fade is the ending song, and the swap is what takes it out.
+WAVs from the app's own capture tap. The ending song is a 60 Hz tone and the song coming in is a
+900 Hz tone, so the two songs can be told apart by frequency.
 
-The fade is found from the audio rather than from a clock: the 900 Hz tone first appears when the
-incoming song starts, which is the start of the fade. The low band is measured a couple of seconds
-into the fade, where the swap has had time to open up, and compared between the two captures. The
-demo sets a six second crossfade, so the window stays inside it.
+What is measured is the ending song's own tone: how loud 60 Hz is inside the fade against how loud it
+was before the fade began. With the swap off it is unchanged, and with the swap on it falls away as
+the filter opens. Measuring the share of energy below 150 Hz instead proves nothing - a quieter 60 Hz
+tone is still 100% of the band it sits in - which is how the first two versions of this check managed
+to pass and fail in the wrong places.
 
-Two bass tones cannot show this: the incoming song's own lows fill the band the swap empties, so both
-captures read the same. That was the first version of this check and it proved nothing.
+The window is placed from the audio: the incoming song's tone appears when the fade has run its
+course, and the six seconds before that are the fade.
 """
 import sys
 import wave
 
 import numpy as np
 
-LOW_HZ = 150.0
-TOP_HZ = 900.0
-# The click that marks every beat of the demo tones is a step in the envelope, and a step carries a
-# little energy at every frequency, 900 Hz included. The tone is only counted once it is there for
-# half a second, which a click never is.
+OUTGOING_HZ = 60.0
+INCOMING_HZ = 900.0
 WINDOW_SECONDS = 0.5
-SUSTAINED_WINDOWS = 3
-# The demo sets a six second fade and the swap's cutoff opens as the fade goes on, so the window is
-# the last third of it: early in the fade the filter is still below the tone and there is nothing to
-# see, and at the very end the ending song is silent whatever the swap did.
-MIN_DROP_DB = 3.0
+FADE_SECONDS = 6.0  # the crossfade the demo sets
+BASELINE_SECONDS = 3.0  # how much of the song before the fade the comparison is against
+TAIL_SECONDS = 2.0  # how much of the end of the fade is measured
+MIN_DROP_DB = 6.0  # what the swap has to take out of the ending song's low end
+MAX_UNCHANGED_DB = 2.0  # how much the same tone may move with the swap off
 
 
 def load(path):
@@ -48,87 +45,82 @@ def load(path):
     return samples, rate
 
 
-def fade_window(samples, rate):
-    """Where the fade is, from the incoming song's own level: seconds (start, end).
-
-    The incoming tone is silent until the fade begins, rises through it and then holds. Its rise
-    marks the start of the fade and the point where it stops rising marks the end, so the window
-    does not depend on a clock or on the fade's length.
-    """
+def tone_levels(samples, rate, frequency):
+    """Magnitude of one frequency per window, and the window length in seconds."""
     step = max(1, int(rate * WINDOW_SECONDS))
     count = samples.size // step
-    if count < 4:
-        return None
+    if count == 0:
+        return np.zeros(0), WINDOW_SECONDS
     frames = samples[: count * step].reshape(count, step)
     index = np.arange(step)
-    phase = 2.0 * np.pi * TOP_HZ / rate * index
-    level = np.hypot(frames @ np.cos(phase), frames @ np.sin(phase)) / step
-    peak = level.max()
-    if peak <= 0:
+    phase = 2.0 * np.pi * frequency / rate * index
+    return np.hypot(frames @ np.cos(phase), frames @ np.sin(phase)) / step, step / rate
+
+
+def fade_end(samples, rate):
+    """When the incoming song arrives, in seconds: the end of the fade."""
+    level, seconds = tone_levels(samples, rate, INCOMING_HZ)
+    if level.size == 0 or level.max() <= 0:
         return None
-
-    def first_sustained(threshold, windows):
-        run = 0
-        for position, value in enumerate(level):
-            run = run + 1 if value > threshold * peak else 0
-            if run >= windows:
-                return (position - windows + 1) * step / rate
-        return None
-
-    start = first_sustained(0.05, 2)
-    end = first_sustained(0.85, 4)
-    if start is None or end is None or end <= start:
-        return None
-    return start, end
+    full = level > 0.9 * level.max()
+    hold = 0
+    for position, is_full in enumerate(full):
+        hold = hold + 1 if is_full else 0
+        if hold >= 5:  # two and a half seconds: a stray tone from the previous song cannot do this
+            return (position - 4) * seconds
+    return None
 
 
-def low_band_share(samples, rate, start, span):
-    """How much of the energy in that stretch sits below LOW_HZ, in dB."""
-    first = int(start * rate)
-    last = min(samples.size, int((start + span) * rate))
-    if last - first < rate // 2:
-        raise SystemExit(
-            f"the fade window is not in the capture ({samples.size / rate:.1f}s recorded, "
-            f"the window starts at {start:.1f}s)"
-        )
-    segment = samples[first:last]
-    spectrum = np.abs(np.fft.rfft(segment * np.hanning(segment.size))) ** 2
-    frequencies = np.fft.rfftfreq(segment.size, d=1.0 / rate)
-    total = spectrum.sum()
-    if total <= 0:
-        raise SystemExit("the fade window is silent")
-    low = spectrum[(frequencies > 20.0) & (frequencies < LOW_HZ)].sum()
-    return 10.0 * np.log10(low / total + 1e-12)
+def level_over(samples, rate, start, span):
+    """The outgoing tone's level over a stretch, as one number."""
+    level, seconds = tone_levels(samples, rate, OUTGOING_HZ)
+    first = max(0, int(start / seconds))
+    last = min(level.size, int((start + span) / seconds))
+    if last - first < 2:
+        raise SystemExit("the stretch to measure is not in the capture")
+    return float(np.median(level[first:last]))
 
 
 def measure(path):
     samples, rate = load(path)
-    window = fade_window(samples, rate)
-    if window is None:
-        raise SystemExit(f"{path}: the incoming song never appeared, so there was no fade to measure")
-    start, end = window
-    # The last part of the fade: the swap's cutoff opens as the fade goes on, so early on it is
-    # still under the tone and there is nothing to see, and right at the end the ending song is
-    # silent whatever the swap did.
-    measure_from = start + (end - start) * 0.6
-    share = low_band_share(samples, rate, measure_from, end - measure_from)
+    end = fade_end(samples, rate)
+    if end is None:
+        raise SystemExit(f"{path}: the incoming song never arrived, so there was no fade")
+    start = max(0.0, end - FADE_SECONDS)
+    before = level_over(samples, rate, max(0.0, start - BASELINE_SECONDS), BASELINE_SECONDS)
+    during = level_over(samples, rate, max(start, end - TAIL_SECONDS), TAIL_SECONDS)
+    if before <= 0 or during <= 0:
+        raise SystemExit(f"{path}: the ending song's tone was silent")
+    change = 20.0 * np.log10(during / before)
     print(
-        f"{path}: fade {start:.1f}-{end:.1f}s, low band {share:6.1f} dB of the mix "
-        f"over its last {100 * (1 - 0.6):.0f}%"
+        f"{path}: fade {start:.1f}-{end:.1f}s, the ending song's 60 Hz is {change:+6.1f} dB "
+        f"at the end of it"
     )
-    return share
+    return change
 
 
 def main(off_path, on_path):
-    off_share = measure(off_path)
-    on_share = measure(on_path)
-    change = off_share - on_share
-    print(f"the low band is {change:5.1f} dB lower with the swap on")
-    if change < MIN_DROP_DB:
-        print("FAIL: the swap did not take the low end out of the mix")
-        return 1
-    print("PASS: the swap took the low end out of the mix")
-    return 0
+    off_change = measure(off_path)
+    on_change = measure(on_path)
+    failed = False
+    if off_change < -MAX_UNCHANGED_DB:
+        print(
+            f"FAIL: with the swap off the ending song's low end moved {off_change:+.1f} dB, "
+            f"so the two captures are not the same mix"
+        )
+        failed = True
+    if on_change > -MIN_DROP_DB:
+        print(
+            f"FAIL: the swap took only {abs(on_change):.1f} dB out of the ending song's low end, "
+            f"needed {MIN_DROP_DB:.0f}"
+        )
+        failed = True
+    if not failed:
+        print(
+            f"PASS: the swap took {abs(on_change):.1f} dB out of the ending song's low end "
+            f"(it moved {off_change:+.1f} dB with the swap off)"
+        )
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
