@@ -10,7 +10,7 @@ on:
         description: "full runs the whole tour; cloud, lyrics, filter, feature or screens runs only that part, with the compile and the launch"
         type: choice
         default: full
-        options: [full, cloud, lyrics, filter, feature, screens, stats, beat]
+        options: [full, cloud, lyrics, filter, feature, screens, stats, beat, pipeline]
       api_level:
         description: "Android version of the emulator; 29 is the oldest phone the app is used on, 34 the newest tested"
         type: choice
@@ -183,6 +183,10 @@ jobs:
             # Writing a fixed tag into a file needs all-files access on Android 11 and later, which
             # is what the app asks him for on the tag screen.
             adb shell appops set io.github.rahul482694.gramophone.debug MANAGE_EXTERNAL_STORAGE allow || true
+            # The bass swap's own proof, on its own: one class, two tests, straight after the
+            # install and before any tour, because every attempt that rode behind the tour came
+            # back with an empty log.
+            { [ "$PHASE" = pipeline ]; } && adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.BassSwapPipelineTest' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee out/bass-pipeline.log || true
             { [ "$PHASE" = full ] || [ "$PHASE" = screens ]; } && timeout 420 adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.InstinctUiTourTest#screenshotTour' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-screens.log || true
             nohup adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 180 /sdcard/tour.mp4 >/dev/null 2>&1 &
             adb shell date +%s | sed 's/$/000/' > out-recording-start.txt
@@ -346,14 +350,16 @@ jobs:
         run: |
           set -o pipefail
           failed=0
-          if [ -f out/beat-mix-capture.wav ]; then
+          beat_phase=0
+          { [ "$PHASE" = full ] || [ "$PHASE" = beat ]; } && beat_phase=1 || true
+          if [ "$beat_phase" = 1 ] && [ -f out/beat-mix-capture.wav ]; then
             # Reported, not asserted: the capture mixes the two players into one file by wall clock,
             # which on a loaded emulator puts their streams up to a second apart, and it taps the
             # audio before the volume is applied, so the fade itself is invisible in it. What it can
             # show is that both songs are there and that nothing dropped out. The alignment is
             # measured by the app from the two players' own positions, below.
             /tmp/py/bin/python .github/scripts/beat-mix-analysis.py out/beat-mix-capture.wav | tee out/beat-mix-analysis.txt || true
-          else
+          elif [ "$beat_phase" = 1 ]; then
             echo "no beat mix capture in the artifact" | tee out/beat-mix-analysis.txt
           fi
           # The swap is judged by its own processor, not by a speaker capture: three runs lost that
@@ -366,16 +372,16 @@ jobs:
             tail -40 out/bass-pipeline.log 2>/dev/null || true
             failed=1
           fi
-          if [ -f out/logcat-beat.txt ]; then
+          if [ "$beat_phase" = 1 ] && [ -f out/logcat-beat.txt ]; then
             /tmp/py/bin/python .github/scripts/beat-mix-analysis.py --check-log out/logcat-beat.txt | tee out/beat-mix-check.txt || failed=1
-          else
+          elif [ "$beat_phase" = 1 ]; then
             echo "no device log to read the mix's alignment from" | tee out/beat-mix-check.txt
             failed=1
           fi
           # The tour writes a line per check it made, and the instrumented run exits zero whatever
           # those lines say. A red line here is the whole reason this step exists: the tempo match
           # was silently absent for two runs while the tour itself reported success.
-          if [ -f out/result-beat.txt ]; then
+          if [ "$beat_phase" = 1 ] && [ -f out/result-beat.txt ]; then
             if grep -q '^FAIL' out/result-beat.txt; then
               echo "a check the tour made failed:" | tee -a out/beat-mix-check.txt
               grep '^FAIL' out/result-beat.txt | tee -a out/beat-mix-check.txt
@@ -383,7 +389,7 @@ jobs:
             else
               echo "every check the tour made passed ($(grep -c '^PASS' out/result-beat.txt) of them)" | tee -a out/beat-mix-check.txt
             fi
-          else
+          elif [ "$beat_phase" = 1 ]; then
             echo "the tour wrote no result file" | tee -a out/beat-mix-check.txt
             failed=1
           fi
