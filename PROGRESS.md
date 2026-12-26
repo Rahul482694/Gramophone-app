@@ -1885,3 +1885,8 @@ Both mixing captures ended at the moment the fade ended, so the bass analysis ha
 the fade left to measure and the beat analysis had too few beats on the incoming side of the
 handover. The beat capture now runs three seconds past the handover and the bass captures four
 seconds past the end of the fade.
+
+The bass demo's incoming track was renamed to a 900 Hz tone and stopped being the row after the one
+that plays, so the fade went into a different song and the top tone never appeared in the capture
+("the incoming song never appeared"). It is called "Instinct Bass B" again, still 900 Hz, so it sorts
+right after "Instinct Bass A".

@@ -816,7 +816,10 @@ class InstinctUiTourTest {
         // show the swap: the incoming song's own lows fill the band the swap is emptying, so the
         // capture reads the same either way. With the incoming song out of the low band, what is
         // left there is the ending song, which is what the swap acts on.
-        val lowB = existingTone("Instinct Top B") ?: writeTone("Instinct Top B", 900.0, 24, 120, 0.5)
+        // Named so it is the next row after "Instinct Bass A" in the sorted list: the mix happens
+        // between the song that is playing and the one after it in the queue, so a name that sorts
+        // anywhere else means the fade goes into a different song and the top tone never plays.
+        val lowB = existingTone("Instinct Bass B") ?: writeTone("Instinct Bass B", 900.0, 24, 120, 0.5)
         Thread.sleep(2_000)
         record("two bass tracks are in the library", lowA.isNotEmpty() && lowB.isNotEmpty())
         for ((label, swap) in listOf("off" to false, "on" to true)) {
