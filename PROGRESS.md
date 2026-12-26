@@ -1921,3 +1921,13 @@ captures from the run where the swap was switched off.
 The switch stays off his screen and v1.28 is what he has. Next run of this: dispatch one beat run with
 nothing else in flight, and if the captures are missing again, look at whether `adb root` took effect
 before the pulls rather than at the demo.
+
+### The swap is proved through its own processor now
+
+A speaker capture failed to carry this proof three times for reasons that were never the feature: a
+corrupt WAV from two tours at once, captures that never reached the runner, a demo whose incoming
+track was not the next row. `BassSwapPipelineTest` feeds the processor the app actually builds the two
+songs of a mix - the ending song's 60 Hz and the incoming song's 900 Hz - and opens the amount over the
+middle of the render the way the crossfade does. It asserts the feature: the ending song's low tone
+falls by at least 6 dB, the incoming song's tone moves by no more than 2 dB, and with the swap off
+neither moves. The beat step now judges the swap by that test.

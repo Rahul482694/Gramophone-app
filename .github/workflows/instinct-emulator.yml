@@ -237,6 +237,10 @@ jobs:
             # The same pair of bass tracks, once with the bass swap off and once with it on.
             adb pull /data/data/io.github.rahul482694.gramophone.debug/cache/bass-swap-off.wav out/bass-swap-off.wav || true
             adb pull /data/data/io.github.rahul482694.gramophone.debug/cache/bass-swap-on.wav out/bass-swap-on.wav || true
+            # The bass swap, measured through the processor the app itself builds, on the device:
+            # the speaker capture has failed to carry this three times for reasons that were not the
+            # feature. The test asserts, so a broken filter fails the run here.
+            { [ "$PHASE" = full ] || [ "$PHASE" = beat ]; } && adb shell am instrument -w -e class 'io.github.rahul482694.gramophone.BassSwapPipelineTest' io.github.rahul482694.gramophone.debug.test/androidx.test.runner.AndroidJUnitRunner | tee out/bass-pipeline.log || true
             adb logcat -d -s Crossfade:I TempoProbe:I AndroidRuntime:E > out/logcat-beat.txt || true
             adb shell pkill -INT screenrecord || true
             sleep 5
@@ -349,10 +353,15 @@ jobs:
           else
             echo "no beat mix capture in the artifact" | tee out/beat-mix-analysis.txt
           fi
-          if [ -f out/bass-swap-off.wav ] && [ -f out/bass-swap-on.wav ]; then
-            /tmp/py/bin/python .github/scripts/bass-swap-analysis.py out/bass-swap-off.wav out/bass-swap-on.wav | tee out/bass-swap-analysis.txt || failed=1
+          # The swap is judged by its own processor, not by a speaker capture: three runs lost that
+          # capture for reasons that had nothing to do with the feature.
+          if [ -f out/bass-pipeline.log ] && grep -q 'OK (2 tests)' out/bass-pipeline.log; then
+            grep -E 'swap (on|off):' out/bass-pipeline.log | tee out/bass-swap-analysis.txt
+            echo "PASS: the swap takes the ending song's low end out and leaves the incoming song alone" | tee -a out/beat-mix-check.txt
           else
-            echo "no bass swap captures in the artifact" | tee out/bass-swap-analysis.txt
+            echo "FAIL: the bass swap's own pipeline test did not pass" | tee out/bass-swap-analysis.txt
+            tail -40 out/bass-pipeline.log 2>/dev/null || true
+            failed=1
           fi
           if [ -f out/logcat-beat.txt ]; then
             /tmp/py/bin/python .github/scripts/beat-mix-analysis.py --check-log out/logcat-beat.txt | tee out/beat-mix-check.txt || failed=1
