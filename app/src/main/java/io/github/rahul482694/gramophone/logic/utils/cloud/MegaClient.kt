@@ -281,11 +281,27 @@ class MegaClient(
                 "csid=${object0.optString("csid").length} keys=" + object0.keys().asSequence().toList()
         )
         val sid = object0.optString("tsid").ifEmpty {
-            MegaCrypto.sessionIdOf(
-                csid = object0.optString("csid"),
-                privk = object0.optString("privk"),
-                masterKey = masterKey
-            )
+            try {
+                MegaCrypto.sessionIdOf(
+                    csid = object0.optString("csid"),
+                    privk = object0.optString("privk"),
+                    masterKey = masterKey
+                )
+            } catch (e: Exception) {
+                // TEMPORARY: which key opens the private key, and how big everything is.
+                throw IOException(
+                    "${e.message} | k=${object0.optString("k").length} mk=${masterKey.size} " +
+                        "csid=${object0.optString("csid").length} | " +
+                        MegaCrypto.describeUnwrap(
+                            object0.optString("privk"),
+                            "master" to masterKey,
+                            "master16" to masterKey.copyOf(16),
+                            "password" to passwordKey,
+                            "password32" to (passwordKey + passwordKey)
+                        ),
+                    e
+                )
+            }
         }
         val created = MegaSession(sessionId = sid, masterKey = masterKey)
         session = created

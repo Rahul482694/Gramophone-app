@@ -147,6 +147,27 @@ object MegaCrypto {
         else -> SecretKeySpec(key.copyOf(KEY_BYTES), "AES")
     }
 
+    /**
+     * TEMPORARY diagnostic: what a blob looks like when it is decrypted with each candidate key,
+     * as sizes and the first bytes only, which say whether a key is the right one without printing
+     * the key itself. Removed once the sign-in passes.
+     */
+    fun describeUnwrap(blob: String, vararg keys: Pair<String, ByteArray>): String {
+        val raw = decode(blob)
+        val out = StringBuilder("blob=").append(raw.size)
+        for ((name, key) in keys) {
+            val plain = runCatching { aesDecrypt(raw, key) }.getOrNull()
+            out.append(" | ").append(name).append("(").append(key.size).append(")=")
+            if (plain == null) {
+                out.append("failed")
+            } else {
+                out.append(plain.take(6).joinToString("") { "%02x".format(it) })
+                out.append("..").append(plain.size)
+            }
+        }
+        return out.toString()
+    }
+
     /** Drops the zero padding Mega leaves at the end of a decrypted blob. */
     fun trimZeros(bytes: ByteArray): ByteArray {
         var end = bytes.size
