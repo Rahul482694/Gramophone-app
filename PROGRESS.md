@@ -1907,3 +1907,17 @@ the fade has run its course, and the six seconds before that are the fade.
 
 Checked both ways before running it: on a simulation with the filter applied it reads -17.0 dB and
 passes, and on the captures from the run where the swap was switched off it reads 0.0 dB and fails.
+
+### Where it stops tonight
+
+The bass swap's proof has not landed on a device yet, and every attempt has failed for a reason
+outside the feature: two emulator tours running at once left a corrupt capture, and the last clean
+run's bass captures never reached the runner (`no bass swap captures in the artifact`) even though the
+tour recorded both captures as taken. The check itself is settled: it measures the ending song's own
+60 Hz inside the fade against the same tone before it, needs 6 dB out of it and needs the swap-off
+capture within 2 dB, and it reads -17.0 dB on a simulation with the filter applied and 0.0 dB on the
+captures from the run where the swap was switched off.
+
+The switch stays off his screen and v1.28 is what he has. Next run of this: dispatch one beat run with
+nothing else in flight, and if the captures are missing again, look at whether `adb root` took effect
+before the pulls rather than at the demo.
